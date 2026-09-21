@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import { 
+  X as CloseIcon, 
+  Copy, 
+  Check, 
+  Share2
+} from 'lucide-react';
+import { ListingPost, PosterProfile } from '../types';
+import { useCurrency } from '../utils/currency';
+
+interface ShareModalProps {
+  post: ListingPost;
+  isOpen: boolean;
+  onClose: () => void;
+  currentUser?: PosterProfile;
+  zIndex?: string;
+}
+
+export const ShareModal: React.FC<ShareModalProps> = ({
+  post,
+  isOpen,
+  onClose,
+  currentUser,
+  zIndex = 'z-[75]',
+}) => {
+  const [copied, setCopied] = useState(false);
+  const { formatPrice } = useCurrency();
+
+  if (!isOpen) return null;
+
+  const referralParams = currentUser?.referralCode
+    ? `&ref=${encodeURIComponent(currentUser.referralCode)}&refName=${encodeURIComponent(currentUser.name)}&refUserId=${encodeURIComponent(currentUser.id)}`
+    : '';
+
+  const shareUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${window.location.pathname}?post=${post.id}${referralParams}`
+    : `https://agenthq.app/?post=${post.id}${referralParams}`;
+
+  const formattedPrice = formatPrice(post.price);
+  const shareText = `Check out this listing on AgentHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Fallback
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `AgentHQ | ${post.title}`,
+          text: shareText,
+          url: shareUrl,
+        });
+      } catch {
+        // User cancelled or share failed
+      }
+    } else {
+      handleCopy();
+    }
+  };
+
+  const socialShares = [
+    {
+      name: 'WhatsApp',
+      color: 'bg-emerald-500 text-white hover:bg-emerald-600',
+      url: `https://wa.me/?text=${encodeURIComponent(`${shareText} - ${shareUrl}`)}`,
+      icon: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M12.004 2C6.486 2 2 6.486 2 12c0 1.846.505 3.578 1.382 5.064L2.05 21.95l5.034-1.32A9.956 9.956 0 0012.004 22C17.523 22 22 17.514 22 12s-4.477-10-9.996-10zm0 18.067c-1.62 0-3.13-.483-4.407-1.314l-.316-.206-3.272.858.873-3.19-.206-.327A8.065 8.065 0 013.937 12c0-4.448 3.619-8.067 8.067-8.067 4.448 0 8.067 3.619 8.067 8.067 0 4.448-3.619 8.067-8.067 8.067z" />
+        </svg>
+      ),
+    },
+    {
+      name: 'X (Twitter)',
+      color: 'bg-black text-white hover:bg-zinc-800',
+      url: `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
+      icon: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
+    },
+    {
+      name: 'Facebook',
+      color: 'bg-blue-600 text-white hover:bg-blue-700',
+      url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      icon: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+        </svg>
+      ),
+    },
+    {
+      name: 'Email',
+      color: 'bg-slate-700 text-white hover:bg-slate-800',
+      url: `mailto:?subject=${encodeURIComponent(`Listing on AgentHQ: ${post.title}`)}&body=${encodeURIComponent(`${shareText}\n\nView details: ${shareUrl}`)}`,
+      icon: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <div 
+      id="share-modal-backdrop"
+      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/70 backdrop-blur-xs overflow-y-auto transition-opacity animate-in fade-in duration-150`}
+      onClick={onClose}
+    >
+      <div 
+        id="share-dialog"
+        className="w-full max-w-sm sm:max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[82vh] sm:max-h-[80vh] animate-in zoom-in-95 duration-200 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header - Fixed & Always Visible */}
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+          <div className="flex items-center space-x-2 min-w-0">
+            <div className="p-1.5 rounded-xl bg-red-50 text-red-600 shrink-0 border border-red-100">
+              <Share2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-black text-sm sm:text-base text-slate-900 truncate">Share Listing</h3>
+              <p className="text-[11px] text-slate-500 truncate">Share link with clients or friends</p>
+            </div>
+          </div>
+          <button
+            id="btn-close-share-modal"
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-2"
+            aria-label="Close share dialog"
+          >
+            <CloseIcon className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Modal Content */}
+        <div className="p-3.5 sm:p-4 overflow-y-auto space-y-3 flex-1 overscroll-contain">
+          {/* Post Preview Snippet */}
+          <div className="p-2.5 sm:p-3 bg-slate-50 rounded-2xl border border-slate-200/80 flex space-x-2.5 items-center">
+            <img
+              src={post.images[0]}
+              alt={post.title}
+              className="w-13 h-13 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0 border border-slate-200"
+            />
+            <div className="flex-1 min-w-0">
+              <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-red-600 bg-red-50 px-1.5 py-0.2 rounded mb-0.5 border border-red-100">
+                {post.badge || post.category}
+              </span>
+              <h4 className="font-bold text-xs text-slate-900 truncate leading-tight">
+                {post.title}
+              </h4>
+              <div className="flex items-center space-x-1.5 mt-0.5">
+                <span className="font-black text-slate-900 text-xs">{formattedPrice}</span>
+                <span className="text-[11px] text-slate-500">{post.pricePeriod}</span>
+                <span className="text-[11px] text-slate-400">•</span>
+                <span className="text-[11px] text-slate-500 truncate">📍 {post.neighborhood}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Link Copy Box */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Direct Product Link
+            </label>
+            <div className="flex items-center space-x-1.5">
+              <input
+                id="input-share-link"
+                type="text"
+                readOnly
+                value={shareUrl}
+                className="w-full text-xs font-mono bg-slate-100/90 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 focus:outline-none select-all truncate"
+              />
+              <button
+                id="btn-copy-share-link"
+                type="button"
+                onClick={handleCopy}
+                className={`inline-flex items-center space-x-1 px-3 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer ${
+                  copied 
+                    ? 'bg-emerald-600 text-white' 
+                    : 'bg-red-600 hover:bg-red-700 active:scale-95 text-white'
+                }`}
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+            {copied && (
+              <p className="text-[10px] text-emerald-600 font-bold mt-1 flex items-center space-x-1 animate-in fade-in">
+                <span>✓ Link copied! Share anywhere to direct buyers straight to this item.</span>
+              </p>
+            )}
+          </div>
+
+          {/* Social Platform Share Icons */}
+          <div>
+            <span className="block text-[11px] font-semibold text-slate-500 mb-1.5">
+              Share directly to:
+            </span>
+            <div className="grid grid-cols-4 gap-1.5">
+              {socialShares.map((platform) => (
+                <a
+                  key={platform.name}
+                  id={`btn-share-${platform.name.toLowerCase().replace(/[^a-z]/g, '')}`}
+                  href={platform.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center p-1.5 sm:p-2 rounded-xl border border-slate-200 hover:border-red-300 hover:bg-slate-50 transition-all text-center"
+                >
+                  <div className={`p-1.5 rounded-lg mb-1 ${platform.color} shadow-2xs`}>
+                    {platform.icon}
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-700 truncate w-full">
+                    {platform.name}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Native Share button for Mobile devices */}
+          {typeof navigator !== 'undefined' && 'share' in navigator && (
+            <button
+              id="btn-native-mobile-share"
+              type="button"
+              onClick={handleNativeShare}
+              className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-red-600" />
+              <span>More Share Options...</span>
+            </button>
+          )}
+        </div>
+
+        {/* Footer - Fixed & Always Visible */}
+        <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
+          <span className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+            AgentHQ Direct Share
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer shrink-0"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

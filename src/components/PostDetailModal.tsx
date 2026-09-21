@@ -1,0 +1,584 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  X as CloseIcon, 
+  Heart, 
+  Bookmark, 
+  Share2, 
+  MessageCircle, 
+  MapPin, 
+  CheckCircle, 
+  ShieldCheck, 
+  ChevronLeft, 
+  ChevronRight, 
+  Clock, 
+  Sparkles, 
+  Calendar, 
+  Check, 
+  Users,
+  ShoppingBag,
+  DollarSign,
+  Crown,
+  Award,
+  Trash2,
+  AlertTriangle,
+  Maximize2
+} from 'lucide-react';
+import { ListingPost, PosterProfile } from '../types';
+import { useCurrency } from '../utils/currency';
+import { TIER_DEFINITIONS } from '../utils/tierSystem';
+import { ContactMeModal } from './ContactMeModal';
+import { ShareModal } from './ShareModal';
+import { BuyBookingModal } from './BuyBookingModal';
+
+interface PostDetailModalProps {
+  post: ListingPost | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onLikeToggle: (postId: string) => void;
+  hasLiked?: boolean;
+  onBookmarkToggle?: (postId: string) => void;
+  onOpenContact: (post: ListingPost) => void;
+  onOpenShare: (post: ListingPost) => void;
+  onOpenProfile?: (poster: PosterProfile) => void;
+  currentUser?: PosterProfile;
+  activeReferral?: { code: string; name: string; userId?: string } | null;
+  onBuyListing?: (post: ListingPost, referrer?: { code: string; name: string; userId?: string }) => void;
+  onDeletePost?: (postId: string) => void;
+  isGuest?: boolean;
+  onRequireAuth?: () => void;
+}
+
+export const PostDetailModal: React.FC<PostDetailModalProps> = ({
+  post,
+  isOpen,
+  onClose,
+  onLikeToggle,
+  hasLiked,
+  onBookmarkToggle,
+  onOpenContact,
+  onOpenShare,
+  onOpenProfile,
+  currentUser,
+  activeReferral,
+  onBuyListing,
+  onDeletePost,
+  isGuest,
+  onRequireAuth,
+}) => {
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [purchased, setPurchased] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const modalBodyRef = useRef<HTMLDivElement>(null);
+  const { formatPrice } = useCurrency();
+  const isOwner = !!currentUser && currentUser.id === post?.poster.id;
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveImageIndex(0);
+      setIsContactOpen(false);
+      setIsShareOpen(false);
+      setIsBuyModalOpen(false);
+      setIsDeleteConfirmOpen(false);
+      setIsLightboxOpen(false);
+      if (modalBodyRef.current) {
+        modalBodyRef.current.scrollTop = 0;
+      }
+      const backdrop = document.getElementById('post-detail-modal-backdrop');
+      if (backdrop) backdrop.scrollTop = 0;
+    }
+  }, [isOpen, post?.id]);
+
+  if (!isOpen || !post) return null;
+
+  return (
+    <div 
+      id="post-detail-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div 
+        id="post-detail-card"
+        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in zoom-in-95 duration-250 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Delete Confirmation Overlay */}
+        {isDeleteConfirmOpen && (
+          <div className="absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-5">
+            <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
+              <div className="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-black text-slate-900">Delete this listing?</h4>
+                <p className="text-xs text-slate-500 mt-1">
+                  This will permanently remove "{post.title}" from the marketplace. This can't be undone.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteConfirmOpen(false)}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeletePost?.(post.id);
+                    setIsDeleteConfirmOpen(false);
+                  }}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-black cursor-pointer transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Top Floating Close Bar */}
+        <div className="relative">
+          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-black">
+            <img
+              src={post.images[activeImageIndex]}
+              alt={post.title}
+              onClick={() => setIsLightboxOpen(true)}
+              className="w-full h-full object-cover cursor-zoom-in"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 pointer-events-none" />
+
+            {/* Expand Hint */}
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(true)}
+              aria-label="Expand image"
+              title="View full image"
+              className="absolute bottom-4 right-4 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-zoom-in"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+
+            {/* Close Button */}
+            <button
+              id="btn-close-detail-modal"
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+            >
+              <CloseIcon className="w-5 h-5" />
+            </button>
+
+            {/* Delete Listing Button (Owner Only) */}
+            {isOwner && onDeletePost && (
+              <button
+                id="btn-delete-listing"
+                type="button"
+                onClick={() => setIsDeleteConfirmOpen(true)}
+                aria-label="Delete listing"
+                title="Delete this listing"
+                className="absolute top-4 right-16 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-red-700 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Badges */}
+            <div className="absolute top-4 left-4 flex items-center space-x-2">
+              <span className="glass-button-primary text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
+                {post.type}
+              </span>
+              <span className="glass-pill text-slate-900 text-xs font-bold px-3 py-1 rounded-full shadow-md border border-white/60">
+                {post.availability}
+              </span>
+            </div>
+
+            {/* Image Navigation Controls */}
+            {post.images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageIndex((prev) => (prev - 1 + post.images.length) % post.images.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center transition-colors border border-white/20 cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageIndex((prev) => (prev + 1) % post.images.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center transition-colors border border-white/20 cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+
+            {/* Bottom Title on Image */}
+            <div className="absolute bottom-4 left-4 right-4 text-white">
+              <div className="flex items-baseline space-x-2">
+                <span className="text-2xl sm:text-3xl font-black">{formatPrice(post.price)}</span>
+                <span className="text-sm font-medium text-slate-200">{post.pricePeriod}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Thumbnail Strip */}
+          {post.images.length > 1 && (
+            <div className="flex space-x-2 p-3 bg-black/40 backdrop-blur-md overflow-x-auto border-t border-b border-white/10">
+              {post.images.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setActiveImageIndex(i)}
+                  className={`w-14 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                    activeImageIndex === i ? 'border-red-500 scale-105 shadow-sm' : 'border-white/20 opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={img} alt={`thumb-${i}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable Body Content */}
+        <div ref={modalBodyRef} className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+          {/* Main Title & Address */}
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-red-600 leading-tight">
+              {post.title}
+            </h2>
+            <div className="flex items-center space-x-2 text-sm text-slate-500 mt-2">
+              <MapPin className="w-4 h-4 text-red-600 shrink-0" />
+              <span>{post.location}</span>
+              <span>•</span>
+              <span className="font-semibold text-slate-700">{post.neighborhood}</span>
+            </div>
+          </div>
+
+          {/* Poster Card with Contact Me Trigger & Profile View */}
+          <div className="p-4 rounded-2xl glass-panel-subtle border border-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3.5">
+              <div 
+                onClick={() => onOpenProfile?.(post.poster)}
+                className="relative cursor-pointer group/avatar shrink-0"
+                title={`View ${post.poster.name}'s Profile`}
+              >
+                <img
+                  src={post.poster.avatar}
+                  alt={post.poster.name}
+                  className="w-13 h-13 rounded-full object-cover ring-2 ring-red-500 shadow-sm group-hover/avatar:ring-red-600 active:scale-95 transition-all"
+                />
+                {post.poster.verified && (
+                  <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-xs">
+                    <CheckCircle className="w-4 h-4 text-red-600 fill-red-600 text-white" />
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="flex items-center space-x-1.5">
+                  <h4 
+                    onClick={() => onOpenProfile?.(post.poster)}
+                    className="font-bold text-slate-950 hover:text-red-600 cursor-pointer transition-colors"
+                  >
+                    {post.poster.name}
+                  </h4>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300/50">
+                    Verified Agent / Pro
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">{post.poster.headline}</p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
+                  <span 
+                    onClick={() => onOpenProfile?.(post.poster)}
+                    className="text-amber-600 font-bold cursor-pointer hover:underline"
+                  >
+                    ★ {post.poster.rating.toFixed(1)} ({post.poster.reviewCount} reviews)
+                  </span>
+                  <span>•</span>
+                  {(() => {
+                    const posterTierDef = TIER_DEFINITIONS[(post.poster.tier ?? 0) as 0 | 1 | 2] || TIER_DEFINITIONS[0];
+                    return (
+                      <span 
+                        onClick={() => onOpenProfile?.(post.poster)}
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
+                          post.poster.tier === 2
+                            ? 'text-amber-800 bg-amber-50 border border-amber-300 hover:bg-amber-100'
+                            : post.poster.tier === 1
+                            ? 'text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100'
+                            : 'text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200'
+                        }`}
+                        title={`Role: ${posterTierDef.title}`}
+                      >
+                        <Award className="w-3 h-3 text-current" />
+                        <span>{posterTierDef.title}</span>
+                      </span>
+                    );
+                  })()}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <button
+                id={`btn-detail-order-now-${post.id}`}
+                type="button"
+                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsBuyModalOpen(true); }}
+                className="inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer backdrop-blur-md border border-emerald-400/40"
+                title="Purchase or book this listing directly"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Buy / Book Now</span>
+              </button>
+
+              <button
+                id={`btn-detail-contact-me-${post.id}`}
+                type="button"
+                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsContactOpen(true); }}
+                className="glass-button-primary inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Contact</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Optional Affiliate Commission Announcement */}
+          {post.affiliateCommission && (
+            <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between">
+              <div className="flex items-center space-x-2 text-xs font-bold text-amber-900">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  <strong>Affiliate Bounty:</strong> The poster offers <strong className="text-emerald-700 font-extrabold">{post.affiliateCommission}</strong> to anyone who brings a paying buyer or tenant for this listing!
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Description */}
+          <div>
+            <h3 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-2">
+              About this Listing
+            </h3>
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+              {post.description}
+            </p>
+          </div>
+
+          {/* Key Features & Amenities */}
+          <div>
+            <h3 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-2.5">
+              Features & Amenities
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {post.features.map((feature, i) => (
+                <div
+                  key={i}
+                  className="flex items-center space-x-2.5 p-2.5 rounded-xl glass-card border border-white/60 text-xs font-semibold text-slate-800"
+                >
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Active Referral Credit Banner */}
+          {activeReferral && (
+            <div className="p-3.5 rounded-2xl glass-panel-subtle border border-emerald-300/80 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center space-x-2 text-emerald-900 font-medium">
+                <Users className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  Referred by <strong>{activeReferral.name}</strong> (Code: <code className="font-bold text-emerald-700">{activeReferral.code}</code>).
+                  Purchasing records an Affiliate Sale for them!
+                </span>
+              </div>
+              <span className="text-[10px] font-black uppercase text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded shrink-0">
+                Affiliate Tagged
+              </span>
+            </div>
+          )}
+
+          {/* Purchased Success Banner */}
+          {purchased && (
+            <div className="p-3.5 rounded-2xl bg-emerald-600 text-white flex items-center justify-between text-xs animate-in zoom-in-95">
+              <div className="flex items-center space-x-2">
+                <Check className="w-5 h-5 text-emerald-200" />
+                <div>
+                  <strong className="block font-black">Order Placed & Affiliate Recorded!</strong>
+                  <span>{post.poster.name} has been notified that {activeReferral ? activeReferral.name : 'a partner agent'} referred you.</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Trust Guarantee Box */}
+          <div className="p-3.5 rounded-2xl glass-card border border-white/60 flex items-center space-x-3 text-xs text-slate-600">
+            <ShieldCheck className="w-6 h-6 text-red-600 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-900 block">AgentHQ Verified Guarantee</span>
+              All contact links, phone numbers, and socials redirect directly to verified individuals.
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="p-3 sm:p-5 glass-panel-subtle border-t border-white/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={() => onLikeToggle(post.id)}
+              className={`flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                hasLiked
+                  ? 'glass-pill !text-red-600 !border-red-300'
+                  : 'glass-button text-slate-700 hover:text-red-600'
+              }`}
+              title={hasLiked ? 'You liked this listing' : 'Like this listing'}
+            >
+              <Heart className={`w-4 h-4 ${hasLiked ? 'fill-red-600 text-red-600' : ''}`} />
+              <span>{post.likesCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onBookmarkToggle?.(post.id)}
+              className={`flex items-center justify-center w-10 h-10 rounded-xl transition-all cursor-pointer ${
+                post.isBookmarked
+                  ? 'glass-pill text-amber-600 border border-amber-300'
+                  : 'glass-button text-slate-700 hover:text-amber-600'
+              }`}
+              title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+            >
+              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-amber-500 text-amber-600' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsShareOpen(true)}
+              className="glass-button flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>Share Link</span>
+            </button>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsBuyModalOpen(true); }}
+              className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer whitespace-nowrap backdrop-blur-md border border-emerald-400/40"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span>Buy / Book Now</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsContactOpen(true); }}
+              className="glass-button-primary flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer whitespace-nowrap"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Contact Me</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Popups triggered directly from this product full page */}
+      {isShareOpen && (
+        <ShareModal
+          post={post}
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          currentUser={currentUser}
+          zIndex="z-[80]"
+        />
+      )}
+
+      {isContactOpen && (
+        <ContactMeModal
+          poster={post.poster}
+          isOpen={isContactOpen}
+          onClose={() => setIsContactOpen(false)}
+          postTitle={post.title}
+          zIndex="z-[80]"
+        />
+      )}
+
+      {isBuyModalOpen && (
+        <BuyBookingModal
+          post={post}
+          isOpen={isBuyModalOpen}
+          onClose={() => setIsBuyModalOpen(false)}
+          currentUser={currentUser}
+          onConfirmBooking={(_bookingData) => {
+            setPurchased(true);
+            onBuyListing?.(post, activeReferral || undefined);
+          }}
+        />
+      )}
+
+      {/* Fullscreen Image Lightbox — scrollable so a tall image on desktop can be
+          scrolled through in full instead of being pinned/cropped in one fixed spot */}
+      {isLightboxOpen && (
+        <div
+          className="fixed inset-0 z-[95] bg-black/95 overflow-y-auto cursor-zoom-out animate-in fade-in duration-150"
+          onClick={() => setIsLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsLightboxOpen(false);
+            }}
+            aria-label="Close full image"
+            className="fixed top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+          >
+            <CloseIcon className="w-5 h-5" />
+          </button>
+
+          {post.images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex((prev) => (prev - 1 + post.images.length) % post.images.length);
+                }}
+                className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex((prev) => (prev + 1) % post.images.length);
+                }}
+                className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
+          {/* min-h-full lets the image grow beyond the viewport and scroll naturally,
+              instead of being force-fit and cropped into a fixed-height box */}
+          <div className="min-h-full w-full flex items-center justify-center p-4 sm:p-10">
+            <img
+              src={post.images[activeImageIndex]}
+              alt={post.title}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full sm:max-w-[90vw] w-auto h-auto object-contain cursor-default select-none"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

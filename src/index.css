@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@layer utilities {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0.75rem);
+  }
+}
+
+/* Glass Form & Transparent System
+   Note: backdrop-filter is expensive to composite, and this app previously put it on
+   almost every button/pill/input — with a feed full of cards, that meant 100+ blurred
+   layers on screen at once, which is what was causing the lag and device heat.
+   Only the header panel and the post card itself (one blur per card, not per button
+   inside it) keep a real blur now; everything else below uses a plain solid tint. */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.05);
+}
+
+.glass-panel-subtle {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
+}
+
+.glass-card-hover {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glass-card-hover:hover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 14px 38px -4px rgba(15, 23, 42, 0.09), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  transform: translateY(-2px);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.glass-button {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+}
+
+.glass-button-primary {
+  background: rgba(220, 38, 38, 0.96);
+  border: 1px solid rgba(254, 202, 202, 0.45);
+  box-shadow: 0 4px 16px -2px rgba(220, 38, 38, 0.32);
+  color: white;
+  transition: all 0.2s ease;
+}
+.glass-button-primary:hover {
+  background: rgba(220, 38, 38, 0.98);
+  box-shadow: 0 6px 22px -2px rgba(220, 38, 38, 0.45);
+  border-color: rgba(254, 202, 202, 0.7);
+}
+
+.glass-button-secondary {
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  transition: all 0.2s ease;
+}
+.glass-button-secondary:hover {
+  background: rgba(241, 245, 249, 0.85);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+.glass-input {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  transition: all 0.2s ease;
+}
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+html, body {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+/* Dark mode removed — AgentHQ is light-mode only */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* Global Button Click Red Light Flash Effect */
+@keyframes redLightButtonFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.95), 0 0 14px 4px rgba(239, 68, 68, 0.85);
+  }
+  35% {
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.9), 0 0 24px 8px rgba(220, 38, 38, 0.9), 0 0 40px 12px rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 0 32px 6px rgba(220, 38, 38, 0);
+  }
+}
+
+button:active,
+a[role="button"]:active,
+.btn-red-flash:active,
+.btn-clicked-flash {
+  animation: redLightButtonFlash 0.55s cubic-bezier(0.12, 0.9, 0.24, 1) !important;
+}
