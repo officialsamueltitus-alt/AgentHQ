@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Firebase is used purely as the backend's database now — the frontend never talks
+    // to Firestore directly, only your agenthq-backend service does, using the Admin SDK
+    // (which bypasses these rules entirely). So client-side access is denied by default;
+    // there's nothing legitimate a browser should be reading or writing here directly.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
