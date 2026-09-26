@@ -11,7 +11,18 @@ import {
   X
 } from 'lucide-react';
 import { Category, CategoryItem, ListingPost, PosterProfile, UserReview, AppNotification } from './types';
-import { INITIAL_POSTS, CURRENT_USER } from './data/mockPosts';
+import { INITIAL_POSTS } from './data/mockPosts';
+import {
+  loadProfile,
+  loadNotifications,
+  loadEmailPreference,
+  profileKey,
+  notificationsKey,
+  emailPrefKey,
+  profileIdFor,
+  write as writeStored,
+  remove as removeStored,
+} from './lib/accountStorage';
 import { DEFAULT_CATEGORIES } from './data/categories';
 import { Header } from './components/Header';
 import { PostCard } from './components/PostCard';
@@ -33,7 +44,7 @@ import { evaluateUserEligibleTier, TIER_DEFINITIONS } from './utils/tierSystem';
 import { notifyByEmail, notifyOwner, setEmailNotificationPreference, deleteAccount as apiDeleteAccount, earnForPost, OwnerEvent } from './lib/api';
 
 interface AppProps {
-  authUser: { uid: string; name: string; email: string; businessName?: string } | null;
+  authUser: { uid: string; name: string; email: string; businessName?: string; emailNotifications?: boolean } | null;
   onSignOut: () => void;
   onAccountDeleted: () => void;
   onRequireAuth: () => void;
@@ -81,28 +92,23 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     return INITIAL_POSTS;
   });
 
-  const [currentUser, setCurrentUser] = useState<PosterProfile>(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_user_v2');
-      if (saved) {
-        const parsed: PosterProfile = JSON.parse(saved);
-        if (parsed.referralsCount === undefined) {
-          parsed.referralsCount = CURRENT_USER.referralsCount ?? 28;
-          parsed.referralCode = CURRENT_USER.referralCode ?? 'ALEX28';
-        }
-        if (parsed.affiliateSalesCount === undefined) {
-          parsed.affiliateSalesCount = CURRENT_USER.affiliateSalesCount ?? 4;
-        }
-        if (parsed.tier === undefined) {
-          parsed.tier = CURRENT_USER.tier ?? 2;
-        }
-        return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return CURRENT_USER;
-  });
+  // Each account has its own profile, stored under its uid (see lib/accountStorage).
+  const [currentUser, setCurrentUser] = useState<PosterProfile>(() => loadProfile(authUser));
+
+  // Older versions gave every account the same profile id, so listings posted before this
+  // change are re-linked to this account only if they carry this account's uid.
+  useEffect(() => {
+    if (!authUser) return;
+    const ownId = profileIdFor(authUser);
+    setPosts((prev) =>
+      prev.some((p) => p.poster.id === 'user-me' && p.poster.authUid === authUser.uid)
+        ? prev.map((p) =>
+            p.poster.id === 'user-me' && p.poster.authUid === authUser.uid ? { ...p, poster: { ...p.poster, id: ownId } } : p
+          )
+        : prev
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser?.uid]);
 
   // Sync real auth identity (name/email/business name) into the profile.
   // Everything else about the profile (avatar, tier, listings, socials) stays as the
@@ -138,35 +144,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   }, [authUser?.uid, authUser?.name, authUser?.email, authUser?.businessName]);
 
   // App Notifications state (tier upgrades, orders, verified status)
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_notifications_v1');
-      if (saved) return JSON.parse(saved) as AppNotification[];
-    } catch {
-      // ignore
-    }
-    return [
-      {
-        id: 'notif-welcome',
-        type: 'system',
-        title: 'Competitive Role Tier System Live',
-        message: 'Every new user begins at Level 0: Unranked. Complete verified listings and earn client reviews to ascend to Tier 1 Vanguard and Tier 2 Titan (MAX)!',
-        timestamp: 'Just now',
-        read: false,
-      },
-      {
-        id: 'notif-order-demo',
-        type: 'affiliate_sale',
-        title: 'New Order / Booking Received!',
-        message: 'A client booked your "Modern Luxury Salon & Barber Space". Check your messages or contact details to connect.',
-        productTitle: 'Modern Luxury Salon & Barber Space',
-        referrerName: 'Alex Vance',
-        referrerId: 'user-alex',
-        timestamp: '12m ago',
-        read: false,
-      },
-    ];
-  });
+  // Only this account's own notifications, stored under its uid.
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => loadNotifications(authUser));
 
   const [activeReferral, setActiveReferral] = useState<{
     code: string;
@@ -222,18 +201,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isAiAgentsModalOpen, setIsAiAgentsModalOpen] = useState(false);
-  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_email_notifications_v1');
-      return saved !== null ? saved === 'true' : true;
-    } catch {
-      return true;
-    }
-  });
+  // Per account: the server's saved value wins, then this browser's saved value for
+  // this account, then on.
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(() =>
+    loadEmailPreference(authUser, authUser?.emailNotifications)
+  );
 
   useEffect(() => {
     try {
-      localStorage.setItem('agenthq_email_notifications_v1', String(emailNotificationsEnabled));
+      if (authUser) writeStored(emailPrefKey(authUser.uid), emailNotificationsEnabled);
     } catch {
       // ignore
     }
@@ -241,7 +217,14 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Keep the backend's copy of this preference in sync, so emails triggered by OTHER
   // people (likes, bookings, reviews on your listings) respect it too.
+  const emailPrefSynced = useRef(false);
   useEffect(() => {
+    // Skip the first run (the value just came from the server or this device) unless the
+    // server has never stored one for this account.
+    if (!emailPrefSynced.current) {
+      emailPrefSynced.current = true;
+      if (authUser?.emailNotifications !== undefined) return;
+    }
     if (!isGuest) setEmailNotificationPreference(emailNotificationsEnabled);
   }, [emailNotificationsEnabled, isGuest, authUser?.uid]);
   const handleSetActiveTab = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
@@ -296,7 +279,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   useEffect(() => {
     try {
-      localStorage.setItem('agenthq_user_v2', JSON.stringify(currentUser));
+      if (authUser) writeStored(profileKey(authUser.uid), currentUser);
     } catch {
       // ignore
     }
@@ -312,7 +295,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   useEffect(() => {
     try {
-      localStorage.setItem('agenthq_notifications_v1', JSON.stringify(notifications));
+      if (authUser) writeStored(notificationsKey(authUser.uid), notifications);
     } catch {
       // ignore
     }
@@ -407,12 +390,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     // Remove this account's own listings from the local marketplace data
     setPosts((prev) => prev.filter((p) => p.poster.id !== currentUser.id));
     setNotifications([]);
-    try {
-      localStorage.removeItem('agenthq_user_v2');
-      localStorage.removeItem('agenthq_notifications_v1');
-    } catch {
-      // ignore
-    }
+    if (authUser) removeStored(profileKey(authUser.uid), notificationsKey(authUser.uid), emailPrefKey(authUser.uid));
     onAccountDeleted(); // go straight to the signup screen, per the deletion flow
 
     return { ok: true };
@@ -496,18 +474,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     const post = posts.find((p) => p.id === postId) || detailModal.post;
     if (!post || post.poster.id === currentUser.id) return; // don't notify yourself
 
-    const likeNotif: AppNotification = {
-      id: `notif-like-${postId}-${Date.now()}`,
-      type: 'lead',
-      title: 'New Like on Your Listing!',
-      message: `${currentUser.name || 'Someone'} liked your listing "${post.title}".`,
-      productTitle: post.title,
-      productId: post.id,
-      productOwnerId: post.poster.id,
-      timestamp: 'Just now',
-      read: false,
-    };
-    pushNotification(likeNotif, { email: false });
+    // The listing's owner is emailed (their account); the liker only gets a record of
+    // their own action — never an "X liked your listing" notice about someone else's.
     emailActivity('You liked a listing', `You liked "${post.title}" by ${post.poster.name}.`, 'like', `like-${postId}`);
     emailOwner(post.poster, 'like', post.title);
   };
@@ -614,25 +582,18 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       onRequireAuth();
       return;
     }
-    const buyerName = buyer?.name || currentUser.name || 'Verified Client';
 
-    // Alert the user who owns the product that someone booked their listing
-    const ownerNotification: AppNotification = {
-      id: `notif-order-${Date.now()}`,
-      type: 'lead',
-      title: 'New Order / Booking Received!',
-      message: `${buyerName} bought/booked your listing "${post.title}". Check your communication channels to finalize details.`,
+    // The owner is emailed about their listing; the buyer's feed only gets their own
+    // booking confirmation.
+    pushNotification({
+      id: `notif-booking-placed-${Date.now()}`,
+      type: 'system',
+      title: 'Booking / order placed',
+      message: `You bought/booked "${post.title}" from ${post.poster.name}. They've been notified and will reach out to finalize details.`,
       productTitle: post.title,
       timestamp: 'Just now',
       read: false,
-    };
-
-    pushNotification(ownerNotification, { email: false });
-    emailActivity(
-      'Booking / order placed',
-      `You bought/booked "${post.title}" from ${post.poster.name}. They've been notified and will reach out to finalize details.`,
-      'booking'
-    );
+    });
     emailOwner(post.poster, 'booking', post.title);
   };
 

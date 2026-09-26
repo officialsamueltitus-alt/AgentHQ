@@ -26,19 +26,23 @@ if (typeof document !== 'undefined') {
 function AppWithAuth({ authed }: { authed: AuthedState }) {
   if (authed.isGuest === true) {
     const guestAuthed = authed as Extract<AuthedState, { isGuest: true }>;
-    return <App authUser={null} onRequireAuth={guestAuthed.requireAuth} onSignOut={() => {}} onAccountDeleted={() => {}} />;
+    return <App key="guest" authUser={null} onRequireAuth={guestAuthed.requireAuth} onSignOut={() => {}} onAccountDeleted={() => {}} />;
   }
 
   const loggedInAuthed = authed as Extract<AuthedState, { isGuest: false }>;
   const { user, signOut, onAccountDeleted } = loggedInAuthed;
 
   return (
+    // Keyed by account so switching accounts starts a fresh App with only that
+    // account's profile and notifications.
     <App
+      key={user.uid}
       authUser={{
         uid: user.uid,
         name: user.name || 'AgentHQ User',
         email: user.email || '',
         businessName: user.businessName || '',
+        emailNotifications: user.emailNotifications,
       }}
       onRequireAuth={() => {}}
       onSignOut={signOut}

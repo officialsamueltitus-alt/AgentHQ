@@ -13,6 +13,7 @@ export interface UserRecord {
   verified: boolean;
   verificationMethod?: 'email' | 'sms';
   authProvider: 'password' | 'google';
+  emailNotifications?: boolean;
 }
 
 export function getToken(): string | null {
