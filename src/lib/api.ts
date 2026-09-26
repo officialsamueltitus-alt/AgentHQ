@@ -13,6 +13,7 @@ export interface UserRecord {
   verified: boolean;
   verificationMethod?: 'email' | 'sms';
   authProvider: 'password' | 'google';
+  emailNotifications?: boolean;
 }
 
 export function getToken(): string | null {
@@ -140,6 +141,45 @@ export async function notifyByEmail(payload: { title: string; message: string; c
   } catch {
     // best-effort — never blocks the UI
   }
+}
+
+export type OwnerEvent = 'like' | 'booking' | 'review' | 'share' | 'contact';
+
+// Emails ANOTHER account (a listing or profile owner) about something the signed-in user
+// did. The backend builds the email from a fixed template for the event.
+export async function notifyOwner(payload: { ownerUid: string; event: OwnerEvent; listingTitle?: string; rating?: number }) {
+  try {
+    await apiCall('/api/notify/owner', { body: payload });
+  } catch {
+    // best-effort — never blocks the UI
+  }
+}
+
+export async function setEmailNotificationPreference(enabled: boolean) {
+  try {
+    await apiCall('/api/notify/preferences', { body: { emailNotifications: enabled } });
+  } catch {
+    // best-effort
+  }
+}
+
+// --- Password reset (no session needed) ---
+
+export async function requestPasswordReset(email: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+  return apiCall('/api/auth/password/forgot', { body: { email }, auth: false });
+}
+
+export async function verifyPasswordReset(
+  details: { email: string; code: string } | { token: string }
+): Promise<{ ok: boolean; resetToken?: string; error?: string }> {
+  return apiCall('/api/auth/password/verify', { body: details, auth: false });
+}
+
+export async function resetPassword(resetToken: string, password: string, confirmPassword: string): Promise<{ ok: boolean; error?: string }> {
+  const result = await apiCall('/api/auth/password/reset', { body: { resetToken, password, confirmPassword }, auth: false });
+  // The backend signs out every session on a password change — drop ours too.
+  if (result.ok) clearToken();
+  return result;
 }
 
 export async function verifyPaystackPayment(reference: string) {

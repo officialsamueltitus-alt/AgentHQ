@@ -6,10 +6,12 @@ interface AiAgentsModalProps {
   onClose: () => void;
 }
 
+// Official brand marks, bundled from @lobehub/icons-static-svg (MIT) — refresh by
+// re-copying claude-color.svg / openai.svg / grok.svg from the latest release.
 const AGENTS = [
-  { name: 'Claude', maker: 'Anthropic', color: 'from-orange-500 to-amber-600' },
-  { name: 'GPT', maker: 'OpenAI', color: 'from-emerald-500 to-teal-600' },
-  { name: 'Grok', maker: 'xAI', color: 'from-slate-700 to-slate-900' },
+  { name: 'Claude', maker: 'Anthropic', logo: '/agents/claude.svg' },
+  { name: 'ChatGPT', maker: 'OpenAI', logo: '/agents/openai.svg' },
+  { name: 'Grok', maker: 'xAI', logo: '/agents/grok.svg' },
 ];
 
 export const AiAgentsModal: React.FC<AiAgentsModalProps> = ({ isOpen, onClose }) => {
@@ -52,8 +54,8 @@ export const AiAgentsModal: React.FC<AiAgentsModalProps> = ({ isOpen, onClose })
               className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200"
             >
               <div className="flex items-center space-x-3">
-                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${agent.color} flex items-center justify-center text-white shrink-0`}>
-                  <Bot className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                  <img src={agent.logo} alt={`${agent.name} logo`} className="w-5 h-5" loading="lazy" />
                 </div>
                 <div>
                   <span className="text-sm font-black text-slate-900 block">{agent.name}</span>
