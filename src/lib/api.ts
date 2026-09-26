@@ -120,6 +120,11 @@ export async function getCurrentUser(): Promise<{ ok: boolean; user?: UserRecord
 }
 
 export function signOut() {
+  // Tell the backend first (it emails a sign-out notice). apiCall reads the token
+  // synchronously, so clearing it right after is safe; the request is best-effort.
+  if (getToken()) {
+    apiCall('/api/auth/logout', { body: {} }, 15000).catch(() => {});
+  }
   clearToken();
 }
 
