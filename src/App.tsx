@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Building2, 
   MapPin, 
@@ -30,7 +30,7 @@ import { AiAgentsModal } from './components/AiAgentsModal';
 import { WalletModal } from './components/WalletModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { evaluateUserEligibleTier, TIER_DEFINITIONS } from './utils/tierSystem';
-import { notifyByEmail, deleteAccount as apiDeleteAccount, earnForPost } from './lib/api';
+import { notifyByEmail, notifyOwner, setEmailNotificationPreference, deleteAccount as apiDeleteAccount, earnForPost, OwnerEvent } from './lib/api';
 
 interface AppProps {
   authUser: { uid: string; name: string; email: string; businessName?: string } | null;
@@ -176,11 +176,34 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Adds a notification AND mirrors it by email (per-notification email is best-effort —
   // it never blocks or breaks the in-app notification itself if the email fails).
-  const pushNotification = (notif: AppNotification) => {
+  // Pass { email: false } when the action sends its own, more specific email.
+  const pushNotification = (notif: AppNotification, options: { email?: boolean } = {}) => {
     setNotifications((prev) => [notif, ...prev]);
-    if (!isGuest && emailNotificationsEnabled) {
-      notifyByEmail({ title: notif.title, message: notif.message, category: notif.type }).catch(() => {});
+    if (options.email !== false) {
+      emailActivity(notif.title, notif.message, notif.type);
     }
+  };
+
+  // Emails the signed-in user about something they did on their account. A dedupeKey
+  // stops repeat clicks (e.g. reopening the same contact card) from sending a burst of
+  // identical emails.
+  const recentActivityEmails = useRef<Map<string, number>>(new Map());
+  const emailActivity = (title: string, message: string, category?: string, dedupeKey?: string) => {
+    if (isGuest || !emailNotificationsEnabled) return;
+    if (dedupeKey) {
+      const last = recentActivityEmails.current.get(dedupeKey);
+      if (last && Date.now() - last < 10 * 60 * 1000) return;
+      recentActivityEmails.current.set(dedupeKey, Date.now());
+    }
+    notifyByEmail({ title, message, category }).catch(() => {});
+  };
+
+  // Emails the OWNER of a listing/profile about something the signed-in user did to it.
+  // Only works for profiles linked to a real account (authUid); the backend skips owners
+  // who turned email notifications off, and never emails you about your own listings.
+  const emailOwner = (owner: PosterProfile | undefined, event: OwnerEvent, listingTitle?: string, rating?: number) => {
+    if (isGuest || !owner?.authUid || owner.authUid === authUser?.uid) return;
+    notifyOwner({ ownerUid: owner.authUid, event, listingTitle, rating }).catch(() => {});
   };
 
   const [categories, setCategories] = useState<CategoryItem[]>(() => {
@@ -215,6 +238,12 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       // ignore
     }
   }, [emailNotificationsEnabled]);
+
+  // Keep the backend's copy of this preference in sync, so emails triggered by OTHER
+  // people (likes, bookings, reviews on your listings) respect it too.
+  useEffect(() => {
+    if (!isGuest) setEmailNotificationPreference(emailNotificationsEnabled);
+  }, [emailNotificationsEnabled, isGuest, authUser?.uid]);
   const handleSetActiveTab = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
     if (tab === 'profile' && isGuest) {
       onRequireAuth();
@@ -349,7 +378,11 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Delete a listing (owner only — enforced by UI, but double-check here too)
   const handleDeletePost = (postId: string) => {
+    const deleted = posts.find((p) => p.id === postId);
     setPosts((prev) => prev.filter((p) => p.id !== postId));
+    if (deleted) {
+      emailActivity('Listing deleted', `Your listing "${deleted.title}" was deleted from AgentHQ.`, 'listing');
+    }
 
     if (detailModal.post?.id === postId) {
       setDetailModal({ isOpen: false, post: null });
@@ -392,9 +425,13 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       onRequireAuth();
       return;
     }
+    const target = posts.find((p) => p.id === postId) || (detailModal.post?.id === postId ? detailModal.post : undefined);
     setPosts((prevPosts) =>
       prevPosts.map((post) => (post.id === postId ? { ...post, isBookmarked: !post.isBookmarked } : post))
     );
+    if (target && !target.isBookmarked) {
+      emailActivity('Listing saved', `You saved "${target.title}" to your list.`, 'bookmark', `save-${postId}`);
+    }
 
     if (detailModal.post?.id === postId) {
       setDetailModal((prev) => (prev.post ? { ...prev, post: { ...prev.post, isBookmarked: !prev.post.isBookmarked } } : prev));
@@ -470,7 +507,9 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       timestamp: 'Just now',
       read: false,
     };
-    pushNotification(likeNotif);
+    pushNotification(likeNotif, { email: false });
+    emailActivity('You liked a listing', `You liked "${post.title}" by ${post.poster.name}.`, 'like', `like-${postId}`);
+    emailOwner(post.poster, 'like', post.title);
   };
 
   // Open Contact Me Modal
@@ -478,6 +517,17 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     if (isGuest) {
       onRequireAuth();
       return;
+    }
+    const contactOwner = 'poster' in posterOrPost ? posterOrPost.poster : posterOrPost;
+    const contactTitle = 'poster' in posterOrPost ? posterOrPost.title : title;
+    if (contactOwner.id !== currentUser.id) {
+      emailActivity(
+        'You requested contact details',
+        `You opened ${contactOwner.name}'s contact details${contactTitle ? ` about "${contactTitle}"` : ''}.`,
+        'contact',
+        `contact-${contactOwner.id}-${contactTitle || ''}`
+      );
+      emailOwner(contactOwner, 'contact', contactTitle);
     }
     if ('poster' in posterOrPost) {
       setContactModal({
@@ -492,6 +542,12 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         postTitle: title,
       });
     }
+  };
+
+  // Called by the share modal once a link is actually copied or shared.
+  const handleShared = (post: ListingPost, method: string) => {
+    emailActivity('You shared a listing', `You shared "${post.title}" via ${method}.`, 'share', `share-${post.id}-${method}`);
+    emailOwner(post.poster, 'share', post.title);
   };
 
   // Open Share Modal
@@ -528,14 +584,22 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
     if (!isGuest) {
       earnForPost(newPost.id, newPost.title).catch(() => {});
-      pushNotification({
-        id: `notif-wallet-earn-${newPost.id}`,
-        type: 'system',
-        title: 'You earned ₦50!',
-        message: `Publishing "${newPost.title}" added ₦50 to your AgentHQ wallet.`,
-        timestamp: 'Just now',
-        read: false,
-      });
+      pushNotification(
+        {
+          id: `notif-wallet-earn-${newPost.id}`,
+          type: 'system',
+          title: 'You earned ₦50!',
+          message: `Publishing "${newPost.title}" added ₦50 to your AgentHQ wallet.`,
+          timestamp: 'Just now',
+          read: false,
+        },
+        { email: false }
+      );
+      emailActivity(
+        'Your listing is live',
+        `"${newPost.title}" is now published on AgentHQ${newPost.location ? ` in ${newPost.location}` : ''}. ₦50 was added to your wallet.`,
+        'listing'
+      );
     }
 
     setActiveTab('feed');
@@ -563,7 +627,13 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       read: false,
     };
 
-    pushNotification(ownerNotification);
+    pushNotification(ownerNotification, { email: false });
+    emailActivity(
+      'Booking / order placed',
+      `You bought/booked "${post.title}" from ${post.poster.name}. They've been notified and will reach out to finalize details.`,
+      'booking'
+    );
+    emailOwner(post.poster, 'booking', post.title);
   };
 
   // Trigger booking confirmation from ShareModal
@@ -659,6 +729,21 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     }
   };
 
+  // Profile changes the user makes themselves (photo, cover, details) — emails them a
+  // record of what changed. Internal updates (tiers, ratings) go through handleUpdateUser.
+  const handleProfileEdit = (updated: PosterProfile) => {
+    const before = currentUser;
+    handleUpdateUser(updated);
+    if (updated.id !== before.id) return;
+    if (updated.avatar !== before.avatar) {
+      emailActivity('Profile picture updated', 'Your AgentHQ profile picture was changed.', 'profile');
+    } else if (updated.coverImage !== before.coverImage) {
+      emailActivity('Cover image updated', 'Your AgentHQ profile cover image was changed.', 'profile');
+    } else if (updated.verified === before.verified) {
+      emailActivity('Profile details updated', 'Your AgentHQ profile details were updated.', 'profile');
+    }
+  };
+
   // Re-checks tier eligibility for the given user snapshot and, if a new tier has been
   // unlocked, saves it and fires the upgrade notification. Called after ANY activity that
   // could unlock a tier — publishing a listing, receiving a review, or activating
@@ -697,6 +782,11 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
     if (authorId && targetProfile?.reviews?.some((r) => r.authorId === authorId)) {
       return; // Already reviewed — silently no-op (UI already blocks this and shows a message)
+    }
+
+    if (targetProfile && targetProfile.id !== currentUser.id) {
+      emailActivity('You left a review', `You gave ${targetProfile.name} a ${rating}-star review.`, 'review');
+      emailOwner(targetProfile, 'review', undefined, rating);
     }
 
     const newReview: UserReview = {
@@ -748,6 +838,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Delete a review the current user authored, from whichever profile it lives on
   const handleDeleteReview = (userId: string, reviewId: string) => {
+    emailActivity('Review deleted', 'A review you wrote on AgentHQ was deleted.', 'review');
     const removeReview = (p: PosterProfile): PosterProfile => {
       const updatedReviews = (p.reviews || []).filter((r) => r.id !== reviewId);
       const totalScore = updatedReviews.reduce((sum, r) => sum + r.rating, 0);
@@ -1039,7 +1130,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
             <ProfileView
               user={currentUser}
               currentUser={currentUser}
-              onUpdateUser={handleUpdateUser}
+              onUpdateUser={handleProfileEdit}
               onOpenContact={(profile) => handleOpenContact(profile)}
               userPosts={userPosts}
               onOpenPost={handleOpenDetail}
@@ -1084,6 +1175,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           isOpen={shareModal.isOpen}
           onClose={() => setShareModal({ isOpen: false, post: null })}
           currentUser={currentUser}
+          onShared={(method) => shareModal.post && handleShared(shareModal.post, method)}
         />
       )}
 
@@ -1122,7 +1214,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         isOpen={!!viewingProfile}
         onClose={() => setViewingProfile(null)}
         currentUser={currentUser}
-        onUpdateUser={handleUpdateUser}
+        onUpdateUser={handleProfileEdit}
         onOpenContact={handleOpenContact}
         allPosts={posts}
         onOpenPost={handleOpenDetail}

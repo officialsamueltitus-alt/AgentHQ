@@ -1,17 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Mail, Lock, User as UserIcon, Briefcase, Phone, Smartphone, AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, Briefcase, Phone, Smartphone, AlertCircle, Loader2, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { signUpWithEmail, signInWithEmail, signInWithGoogleCredential } from '../lib/api';
 import { renderGoogleButton } from '../lib/google-identity';
 import { LegalModal } from './LegalModal';
 import { COUNTRY_CODES } from '../lib/countryCodes';
+import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 
 interface AuthScreenProps {
   onAuthSuccess: () => void;
   onCancel?: () => void;
   initialMode?: 'login' | 'signup';
+  // Shown above the form, e.g. after a password reset redirected back here.
+  initialNotice?: string;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel, initialMode = 'login' }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel, initialMode = 'login', initialNotice = '' }) => {
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [notice, setNotice] = useState(initialNotice);
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -30,6 +35,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
 
   const resetFeedback = () => {
     setError('');
+    setNotice('');
     setEmailExistsDuringSignup(false);
   };
 
@@ -114,6 +120,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
     }
   };
 
+  if (showForgotPassword) {
+    return (
+      <ForgotPasswordScreen
+        initialEmail={email}
+        onBackToLogin={(resetEmail, passwordUpdated) => {
+          setShowForgotPassword(false);
+          setMode('login');
+          setPassword('');
+          setError('');
+          if (resetEmail) setEmail(resetEmail);
+          setNotice(passwordUpdated ? 'Password updated successfully — sign in with your new password.' : '');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-white to-red-50 relative">
       <div className="w-full max-w-md">
@@ -143,6 +165,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
               Sign Up
             </button>
           </div>
+
+          {notice && (
+            <div className="flex items-start space-x-2 p-3 mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{notice}</span>
+            </div>
+          )}
 
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
             {mode === 'signup' && (
@@ -278,6 +307,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {mode === 'login' && (
+                <div className="flex justify-end mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetFeedback();
+                      setShowForgotPassword(true);
+                    }}
+                    className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
             </div>
 
             <label className="flex items-start space-x-2.5 cursor-pointer pt-1">

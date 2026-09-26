@@ -5,6 +5,7 @@ import './index.css';
 import { CurrencyProvider } from './utils/currency.tsx';
 import { AuthGate, AuthedState } from './components/AuthGate.tsx';
 import { LegalPage } from './components/LegalPage.tsx';
+import { ForgotPasswordScreen } from './components/ForgotPasswordScreen.tsx';
 
 // Global button click red light flash effect on all site pages
 if (typeof document !== 'undefined') {
@@ -50,7 +51,23 @@ const pathname = typeof window !== 'undefined' ? window.location.pathname.replac
 
 const rootElement = createRoot(document.getElementById('root')!);
 
-if (pathname === '/terms') {
+// "Reset my password" link from the email: /?reset=<token>. The token is removed from
+// the address bar right away so it isn't left in browser history.
+const resetToken = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('reset') : null;
+if (resetToken) {
+  window.history.replaceState({}, '', window.location.pathname);
+}
+
+if (resetToken) {
+  rootElement.render(
+    <StrictMode>
+      <ForgotPasswordScreen
+        linkToken={resetToken}
+        onBackToLogin={(_email, passwordUpdated) => window.location.replace(`/?login=${passwordUpdated ? 'reset' : '1'}`)}
+      />
+    </StrictMode>,
+  );
+} else if (pathname === '/terms') {
   rootElement.render(
     <StrictMode>
       <LegalPage type="terms" />

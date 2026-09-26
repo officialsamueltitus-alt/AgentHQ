@@ -24,7 +24,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
   // Set whenever the auth screen should be forced open instead of falling back to guest
   // browsing — a guest tried a gated action (mode 'login'), someone just logged out
   // (mode 'login'), or an account was just deleted (mode 'signup').
-  const [forcedAuthMode, setForcedAuthMode] = useState<'login' | 'signup' | null>(null);
+  // A password reset done from the emailed link lands back here with ?login=reset.
+  const [forcedAuthMode, setForcedAuthMode] = useState<'login' | 'signup' | null>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('login') ? 'login' : null
+  );
+  const [authNotice] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get('login');
+    if (!value) return '';
+    params.delete('login');
+    const query = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    return value === 'reset' ? 'Password updated successfully — sign in with your new password.' : '';
+  });
 
   const loadUser = async () => {
     const result = await getCurrentUser();
@@ -78,6 +91,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
       return (
         <AuthScreen
           initialMode={forcedAuthMode}
+          initialNotice={authNotice}
           onAuthSuccess={handleAuthSuccess}
           onCancel={() => setForcedAuthMode(null)}
         />

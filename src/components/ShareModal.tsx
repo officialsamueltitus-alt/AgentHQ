@@ -14,6 +14,8 @@ interface ShareModalProps {
   onClose: () => void;
   currentUser?: PosterProfile;
   zIndex?: string;
+  // Fired once a link is actually copied or shared (not when the modal merely opens).
+  onShared?: (method: string) => void;
 }
 
 export const ShareModal: React.FC<ShareModalProps> = ({
@@ -22,6 +24,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   currentUser,
   zIndex = 'z-[75]',
+  onShared,
 }) => {
   const [copied, setCopied] = useState(false);
   const { formatPrice } = useCurrency();
@@ -42,6 +45,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
+      onShared?.('copied link');
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -59,6 +63,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           text: shareText,
           url: shareUrl,
         });
+        onShared?.('your device share menu');
       } catch {
         // User cancelled or share failed
       }
@@ -222,6 +227,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   key={platform.name}
                   id={`btn-share-${platform.name.toLowerCase().replace(/[^a-z]/g, '')}`}
                   href={platform.url}
+                  onClick={() => onShared?.(platform.name)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex flex-col items-center p-1.5 sm:p-2 rounded-xl border border-slate-200 hover:border-red-300 hover:bg-slate-50 transition-all text-center"
