@@ -1,20 +1,34 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# AgentHQ
 
-# Run and deploy your AI Studio app
+Marketplace for shops, homes, barbers and services. This repo is the **static frontend**
+(React + Vite). Everything real — accounts, listings, likes, bookings, reviews,
+notifications, payments, emails — is handled by the separate **agenthq-backend** service.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/2b00ebf0-7121-4ef0-bcdb-2eadc6ccceca
+```
+npm install
+cp .env.example .env.local   # then fill in the values
+npm run dev
+```
 
-## Run Locally
+## Deploying on Render (Static Site)
 
-**Prerequisites:**  Node.js
+- **Build command:** `npm install && npm run build`
+- **Publish directory:** `dist`
+- **Redirects/Rewrites** (Settings → Redirects/Rewrites): add a rewrite
+  **Source** `/*` → **Destination** `/index.html` (Action: *Rewrite*). This makes
+  `/terms`, `/privacy-policy`, password-reset links and shared listing links work when
+  opened directly (for example from an email).
 
+**Environment variables** (set them, then redeploy — Vite bakes them in at build time):
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+| Variable | Required | Value |
+| --- | --- | --- |
+| `VITE_BACKEND_URL` | yes | the backend's URL, e.g. `https://agenthq-backend.onrender.com` |
+| `VITE_PAYSTACK_PUBLIC_KEY` | for payments | `pk_live_…` (or `pk_test_…`) — never the secret key |
+| `VITE_GOOGLE_CLIENT_ID` | for Google Sign-In | same client ID as the backend's `GOOGLE_CLIENT_ID` |
+| `VITE_SUPPORT_WHATSAPP` | optional | support WhatsApp number for Verified accounts' Priority Support |
+
+On the backend, set `ALLOWED_ORIGINS` (and `APP_URL`) to this site's address, then check
+`https://<backend>/health` — `"ready": true` means it's fully configured.

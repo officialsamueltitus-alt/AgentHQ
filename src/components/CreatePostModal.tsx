@@ -8,34 +8,30 @@ import {
   Check, 
   Upload, 
   CheckCircle,
-  HelpCircle
+  HelpCircle,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { Category, CategoryItem, ListingPost, PosterProfile } from '../types';
 import { resolveCategory } from '../data/categories';
+import { uploadImage, NewListingInput } from '../lib/api';
 
 interface CreatePostModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: PosterProfile;
-  onAddPost: (newPost: ListingPost) => void;
+  // Publishes to the server; resolves once the listing is live (or with an error).
+  onPublish: (input: NewListingInput) => Promise<{ ok: boolean; error?: string }>;
   categories: CategoryItem[];
   onAddCategory: (newCategory: CategoryItem) => void;
 }
 
-const PRESET_IMAGES = [
-  { label: 'Shop / Retail', url: 'https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=800&auto=format&fit=crop&q=80' },
-  { label: 'Apartment / Loft', url: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80' },
-  { label: 'Barber Studio', url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800&auto=format&fit=crop&q=80' },
-  { label: 'Skilled Service', url: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800&auto=format&fit=crop&q=80' },
-  { label: 'Equipment & Rig', url: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&auto=format&fit=crop&q=80' },
-  { label: 'Modern House', url: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&auto=format&fit=crop&q=80' },
-];
 
 export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   isOpen,
   onClose,
   currentUser,
-  onAddPost,
+  onPublish,
   categories,
   onAddCategory,
 }) => {
@@ -46,12 +42,16 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const [type, setType] = useState<'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution'>('Let');
   const [price, setPrice] = useState('');
   const [pricePeriod, setPricePeriod] = useState('/month');
-  const [location, setLocation] = useState(currentUser.location || 'Metro Center');
-  const [neighborhood, setNeighborhood] = useState('Central District');
-  const [selectedImages, setSelectedImages] = useState<string[]>([PRESET_IMAGES[0].url]);
+  const [location, setLocation] = useState(currentUser.location || '');
+  const [neighborhood, setNeighborhood] = useState('');
+  // Local previews (data: URLs) of the photos you picked; uploaded when you publish.
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishStatus, setPublishStatus] = useState('');
+  const [publishError, setPublishError] = useState('');
   const MAX_IMAGES = 8;
   const [description, setDescription] = useState('');
-  const [featuresInput, setFeaturesInput] = useState('Prime Location, Verified, Immediate Availability');
+  const [featuresInput, setFeaturesInput] = useState('');
   const [affiliateCommission, setAffiliateCommission] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -92,32 +92,30 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
     e.target.value = '';
   };
 
-  const togglePresetImage = (url: string) => {
-    setSelectedImages((prev) => {
-      if (prev.includes(url)) {
-        return prev.filter((img) => img !== url);
-      }
-      if (prev.length >= MAX_IMAGES) return prev;
-      return [...prev, url];
-    });
-  };
-
   const removeImage = (index: number) => {
     setSelectedImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !price.trim()) return;
+    if (!title.trim() || !price.trim() || isPublishing) return;
+    setPublishError('');
+    if (selectedImages.length === 0) {
+      setPublishError('Add at least one real photo of your listing.');
+      return;
+    }
+    if (!location.trim()) {
+      setPublishError('Enter the location of your listing.');
+      return;
+    }
 
     let finalCategory: Category = selectedCatId;
-
+    let categoryLabel: string | undefined = categories.find((c) => c.id === selectedCatId)?.label;
     if (isCustomCategoryMode && customCategoryInput.trim()) {
       const resolution = resolveCategory(customCategoryInput, categories);
-      if (resolution.isNew) {
-        onAddCategory(resolution.category);
-      }
+      if (resolution.isNew) onAddCategory(resolution.category);
       finalCategory = resolution.category.id;
+      categoryLabel = resolution.category.label;
     }
 
     const featuresList = featuresInput
@@ -127,30 +125,52 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
     const formattedPrice = price.startsWith('$') ? price : `$${price}`;
 
-    const newPost: ListingPost = {
-      id: `post-${Date.now()}`,
-      title: title.trim(),
-      category: finalCategory,
-      type,
-      price: formattedPrice,
-      pricePeriod: pricePeriod || undefined,
-      location: location.trim(),
-      neighborhood: neighborhood.trim() || 'Central',
-      images: selectedImages.length > 0 ? selectedImages : [PRESET_IMAGES[0].url],
-      description: description.trim() || 'Contact poster directly for full inspection and specifications.',
-      features: featuresList.length > 0 ? featuresList : ['Verified Listing', 'Contact for Details'],
-      poster: currentUser,
-      likesCount: 1,
-      sharesCount: 0,
-      createdAt: 'Just now',
-      badge: 'New Listing',
-      availability: 'Available Now',
-      affiliateCommission: affiliateCommission.trim() || undefined,
-    };
+    setIsPublishing(true);
+    try {
+      // Upload the photos first (each is resized in the browser before upload).
+      const imageUrls: string[] = [];
+      for (let i = 0; i < selectedImages.length; i++) {
+        setPublishStatus(`Uploading photo ${i + 1} of ${selectedImages.length}...`);
+        const upload = await uploadImage(selectedImages[i]);
+        if (!upload.ok || !upload.url) {
+          setPublishError(upload.error || `Photo ${i + 1} could not be uploaded.`);
+          return;
+        }
+        imageUrls.push(upload.url);
+      }
 
-    onAddPost(newPost);
-    setAffiliateCommission('');
-    onClose();
+      setPublishStatus('Publishing...');
+      const result = await onPublish({
+        title: title.trim(),
+        category: finalCategory,
+        categoryLabel,
+        type,
+        price: formattedPrice,
+        pricePeriod: pricePeriod || undefined,
+        location: location.trim(),
+        neighborhood: neighborhood.trim(),
+        images: imageUrls,
+        description: description.trim(),
+        features: featuresList,
+        availability: 'Available Now',
+        affiliateCommission: affiliateCommission.trim() || undefined,
+      });
+      if (!result.ok) {
+        setPublishError(result.error || 'Could not publish your listing.');
+        return;
+      }
+
+      setTitle('');
+      setPrice('');
+      setDescription('');
+      setFeaturesInput('');
+      setSelectedImages([]);
+      setAffiliateCommission('');
+      onClose();
+    } finally {
+      setIsPublishing(false);
+      setPublishStatus('');
+    }
   };
 
   const selectableCategories = categories.filter((c) => c.id !== 'all');
@@ -367,6 +387,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 required
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
+                placeholder="e.g. Lagos, Abuja"
                 className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
               />
             </div>
@@ -379,6 +400,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 required
                 value={neighborhood}
                 onChange={(e) => setNeighborhood(e.target.value)}
+                placeholder="e.g. Ikeja GRA, Allen Avenue"
                 className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
               />
             </div>
@@ -440,30 +462,17 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               </div>
             )}
 
-            {/* Presets — tap to add/remove from your selection */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {PRESET_IMAGES.map((img, i) => {
-                const isSelected = selectedImages.includes(img.url);
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => togglePresetImage(img.url)}
-                    disabled={!isSelected && selectedImages.length >= MAX_IMAGES}
-                    className={`relative rounded-xl overflow-hidden border-2 transition-all aspect-video cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
-                      isSelected ? 'border-red-600 scale-98 shadow-sm ring-2 ring-red-400/40' : 'border-white/40 opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img.url} alt={img.label} className="w-full h-full object-cover" />
-                    {isSelected && (
-                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center">
-                        <Check className="w-2.5 h-2.5" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            {selectedImages.length === 0 && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full rounded-xl border-2 border-dashed border-slate-300 hover:border-red-400 py-6 flex flex-col items-center justify-center text-slate-500 hover:text-red-600 transition-colors cursor-pointer"
+              >
+                <ImageIcon className="w-6 h-6 mb-1" />
+                <span className="text-xs font-bold">Add real photos of your listing</span>
+                <span className="text-[10px] text-slate-400">JPG, PNG or WebP — at least one is required</span>
+              </button>
+            )}
           </div>
 
           {/* Key Features (comma separated) */}
@@ -518,6 +527,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
           </div>
 
           {/* Footer Actions */}
+          {publishError && (
+            <div className="flex items-start space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{publishError}</span>
+            </div>
+          )}
           <div className="pt-2 border-t border-white/50 flex items-center justify-end space-x-2">
             <button
               type="button"
@@ -529,10 +544,11 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             <button
               id="btn-submit-create-post"
               type="submit"
-              className="glass-button-primary inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all cursor-pointer active:scale-95"
+              disabled={isPublishing}
+              className="glass-button-primary inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Publish Post</span>
+              {isPublishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 stroke-[3]" />}
+              <span>{isPublishing ? publishStatus || 'Publishing...' : 'Publish Post'}</span>
             </button>
           </div>
         </form>

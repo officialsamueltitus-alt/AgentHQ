@@ -1,3 +1,4 @@
+import { isFeaturedNow } from '../lib/api';
 import React, { useState } from 'react';
 import { 
   Heart, 
@@ -90,7 +91,9 @@ export const PostCard: React.FC<PostCardProps> = ({
   return (
     <article
       id={`post-card-${post.id}`}
-      className="glass-card glass-card-hover rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col group"
+      className={`glass-card glass-card-hover rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col group ${
+        isFeaturedNow(post) ? 'featured-glow' : ''
+      }`}
     >
       {/* Poster Information Header */}
       <div className="p-3.5 sm:p-4 pb-2.5 flex items-center justify-between gap-2 border-b border-white/40">
@@ -203,9 +206,16 @@ export const PostCard: React.FC<PostCardProps> = ({
 
         {/* Top Floating Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-          <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm glass-pill ${getCategoryBadgeClass(post.category)}`}>
-            {post.type}: {post.category.toUpperCase()}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {isFeaturedNow(post) && (
+              <span className="featured-badge-glow text-[10px] font-black tracking-wider px-2 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white border border-amber-200 shadow-sm shrink-0">
+                🔥 FEATURED
+              </span>
+            )}
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm glass-pill truncate ${getCategoryBadgeClass(post.category)}`}>
+              {post.type}: {(post.categoryLabel || post.category).toUpperCase()}
+            </span>
+          </div>
 
           <span className="text-xs font-bold text-white bg-slate-950/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 shadow-sm flex items-center space-x-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>

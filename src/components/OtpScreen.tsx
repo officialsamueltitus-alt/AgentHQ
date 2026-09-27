@@ -125,7 +125,7 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({ email, phone, method, onVe
             </p>
             {showSlowHint && (
               <p className="text-[11px] text-amber-600 font-semibold mt-2">
-                Taking a while? The server may be waking up from sleep — this can take up to a minute.
+                Taking a while? Hang on — your code is on its way.
               </p>
             )}
           </div>
@@ -200,7 +200,7 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({ email, phone, method, onVe
 
         {isResending && showSlowHint && (
           <p className="text-[11px] text-amber-600 font-semibold mt-2">
-            Taking a while? The server may be waking up from sleep — this can take up to a minute.
+            Taking a while? Hang on — your code is on its way.
           </p>
         )}
 

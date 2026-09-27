@@ -16,7 +16,6 @@ interface UserProfileModalProps {
   onRateUser?: (userId: string, rating: number, comment: string, reviewerName: string, authorId?: string) => void;
   onDeleteReview?: (userId: string, reviewId: string) => void;
   notifications?: AppNotification[];
-  onSimulateTask?: (taskType: 'listing' | 'affiliate_sale' | 'reset_zero') => void;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -32,7 +31,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onRateUser,
   onDeleteReview,
   notifications = [],
-  onSimulateTask,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -95,7 +93,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             onRateUser={onRateUser}
             onDeleteReview={onDeleteReview}
             notifications={notifications}
-            onSimulateTask={onSimulateTask}
           />
         </div>
       </div>

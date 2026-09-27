@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2 } from 'lucide-react';
+import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset } from 'lucide-react';
 import { Footer } from './Footer';
 
 interface SideMenuProps {
@@ -12,6 +12,8 @@ interface SideMenuProps {
   onOpenAiAgents: () => void;
   onSignOut: () => void;
   onRequireAuth: () => void;
+  // Verified accounts only: link to priority WhatsApp/email support.
+  prioritySupportHref?: string;
 }
 
 export const SideMenu: React.FC<SideMenuProps> = ({
@@ -24,6 +26,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   onOpenAiAgents,
   onSignOut,
   onRequireAuth,
+  prioritySupportHref,
 }) => {
   if (!isOpen) return null;
 
@@ -112,6 +115,25 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
+
+              {prioritySupportHref && (
+                <a
+                  href={prioritySupportHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onClose}
+                  className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-emerald-50 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center space-x-3">
+                    <Headset className="w-4 h-4 text-emerald-600" />
+                    <span className="text-sm font-bold text-slate-800">Priority Support</span>
+                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md">
+                      Verified
+                    </span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </a>
+              )}
 
               <div className="pt-2 mt-2 border-t border-slate-100">
                 <button
