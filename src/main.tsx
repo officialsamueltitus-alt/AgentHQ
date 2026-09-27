@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './theme-dark.css';
 import { CurrencyProvider } from './utils/currency.tsx';
 import { AuthGate, AuthedState } from './components/AuthGate.tsx';
 import { LegalPage } from './components/LegalPage.tsx';
