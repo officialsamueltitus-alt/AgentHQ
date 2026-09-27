@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   ShieldCheck, 
   Sparkles, 
@@ -52,6 +52,98 @@ export const PricingView: React.FC<PricingViewProps> = ({
       return plan === 'featured' ? 'left' : 'right';
     }
     return plan === 'verified' ? 'left' : 'right';
+  };
+
+  // ---------- carousel motion ----------
+  // Cards are positioned with real CSS transforms (animated with a springy ease), follow
+  // your finger/mouse while dragging, tilt in 3D under the pointer, and can be moved with
+  // the arrows, the dots, the keyboard, or by tapping a side card.
+  const PLAN_ORDER = ['starter', 'verified', 'featured'] as const;
+  type Plan = (typeof PLAN_ORDER)[number];
+  const goTo = (plan: Plan) => setActivePlan(plan);
+  const step = (dir: 1 | -1) => {
+    const i = PLAN_ORDER.indexOf(activePlan);
+    setActivePlan(PLAN_ORDER[(i + dir + PLAN_ORDER.length) % PLAN_ORDER.length]);
+  };
+
+  const [isNarrow, setIsNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
+  useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const reduceMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const [dragPx, setDragPx] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const suppressClick = useRef(false);
+  const SWIPE_THRESHOLD = 60;
+
+  const onStagePointerDown = (e: React.PointerEvent) => {
+    // Let form fields and buttons inside the cards work normally.
+    if ((e.target as HTMLElement).closest('input, button, a, select, textarea, label')) return;
+    dragStart.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    suppressClick.current = false;
+  };
+  const onStagePointerMove = (e: React.PointerEvent) => {
+    const start = dragStart.current;
+    if (!start || start.id !== e.pointerId) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!isDragging) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; // vertical scroll wins
+      setIsDragging(true);
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    // Resist a little past the threshold so it feels elastic.
+    const resisted = Math.sign(dx) * Math.min(Math.abs(dx), 220 + (Math.abs(dx) - 220) * 0.25);
+    setDragPx(resisted);
+  };
+  const endDrag = () => {
+    if (isDragging) {
+      suppressClick.current = true;
+      if (dragPx <= -SWIPE_THRESHOLD) step(1);
+      else if (dragPx >= SWIPE_THRESHOLD) step(-1);
+    }
+    dragStart.current = null;
+    setIsDragging(false);
+    setDragPx(0);
+  };
+
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const onCenterMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isDragging || reduceMotion) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    setTilt({ x: -py * 7, y: px * 9 });
+  };
+  const resetTilt = () => setTilt({ x: 0, y: 0 });
+  useEffect(resetTilt, [activePlan]);
+
+  const cardStyle = (pos: 'center' | 'left' | 'right'): React.CSSProperties => {
+    const offset = pos === 'center' ? 0 : pos === 'left' ? -1 : 1;
+    const spread = isNarrow ? 46 : 57; // % of card width
+    const dragTurn = Math.max(-1, Math.min(1, dragPx / 260)); // -1..1 while dragging
+    const isCenter = pos === 'center';
+    const rotateY = offset * -22 + dragTurn * 14 + (isCenter ? tilt.y : 0);
+    const rotateX = isCenter ? tilt.x : 0;
+    const scale = isCenter ? 1 - Math.abs(dragTurn) * 0.05 : 0.86 + Math.abs(dragTurn) * 0.04;
+    return {
+      transform: `translate3d(calc(${offset * spread}% + ${dragPx * (isCenter ? 1 : 0.6)}px), 0, ${isCenter ? 0 : -80}px) rotateY(${rotateY}deg) rotateX(${rotateX}deg) scale(${scale})`,
+      opacity: isCenter ? 1 : 0.72,
+      filter: isCenter ? 'none' : 'saturate(0.8) brightness(0.98)',
+      zIndex: isCenter ? 30 : 10,
+      transition: isDragging
+        ? 'none'
+        : reduceMotion
+        ? 'transform 200ms ease, opacity 200ms ease'
+        : 'transform 700ms cubic-bezier(0.22, 1.2, 0.36, 1), opacity 500ms ease, filter 500ms ease, box-shadow 500ms ease',
+      transformStyle: 'preserve-3d',
+    };
   };
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [isActivating, setIsActivating] = useState(false);
@@ -224,10 +316,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
         <button
           type="button"
           aria-label="Slide to previous plan"
-          onClick={() => {
-            const prev = activePlan === 'verified' ? 'starter' : activePlan === 'starter' ? 'featured' : 'verified';
-            setActivePlan(prev);
-          }}
+          onClick={() => step(-1)}
           className="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full glass-panel border border-white/90 shadow-xl flex items-center justify-center text-slate-700 hover:text-slate-950 hover:bg-white cursor-pointer active:scale-95 transition-all"
         >
           <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
@@ -235,17 +324,31 @@ export const PricingView: React.FC<PricingViewProps> = ({
         <button
           type="button"
           aria-label="Slide to next plan"
-          onClick={() => {
-            const next = activePlan === 'verified' ? 'featured' : activePlan === 'starter' ? 'verified' : 'starter';
-            setActivePlan(next);
-          }}
+          onClick={() => step(1)}
           className="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full glass-panel border border-white/90 shadow-xl flex items-center justify-center text-slate-700 hover:text-slate-950 hover:bg-white cursor-pointer active:scale-95 transition-all"
         >
           <ChevronRight className="w-6 h-6 stroke-[2.5]" />
         </button>
 
         {/* Carousel Stage: All three cards always showing in one place */}
-        <div className="relative w-full min-h-[640px] sm:min-h-[600px] flex items-center justify-center overflow-x-clip py-4">
+        <div
+          className={`relative w-full min-h-[640px] sm:min-h-[600px] flex items-center justify-center overflow-x-clip py-4 outline-none touch-pan-y ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          style={{ perspective: '1400px' }}
+          tabIndex={0}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Pricing plans — swipe, drag or use the arrow keys"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') step(1);
+            if (e.key === 'ArrowLeft') step(-1);
+          }}
+          onPointerDown={onStagePointerDown}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        >
           {/* Card 1: Starter Agent */}
           {(() => {
             const pos = getCardPosition('starter');
@@ -254,14 +357,18 @@ export const PricingView: React.FC<PricingViewProps> = ({
               <div
                 id="card-plan-starter"
                 onClick={() => {
+                  if (suppressClick.current) return;
                   if (!isCenter) setActivePlan('starter');
                 }}
-                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between transition-[transform,opacity] duration-500 ease-out select-none [will-change:transform] ${
+                style={cardStyle(pos)}
+                onMouseMove={isCenter ? onCenterMouseMove : undefined}
+                onMouseLeave={isCenter ? resetTilt : undefined}
+                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between select-none [will-change:transform] ${
                   isCenter
-                    ? 'z-30 scale-100 opacity-100 translate-x-0 shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-slate-300 ring-4 ring-slate-400/10 pointer-events-auto'
+                    ? 'shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-slate-300 ring-4 ring-slate-400/10 pointer-events-auto'
                     : pos === 'left'
-                    ? 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 -translate-x-[45%] sm:-translate-x-[52%] md:-translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border border-slate-300/80 cursor-pointer'
-                    : 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 translate-x-[45%] sm:translate-x-[52%] md:translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border border-slate-300/80 cursor-pointer'
+                    ? 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border border-slate-300/80 cursor-pointer'
+                    : 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border border-slate-300/80 cursor-pointer'
                 }`}
               >
                 {!isCenter && (
@@ -345,14 +452,18 @@ export const PricingView: React.FC<PricingViewProps> = ({
               <div
                 id="card-plan-verified"
                 onClick={() => {
+                  if (suppressClick.current) return;
                   if (!isCenter) setActivePlan('verified');
                 }}
-                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between transition-[transform,opacity] duration-500 ease-out select-none [will-change:transform] ${
+                style={cardStyle(pos)}
+                onMouseMove={isCenter ? onCenterMouseMove : undefined}
+                onMouseLeave={isCenter ? resetTilt : undefined}
+                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between select-none [will-change:transform] ${
                   isCenter
-                    ? 'z-30 scale-100 opacity-100 translate-x-0 shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-500 ring-4 ring-red-500/15 pointer-events-auto'
+                    ? 'shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-500 ring-4 ring-red-500/15 pointer-events-auto'
                     : pos === 'left'
-                    ? 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 -translate-x-[45%] sm:-translate-x-[52%] md:-translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
-                    : 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 translate-x-[45%] sm:translate-x-[52%] md:translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
+                    ? 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
+                    : 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
                 }`}
               >
                 {!isCenter && (
@@ -517,14 +628,18 @@ export const PricingView: React.FC<PricingViewProps> = ({
               <div
                 id="card-plan-featured"
                 onClick={() => {
+                  if (suppressClick.current) return;
                   if (!isCenter) setActivePlan('featured');
                 }}
-                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between transition-[transform,opacity] duration-500 ease-out select-none [will-change:transform] ${
+                style={cardStyle(pos)}
+                onMouseMove={isCenter ? onCenterMouseMove : undefined}
+                onMouseLeave={isCenter ? resetTilt : undefined}
+                className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between select-none [will-change:transform] ${
                   isCenter
-                    ? 'z-30 scale-100 opacity-100 translate-x-0 shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-400 ring-4 ring-amber-500/15 pointer-events-auto'
+                    ? 'shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-400 ring-4 ring-amber-500/15 pointer-events-auto'
                     : pos === 'left'
-                    ? 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 -translate-x-[45%] sm:-translate-x-[52%] md:-translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-300/80 cursor-pointer'
-                    : 'z-10 scale-[0.88] sm:scale-[0.90] opacity-75 hover:opacity-95 translate-x-[45%] sm:translate-x-[52%] md:translate-x-[56%] shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-300/80 cursor-pointer'
+                    ? 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-300/80 cursor-pointer'
+                    : 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-amber-300/80 cursor-pointer'
                 }`}
               >
                 {!isCenter && (
@@ -602,6 +717,28 @@ export const PricingView: React.FC<PricingViewProps> = ({
               </div>
             );
           })()}
+        </div>
+
+        {/* Plan dots: tap to jump; the active one stretches into a pill */}
+        <div className="flex items-center justify-center gap-2 -mt-1" role="tablist" aria-label="Choose a plan">
+          {PLAN_ORDER.map((plan) => {
+            const active = activePlan === plan;
+            const color = plan === 'starter' ? 'bg-slate-500' : plan === 'verified' ? 'bg-red-600' : 'bg-amber-500';
+            const label = plan === 'starter' ? 'Starter' : plan === 'verified' ? 'Verified' : 'Featured';
+            return (
+              <button
+                key={plan}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`${label} plan`}
+                onClick={() => goTo(plan)}
+                className={`h-2.5 rounded-full cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.22,1.2,0.36,1)] ${
+                  active ? `w-8 ${color} shadow-md` : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+                }`}
+              />
+            );
+          })}
         </div>
       </div>
 

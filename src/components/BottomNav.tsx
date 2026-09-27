@@ -8,14 +8,12 @@ import {
   User, 
   Plus
 } from 'lucide-react';
-import { PosterProfile } from '../types';
 
 interface BottomNavProps {
   activeTab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
   setActiveTab: (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => void;
   onOpenCreate: () => void;
   likedCount: number;
-  currentUser: PosterProfile;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
@@ -23,7 +21,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   setActiveTab,
   onOpenCreate,
   likedCount,
-  currentUser,
 }) => {
   const handleTabClick = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
     setActiveTab(tab);
@@ -98,26 +95,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           <span className="text-[10px] mt-0.5 font-semibold">Saved</span>
         </button>
 
-        {/* Profile */}
-        <button
-          id="nav-tab-profile"
-          type="button"
-          onClick={() => handleTabClick('profile')}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[44px] rounded-xl transition-all cursor-pointer ${
-            activeTab === 'profile' ? 'text-red-600 font-bold scale-105 glass-pill shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <div className="relative">
-            <img
-              src={currentUser.avatar}
-              alt="Profile"
-              className={`w-5 h-5 rounded-full object-cover ring-2 ${
-                activeTab === 'profile' ? 'ring-red-600' : 'ring-slate-300'
-              }`}
-            />
-          </div>
-          <span className="text-[10px] mt-0.5 font-semibold">Profile</span>
-        </button>
       </div>
     </nav>
   );

@@ -854,7 +854,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           setActiveTab={handleSetActiveTab}
           onOpenCreate={handleOpenCreatePost}
           likedCount={bookmarkedPosts.length}
-          currentUser={currentUser}
         />
       </div>
 
@@ -934,6 +933,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
         onOpenWallet={() => setIsWalletModalOpen(true)}
         onOpenAiAgents={() => setIsAiAgentsModalOpen(true)}
+        onOpenProfile={() => handleSetActiveTab('profile')}
+        userAvatar={currentUser.avatar}
         onSignOut={onSignOut}
         onRequireAuth={onRequireAuth}
         prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}
