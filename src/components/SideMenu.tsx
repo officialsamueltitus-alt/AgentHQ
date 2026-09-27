@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset } from 'lucide-react';
+import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../lib/theme';
 import { Footer } from './Footer';
 
 interface SideMenuProps {
@@ -33,6 +34,8 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   onRequireAuth,
   prioritySupportHref,
 }) => {
+  const [theme, setTheme] = useTheme();
+
   if (!isOpen) return null;
 
   const go = (action: () => void) => {
@@ -86,7 +89,54 @@ export const SideMenu: React.FC<SideMenuProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">Settings</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">Appearance</span>
+
+          {/* Light / dark mode — remembered on this device */}
+          <div className="flex items-center justify-between px-3 py-2.5 rounded-xl">
+            <span className="flex items-center space-x-3">
+              {theme === 'dark' ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              <span className="text-sm font-bold text-slate-800">{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Colour theme"
+              className="relative flex items-center p-1 rounded-full bg-slate-100 border border-slate-200"
+            >
+              {/* sliding thumb */}
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 bottom-1 w-9 rounded-full shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1.2,0.36,1)] ${
+                  theme === 'dark' ? 'left-[calc(100%-2.5rem)] bg-indigo-500' : 'left-1 bg-amber-400'
+                }`}
+              />
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === 'light'}
+                aria-label="Light mode"
+                onClick={() => setTheme('light')}
+                className={`relative z-10 w-9 h-7 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                  theme === 'light' ? 'text-white' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <Sun className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === 'dark'}
+                aria-label="Dark mode"
+                onClick={() => setTheme('dark')}
+                className={`relative z-10 w-9 h-7 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                  theme === 'dark' ? 'text-white' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <Moon className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <span className="block text-[10px] font-black uppercase tracking-wider text-slate-400 px-2 pt-3">Settings</span>
 
           {isGuest ? (
             <button
