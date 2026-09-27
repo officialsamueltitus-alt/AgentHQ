@@ -331,7 +331,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                 className="mt-0.5 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500/30 cursor-pointer shrink-0"
               />
               <span className="text-[11px] text-slate-600 leading-relaxed">
-                I agree to AgentHQ's{' '}
+                I agree to AgentsHQ's{' '}
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); setLegalModalType('terms'); }}

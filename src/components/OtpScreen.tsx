@@ -133,7 +133,7 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({ email, phone, method, onVe
           <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
             We {activeMethod === 'sms' ? 'texted' : 'sent'} a 6-digit code to{' '}
             <span className="font-bold text-slate-700">{destination || (activeMethod === 'sms' ? 'your phone' : 'your email')}</span>.
-            Enter it below to activate your AgentHQ account.
+            Enter it below to activate your AgentsHQ account.
           </p>
         )}
 

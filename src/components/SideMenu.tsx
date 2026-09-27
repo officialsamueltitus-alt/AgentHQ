@@ -67,7 +67,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             )}
             <span className="min-w-0">
               <span className="block text-sm font-black text-slate-900 truncate">
-                {isGuest ? 'Guest' : userName || 'AgentHQ User'}
+                {isGuest ? 'Guest' : userName || 'AgentsHQ User'}
               </span>
               <span className="block text-[11px] font-bold text-red-600 group-hover:underline">
                 {isGuest ? 'Sign in' : 'View my profile'}

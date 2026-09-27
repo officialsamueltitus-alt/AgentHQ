@@ -446,7 +446,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           <div className="p-3.5 rounded-2xl glass-card border border-white/60 flex items-center space-x-3 text-xs text-slate-600">
             <ShieldCheck className="w-6 h-6 text-red-600 shrink-0" />
             <div>
-              <span className="font-bold text-slate-900 block">AgentHQ Verified Guarantee</span>
+              <span className="font-bold text-slate-900 block">AgentsHQ Verified Guarantee</span>
               All contact links, phone numbers, and socials redirect directly to verified individuals.
             </div>
           </div>

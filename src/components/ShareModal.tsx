@@ -44,7 +44,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const trustMarks = [post.isFeatured && '🔥 Featured', post.poster.verified && '✔ Verified Agent'].filter(Boolean).join(' · ');
 
   const formattedPrice = formatPrice(post.price);
-  const shareText = `${trustMarks ? `${trustMarks} | ` : ''}Check out this listing on AgentHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
+  const shareText = `${trustMarks ? `${trustMarks} | ` : ''}Check out this listing on AgentsHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
 
   const handleCopy = async () => {
     try {
@@ -63,7 +63,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `AgentHQ | ${post.title}`,
+          title: `AgentsHQ | ${post.title}`,
           text: shareText,
           url: shareUrl,
         });
@@ -110,7 +110,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     {
       name: 'Email',
       color: 'bg-slate-700 text-white hover:bg-slate-800',
-      url: `mailto:?subject=${encodeURIComponent(`Listing on AgentHQ: ${post.title}`)}&body=${encodeURIComponent(`${shareText}\n\nView details: ${shareUrl}`)}`,
+      url: `mailto:?subject=${encodeURIComponent(`Listing on AgentsHQ: ${post.title}`)}&body=${encodeURIComponent(`${shareText}\n\nView details: ${shareUrl}`)}`,
       icon: (
         <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
           <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
@@ -264,7 +264,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         {/* Footer - Fixed & Always Visible */}
         <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
           <span className="text-[10px] sm:text-[11px] text-slate-500 truncate">
-            AgentHQ Direct Share
+            AgentsHQ Direct Share
           </span>
           <button
             type="button"

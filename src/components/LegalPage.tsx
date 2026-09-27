@@ -32,7 +32,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
             className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-600 hover:text-red-600 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to AgentHQ</span>
+            <span>Back to AgentsHQ</span>
           </button>
         </div>
       </header>

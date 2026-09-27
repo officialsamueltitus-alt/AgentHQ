@@ -77,14 +77,14 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 export const TermsContent: React.FC = () => (
   <>
     <p>
-      Welcome to AgentHQ. By creating an account, publishing a listing, or otherwise using the platform,
-      you agree to the terms below. If you don't agree, please don't use AgentHQ.
+      Welcome to AgentsHQ. By creating an account, publishing a listing, or otherwise using the platform,
+      you agree to the terms below. If you don't agree, please don't use AgentsHQ.
     </p>
 
-    <Section title="1. What AgentHQ Is">
+    <Section title="1. What AgentsHQ Is">
       <p>
-        AgentHQ is a marketplace that lets users list and discover shops, apartments, services (like
-        barbers and local providers), vehicles, and other listings. AgentHQ is a listings and discovery
+        AgentsHQ is a marketplace that lets users list and discover shops, apartments, services (like
+        barbers and local providers), vehicles, and other listings. AgentsHQ is a listings and discovery
         platform — it is not a party to any transaction, rental agreement, or service arrangement between
         users.
       </p>
@@ -101,7 +101,7 @@ export const TermsContent: React.FC = () => (
     <Section title="3. Transactions Between Users">
       <p>
         Deals, payments for goods/services listed, viewings, bookings, and any agreements reached through
-        Contact or Buy/Book actions happen directly between users. AgentHQ does not guarantee the identity,
+        Contact or Buy/Book actions happen directly between users. AgentsHQ does not guarantee the identity,
         conduct, or reliability of any user, and is not responsible for disputes, non-delivery, or the
         quality of goods and services exchanged off-platform.
       </p>
@@ -110,7 +110,7 @@ export const TermsContent: React.FC = () => (
     <Section title="4. Verified Tick & Paid Subscriptions">
       <p>
         The Verified Credibility Tick is a paid subscription (billed monthly or yearly) processed securely
-        through Paystack. Activating it does not constitute an endorsement or background check by AgentHQ
+        through Paystack. Activating it does not constitute an endorsement or background check by AgentsHQ
         — it indicates the subscription is active. Subscriptions can be cancelled at any time from your
         profile settings; no partial refunds are issued for unused time unless required by law.
       </p>
@@ -119,7 +119,7 @@ export const TermsContent: React.FC = () => (
     <Section title="5. Affiliate & Referral Program">
       <p>
         Referral codes and affiliate commissions are tracked based on platform activity attributed to your
-        account. AgentHQ may adjust commission structures, referral rules, or reverse credits obtained
+        account. AgentsHQ may adjust commission structures, referral rules, or reverse credits obtained
         through fraudulent activity at its discretion.
       </p>
     </Section>
@@ -134,7 +134,7 @@ export const TermsContent: React.FC = () => (
 
     <Section title="7. Limitation of Liability">
       <p>
-        AgentHQ is provided "as is." To the fullest extent permitted by law, AgentHQ is not liable for
+        AgentsHQ is provided "as is." To the fullest extent permitted by law, AgentsHQ is not liable for
         indirect, incidental, or consequential damages arising from your use of the platform or your
         dealings with other users.
       </p>
@@ -142,7 +142,7 @@ export const TermsContent: React.FC = () => (
 
     <Section title="8. Changes to These Terms">
       <p>
-        We may update these Terms occasionally. Continued use of AgentHQ after changes are posted means
+        We may update these Terms occasionally. Continued use of AgentsHQ after changes are posted means
         you accept the revised Terms.
       </p>
     </Section>
@@ -156,7 +156,7 @@ export const TermsContent: React.FC = () => (
 export const PrivacyContent: React.FC = () => (
   <>
     <p>
-      This Privacy Policy explains what information AgentHQ collects, how it's used, and the choices you
+      This Privacy Policy explains what information AgentsHQ collects, how it's used, and the choices you
       have.
     </p>
 
@@ -180,7 +180,7 @@ export const PrivacyContent: React.FC = () => (
     <Section title="3. Payment Information">
       <p>
         Card and payment details for the Verified Tick subscription are collected and processed directly
-        by Paystack, our payment processor — AgentHQ never receives or stores your full card number. We
+        by Paystack, our payment processor — AgentsHQ never receives or stores your full card number. We
         only receive confirmation that a payment succeeded, plus the email you provided for your receipt.
         See Paystack's own privacy policy for how they handle payment data.
       </p>
@@ -213,7 +213,7 @@ export const PrivacyContent: React.FC = () => (
 
     <Section title="7. Third Parties">
       <p>
-        We share information with service providers only as needed to run AgentHQ — currently, Paystack
+        We share information with service providers only as needed to run AgentsHQ — currently, Paystack
         for payment processing. We do not sell your personal information to advertisers or data brokers.
       </p>
     </Section>

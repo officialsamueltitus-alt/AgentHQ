@@ -216,7 +216,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const faqs = [
     {
       q: 'What is the Verified Credibility Tick?',
-      a: 'The Verified Credibility Tick is the official red & white verification badge displayed beside your name across AgentHQ. It appears on your profile header, every shop/apartment listing you post, your client reviews, and in shared links. It signals to buyers and tenants that your identity and listings are vetted, boosting inquiries by up to 3x.'
+      a: 'The Verified Credibility Tick is the official red & white verification badge displayed beside your name across AgentsHQ. It appears on your profile header, every shop/apartment listing you post, your client reviews, and in shared links. It signals to buyers and tenants that your identity and listings are vetted, boosting inquiries by up to 3x.'
     },
     {
       q: 'How is the -8% annual discount calculated for the Verified Tick?',
@@ -390,7 +390,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   <div>
                     <h3 className="text-2xl sm:text-3xl font-black text-slate-900">Starter Agent</h3>
                     <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                      Everything you need to list shops, homes, barbers, and local services across AgentHQ.
+                      Everything you need to list shops, homes, barbers, and local services across AgentsHQ.
                     </p>
                   </div>
 
@@ -692,7 +692,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-700">
                       <Check className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                      <span>Featured in weekly AgentHQ local community digests</span>
+                      <span>Featured in weekly AgentsHQ local community digests</span>
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-700">
                       <Check className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />

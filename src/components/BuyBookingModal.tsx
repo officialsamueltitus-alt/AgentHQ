@@ -91,7 +91,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
 
   const getWhatsAppBookingLink = () => {
     const message = encodeURIComponent(
-      `Hi ${post.poster.name}, I would like to book/order "${post.title}" (${formatPrice(post.price)}${post.pricePeriod}) on AgentHQ!\n\n` +
+      `Hi ${post.poster.name}, I would like to book/order "${post.title}" (${formatPrice(post.price)}${post.pricePeriod}) on AgentsHQ!\n\n` +
       `📅 Preferred Date: ${bookingDate}\n` +
       `⏰ Time Slot: ${timeSlot}\n` +
       `👤 Client: ${name || 'Customer'} (${phone || 'No phone provided'})\n` +
