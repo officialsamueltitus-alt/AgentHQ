@@ -716,7 +716,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                 <div className="text-center py-20 glass-card rounded-3xl shadow-xs">
                   <Loader2 className="w-7 h-7 text-red-600 animate-spin mx-auto mb-3" />
                   <p className="text-sm font-bold text-slate-600">Loading live listings...</p>
-                  <p className="text-xs text-slate-400 mt-1">If the server was asleep this can take up to a minute.</p>
                 </div>
               ) : postsError && posts.length === 0 ? (
                 <div className="text-center py-20 px-4 glass-card rounded-3xl shadow-xs">

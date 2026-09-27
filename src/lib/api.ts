@@ -47,7 +47,7 @@ export function clearToken() {
 async function apiCall(
   path: string,
   options: { method?: string; body?: Record<string, unknown> | unknown; auth?: boolean } = {},
-  timeoutMs = 60000
+  timeoutMs = 30000
 ) {
   if (!BACKEND_URL) {
     return { ok: false, error: 'Backend is not configured yet. Set VITE_BACKEND_URL to enable this.' };
@@ -77,7 +77,7 @@ async function apiCall(
     if (err instanceof DOMException && err.name === 'AbortError') {
       return {
         ok: false,
-        error: 'The server took too long to respond. If your backend is on Render\'s free tier, it may be waking up from sleep — please try again in a moment.',
+        error: 'The server took too long to respond. Please check your connection and try again.',
       };
     }
     return { ok: false, error: 'Could not reach the backend. Check that VITE_BACKEND_URL is set correctly and the backend service is running.' };
