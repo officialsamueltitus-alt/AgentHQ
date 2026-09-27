@@ -1,5 +1,5 @@
 {
-  "name": "AgentHQ",
+  "name": "AgentsHQ",
   "description": "The sleek mobile-first marketplace to let shops, rent apartments, book barbers, and hire trusted local services and solutions.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

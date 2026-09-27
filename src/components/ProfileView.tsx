@@ -1397,7 +1397,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Modal Footer */}
             <div className="px-4 py-2.5 sm:px-6 sm:py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
               <span className="text-[11px] text-slate-500 truncate">
-                AgentHQ Member Directory
+                AgentsHQ Member Directory
               </span>
               <button
                 type="button"

@@ -1,4 +1,4 @@
-// Client for the AgentHQ backend. Everything on the site — accounts, profiles, listings,
+// Client for the AgentsHQ backend. Everything on the site — accounts, profiles, listings,
 // likes, saves, bookings, reviews, notifications — is real data stored by the backend.
 
 import type { AppNotification, ListingPost, PosterProfile, UserReview } from '../types';
@@ -440,7 +440,7 @@ export const SUPPORT_EMAIL = 'agenthq.support@gmail.com';
 const SUPPORT_WHATSAPP = (import.meta.env.VITE_SUPPORT_WHATSAPP || '').replace(/[^0-9]/g, '');
 
 export function prioritySupportLink(user: { name: string; email?: string }): string {
-  const intro = `Hi AgentHQ, I'm ${user.name}${user.email ? ` (${user.email})` : ''}, a Verified account holder. I need help with: `;
+  const intro = `Hi AgentsHQ, I'm ${user.name}${user.email ? ` (${user.email})` : ''}, a Verified account holder. I need help with: `;
   return SUPPORT_WHATSAPP
     ? `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`[PRIORITY – VERIFIED] ${intro}`)}`
     : `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('[PRIORITY – VERIFIED] Support request')}&body=${encodeURIComponent(intro)}`;

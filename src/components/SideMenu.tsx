@@ -10,6 +10,9 @@ interface SideMenuProps {
   onOpenNotificationSettings: () => void;
   onOpenWallet: () => void;
   onOpenAiAgents: () => void;
+  // Opens your own profile page.
+  onOpenProfile: () => void;
+  userAvatar?: string;
   onSignOut: () => void;
   onRequireAuth: () => void;
   // Verified accounts only: link to priority WhatsApp/email support.
@@ -24,6 +27,8 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   onOpenNotificationSettings,
   onOpenWallet,
   onOpenAiAgents,
+  onOpenProfile,
+  userAvatar,
   onSignOut,
   onRequireAuth,
   prioritySupportHref,
@@ -47,14 +52,28 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       <div className="relative w-full max-w-xs h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-              <UserCircle2 className="w-5 h-5" />
-            </div>
-            <span className="text-sm font-black text-slate-900 truncate">
-              {isGuest ? 'Guest' : userName || 'AgentHQ User'}
+          {/* Your profile — tap to open it */}
+          <button
+            type="button"
+            onClick={() => go(isGuest ? onRequireAuth : onOpenProfile)}
+            className="flex items-center space-x-2.5 min-w-0 text-left rounded-xl -m-1 p-1 hover:bg-slate-50 transition-colors cursor-pointer group"
+          >
+            {!isGuest && userAvatar ? (
+              <img src={userAvatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-red-500/40 shrink-0" />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                <UserCircle2 className="w-5 h-5" />
+              </div>
+            )}
+            <span className="min-w-0">
+              <span className="block text-sm font-black text-slate-900 truncate">
+                {isGuest ? 'Guest' : userName || 'AgentsHQ User'}
+              </span>
+              <span className="block text-[11px] font-bold text-red-600 group-hover:underline">
+                {isGuest ? 'Sign in' : 'View my profile'}
+              </span>
             </span>
-          </div>
+          </button>
           <button
             type="button"
             onClick={onClose}
@@ -80,6 +99,19 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             </button>
           ) : (
             <>
+              <button
+                type="button"
+                id="side-menu-profile"
+                onClick={() => go(onOpenProfile)}
+                className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <span className="flex items-center space-x-3">
+                  <UserCircle2 className="w-4 h-4 text-slate-500" />
+                  <span className="text-sm font-bold text-slate-800">My Profile</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => go(onOpenNotificationSettings)}

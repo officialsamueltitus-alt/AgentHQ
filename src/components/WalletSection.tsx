@@ -46,7 +46,7 @@ export const WalletSection: React.FC = () => {
             <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
               <Wallet className="w-4 h-4" />
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">AgentHQ Wallet</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">AgentsHQ Wallet</span>
           </div>
           <button
             type="button"

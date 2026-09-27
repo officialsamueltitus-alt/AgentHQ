@@ -190,7 +190,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         <div className="p-4 sm:p-5 border-b border-white/50 flex items-center justify-between bg-gradient-to-r from-red-500/10 via-white/40 to-transparent">
           <div>
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-600 glass-pill border border-red-200/60 px-2 py-0.5 rounded-md">
-              AgentHQ Publisher
+              AgentsHQ Publisher
             </span>
             <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">Post a New Listing or Service</h3>
             <p className="text-[11px] sm:text-xs text-slate-600">

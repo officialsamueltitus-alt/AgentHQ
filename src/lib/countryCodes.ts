@@ -4,7 +4,7 @@ export interface CountryCode {
   flag: string;   // emoji flag
 }
 
-// Curated, not exhaustive — ordered with West/African markets first to match AgentHQ's
+// Curated, not exhaustive — ordered with West/African markets first to match AgentsHQ's
 // primary audience, then other common regions.
 export const COUNTRY_CODES: CountryCode[] = [
   { code: '+234', label: 'Nigeria', flag: '🇳🇬' },

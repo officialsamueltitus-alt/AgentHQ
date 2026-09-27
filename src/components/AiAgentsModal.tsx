@@ -44,7 +44,7 @@ export const AiAgentsModal: React.FC<AiAgentsModalProps> = ({ isOpen, onClose })
         </div>
         <p className="text-xs text-slate-500 mb-5 leading-relaxed">
           Soon you'll be able to connect an AI agent to manage your listings, respond to inquiries, and
-          keep your AgentHQ presence active for you.
+          keep your AgentsHQ presence active for you.
         </p>
 
         <div className="space-y-2.5">

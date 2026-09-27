@@ -75,7 +75,7 @@ export const TIER_DEFINITIONS: Record<0 | 1 | 2, TierDefinition> = {
     shortTitle: 'Tier 2 • Titan (MAX)',
     badge: 'Tier 2 Titan (MAX)',
     tagline: 'Grand Ambassador • Pinnacle Rank',
-    description: 'The highest achievable rank on AgentHQ — requires paid verification plus elite-level listing volume and reputation. Exclusive to top-performing dealmakers.',
+    description: 'The highest achievable rank on AgentsHQ — requires paid verification plus elite-level listing volume and reputation. Exclusive to top-performing dealmakers.',
     color: {
       bg: 'bg-amber-50',
       text: 'text-amber-900',

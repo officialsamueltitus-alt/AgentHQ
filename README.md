@@ -1,4 +1,4 @@
-# AgentHQ
+# AgentsHQ
 
 Marketplace for shops, homes, barbers and services. This repo is the **static frontend**
 (React + Vite). Everything real — accounts, listings, likes, bookings, reviews,

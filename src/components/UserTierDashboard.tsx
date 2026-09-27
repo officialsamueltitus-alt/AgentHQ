@@ -97,7 +97,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
                 <span>{user.name}&apos;s Credential Status</span>
               </h3>
               <p className="text-xs text-slate-300">
-                Official role classification on the AgentHQ Syndicate network.
+                Official role classification on the AgentsHQ Syndicate network.
               </p>
             </div>
 
@@ -187,7 +187,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
               </span>
             </div>
             <h3 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center space-x-2">
-              <span>AgentHQ Syndicate Hierarchy</span>
+              <span>AgentsHQ Syndicate Hierarchy</span>
             </h3>
             <p className="text-xs text-slate-300 max-w-xl">
               Every member begins at <strong className="text-white">Zero Role (Unranked)</strong>. Complete real platform tasks to promote your account to the maximum Tier 2 rank.

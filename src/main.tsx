@@ -42,7 +42,7 @@ function AppWithAuth({ authed }: { authed: AuthedState }) {
       key={user.uid}
       authUser={{
         uid: user.uid,
-        name: user.name || 'AgentHQ User',
+        name: user.name || 'AgentsHQ User',
         email: user.email || '',
         businessName: user.businessName || '',
         emailNotifications: user.emailNotifications,

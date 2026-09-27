@@ -738,7 +738,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                 <div className="text-center py-20 px-4 glass-card rounded-3xl shadow-xs">
                   <h3 className="text-lg font-black text-slate-900">No listings yet</h3>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-5">
-                    AgentHQ only shows real listings from real people. Be the first to post a shop, home, barber or service.
+                    AgentsHQ only shows real listings from real people. Be the first to post a shop, home, barber or service.
                   </p>
                   <button
                     type="button"
@@ -854,7 +854,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           setActiveTab={handleSetActiveTab}
           onOpenCreate={handleOpenCreatePost}
           likedCount={bookmarkedPosts.length}
-          currentUser={currentUser}
         />
       </div>
 
@@ -934,6 +933,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onOpenNotificationSettings={() => setIsNotificationSettingsOpen(true)}
         onOpenWallet={() => setIsWalletModalOpen(true)}
         onOpenAiAgents={() => setIsAiAgentsModalOpen(true)}
+        onOpenProfile={() => handleSetActiveTab('profile')}
+        userAvatar={currentUser.avatar}
         onSignOut={onSignOut}
         onRequireAuth={onRequireAuth}
         prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}

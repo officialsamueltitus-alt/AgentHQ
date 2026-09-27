@@ -45,8 +45,8 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
       case 'whatsapp': {
         const numOnly = value.replace(/[^0-9]/g, '');
         const greeting = postTitle 
-          ? encodeURIComponent(`Hi ${poster.name}, I saw your listing "${postTitle}" on AgentHQ and I'm interested!`)
-          : encodeURIComponent(`Hi ${poster.name}, I found your profile on AgentHQ!`);
+          ? encodeURIComponent(`Hi ${poster.name}, I saw your listing "${postTitle}" on AgentsHQ and I'm interested!`)
+          : encodeURIComponent(`Hi ${poster.name}, I found your profile on AgentsHQ!`);
         return `https://wa.me/${numOnly}?text=${greeting}`;
       }
       case 'facebook':
@@ -60,7 +60,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
       case 'phone':
         return `tel:${value.replace(/[^0-9+]/g, '')}`;
       case 'email':
-        return `mailto:${value}?subject=${encodeURIComponent(postTitle ? `AgentHQ Inquiry: ${postTitle}` : 'AgentHQ Inquiry')}`;
+        return `mailto:${value}?subject=${encodeURIComponent(postTitle ? `AgentsHQ Inquiry: ${postTitle}` : 'AgentsHQ Inquiry')}`;
       default:
         return value;
     }
