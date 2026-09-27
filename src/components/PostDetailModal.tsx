@@ -1,3 +1,4 @@
+import { isFeaturedNow } from '../lib/api';
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   X as CloseIcon, 
@@ -48,6 +49,8 @@ interface PostDetailModalProps {
     booking: { name: string; phone: string; email: string; date: string; timeSlot: string; bookingType: string; notes: string }
   ) => Promise<{ ok: boolean; reference?: string; error?: string }>;
   onDeletePost?: (postId: string) => void;
+  // Owner only: opens the Featured Boost checkout for this listing.
+  onBoostPost?: (post: ListingPost) => void;
   isGuest?: boolean;
   onRequireAuth?: () => void;
 }
@@ -66,6 +69,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   activeReferral,
   onBuyListing,
   onDeletePost,
+  onBoostPost,
   isGuest,
   onRequireAuth,
 }) => {
@@ -192,8 +196,25 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               </button>
             )}
 
+            {/* Boost Listing Button (Owner Only) */}
+            {isOwner && onBoostPost && (
+              <button
+                type="button"
+                onClick={() => onBoostPost(post)}
+                title={isFeaturedNow(post) ? 'Extend Featured Boost' : 'Boost this listing'}
+                className="absolute top-4 right-28 z-10 h-9 px-3 rounded-full bg-amber-500/90 hover:bg-amber-600 text-white text-[11px] font-black flex items-center gap-1 backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
+              >
+                🔥 {isFeaturedNow(post) ? 'Extend' : 'Boost'}
+              </button>
+            )}
+
             {/* Badges */}
             <div className="absolute top-4 left-4 flex items-center space-x-2">
+              {isFeaturedNow(post) && (
+                <span className="featured-badge-glow text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md">
+                  🔥 FEATURED
+                </span>
+              )}
               <span className="glass-button-primary text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
                 {post.type}
               </span>

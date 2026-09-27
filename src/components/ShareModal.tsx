@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ListingPost, PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
+import { BACKEND_URL } from '../lib/api';
 
 interface ShareModalProps {
   post: ListingPost;
@@ -35,12 +36,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     ? `&ref=${encodeURIComponent(currentUser.referralCode)}&refName=${encodeURIComponent(currentUser.name)}&refUserId=${encodeURIComponent(currentUser.id)}`
     : '';
 
-  const shareUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname}?post=${post.id}${referralParams}`
-    : `https://agenthq.app/?post=${post.id}${referralParams}`;
+  // Shared links go through the backend's preview page so WhatsApp, X and Facebook show
+  // the listing photo plus its ✔ Verified / 🔥 Featured marks, then open the site.
+  const shareUrl = BACKEND_URL
+    ? `${BACKEND_URL}/s/${encodeURIComponent(post.id)}${referralParams ? `?${referralParams.slice(1)}` : ''}`
+    : `${window.location.origin}${window.location.pathname}?post=${post.id}${referralParams}`;
+  const trustMarks = [post.isFeatured && '🔥 Featured', post.poster.verified && '✔ Verified Agent'].filter(Boolean).join(' · ');
 
   const formattedPrice = formatPrice(post.price);
-  const shareText = `Check out this listing on AgentHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
+  const shareText = `${trustMarks ? `${trustMarks} | ` : ''}Check out this listing on AgentHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
 
   const handleCopy = async () => {
     try {

@@ -90,6 +90,8 @@ export interface ListingPost {
   sharesCount: number;
   createdAt: string;      // human-readable ("2h ago")
   createdAtMs?: number;   // when it was posted
+  isFeatured?: boolean;   // Featured Boost active
+  featuredUntil?: number; // when the boost ends
   categoryLabel?: string; // display name for a custom category
   badge?: string;
   availability: 'Available Now' | 'Taking Bookings' | 'Open For Inspection' | 'Immediate Hire';

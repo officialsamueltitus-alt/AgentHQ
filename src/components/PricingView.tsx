@@ -22,13 +22,15 @@ import {
 import { PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
 import { payWithPaystack } from '../utils/paystack';
-import { verifyPaystackPayment } from '../lib/api';
+import { verifyPaystackPayment, prioritySupportLink } from '../lib/api';
 import { LegalModal } from './LegalModal';
 
 interface PricingViewProps {
   currentUser: PosterProfile;
   onActivateVerification: (plan: 'monthly' | 'yearly') => void;
   onOpenCreate: () => void;
+  // Opens the Featured Boost checkout (pick a listing → Paystack).
+  onBoostListing: () => void;
   onSelectTab?: (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => void;
 }
 
@@ -36,6 +38,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
   currentUser,
   onActivateVerification,
   onOpenCreate,
+  onBoostListing,
   onSelectTab,
 }) => {
   const [activePlan, setActivePlan] = useState<'starter' | 'verified' | 'featured'>('verified');
@@ -322,7 +325,6 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.location.href = 'mailto:agenthq.support@gmail.com?subject=AgentHQ%20Starter%20Agent%20Inquiry';
                       onOpenCreate();
                     }}
                     className="glass-button w-full py-3.5 px-6 rounded-xl text-slate-900 text-xs sm:text-sm font-black transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-md hover:shadow-lg"
@@ -448,9 +450,23 @@ export const PricingView: React.FC<PricingViewProps> = ({
 
                 <div className="pt-4">
                   {isVerified ? (
-                    <div className="p-3.5 rounded-xl glass-panel text-emerald-800 text-xs font-bold text-center flex items-center justify-center space-x-2 border border-emerald-300/80 w-full">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>Verified Tick Active ({currentUser.verificationPlan || 'Active'})</span>
+                    <div className="space-y-2.5">
+                      <div className="p-3.5 rounded-xl glass-panel text-emerald-800 text-xs font-bold text-center flex items-center justify-center space-x-2 border border-emerald-300/80 w-full">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>
+                          Verified Tick Active ({currentUser.verificationPlan || 'Active'}
+                          {currentUser.verificationExpiry ? ` · until ${new Date(currentUser.verificationExpiry).toDateString()}` : ''})
+                        </span>
+                      </div>
+                      <a
+                        href={prioritySupportLink(currentUser)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        Contact Priority Support
+                      </a>
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -575,8 +591,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.location.href = 'mailto:agenthq.support@gmail.com?subject=AgentHQ%20Featured%20Boost%20Inquiry%20(₦1,500)';
-                      onOpenCreate();
+                      onBoostListing();
                     }}
                     className="w-full py-3.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center space-x-2 shadow-md shadow-amber-500/20 active:scale-98"
                   >

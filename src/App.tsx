@@ -25,6 +25,7 @@ import { NotificationSettingsModal } from './components/NotificationSettingsModa
 import { AiAgentsModal } from './components/AiAgentsModal';
 import { WalletModal } from './components/WalletModal';
 import { UserProfileModal } from './components/UserProfileModal';
+import { BoostListingModal } from './components/BoostListingModal';
 import {
   setEmailNotificationPreference,
   deleteAccount as apiDeleteAccount,
@@ -50,6 +51,8 @@ import {
   subscribeLive,
   timeAgo,
   withAvatar,
+  rankListings,
+  prioritySupportLink,
   NewListingInput,
   BookingInput,
   ProfileUpdate,
@@ -266,6 +269,13 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [viewingProfile, setViewingProfile] = useState<PosterProfile | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const handleOpenCreatePost = () => requireAuthOrRun(() => setIsCreateOpen(true));
+
+  // Featured Boost checkout (optionally for a specific listing you own)
+  const [boostModal, setBoostModal] = useState<{ isOpen: boolean; listingId?: string }>({ isOpen: false });
+  const handleOpenBoost = (post?: ListingPost) => requireAuthOrRun(() => setBoostModal({ isOpen: true, listingId: post?.id }));
+  const handleBoosted = (listing: ListingPost) => {
+    patchPost(listing.id, { isFeatured: listing.isFeatured, featuredUntil: listing.featuredUntil });
+  };
 
   // A short-lived banner for action errors (e.g. a like that failed to save).
   const [actionError, setActionError] = useState('');
@@ -592,8 +602,10 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   };
 
   // Filtered Posts for the Feed
+  // Featured listings are pinned first (in every category and in search), then listings
+  // from Verified accounts, then the rest — newest first within each group.
   const filteredPosts = useMemo(() => {
-    return posts.filter((post) => {
+    return rankListings(posts).filter((post) => {
       if (selectedCategory !== 'all' && post.category !== selectedCategory) return false;
       if (typeFilter !== 'all' && post.type.toLowerCase() !== typeFilter.toLowerCase()) return false;
       if (searchQuery.trim()) {
@@ -797,6 +809,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               currentUser={currentUser}
               onActivateVerification={handleActivateVerification}
               onOpenCreate={handleOpenCreatePost}
+              onBoostListing={() => handleOpenBoost()}
               onSelectTab={setActiveTab}
             />
           )}
@@ -883,6 +896,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         activeReferral={activeReferral}
         onBuyListing={handleBuyListing}
         onDeletePost={handleDeletePost}
+        onBoostPost={(post) => handleOpenBoost(post)}
         isGuest={isGuest}
         onRequireAuth={onRequireAuth}
       />
@@ -923,6 +937,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onOpenAiAgents={() => setIsAiAgentsModalOpen(true)}
         onSignOut={onSignOut}
         onRequireAuth={onRequireAuth}
+        prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}
       />
 
       <NotificationSettingsModal
@@ -935,6 +950,16 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />
 
       <AiAgentsModal isOpen={isAiAgentsModalOpen} onClose={() => setIsAiAgentsModalOpen(false)} />
+
+      <BoostListingModal
+        isOpen={boostModal.isOpen}
+        onClose={() => setBoostModal({ isOpen: false })}
+        currentUser={currentUser}
+        listings={userPosts}
+        initialListingId={boostModal.listingId}
+        onBoosted={handleBoosted}
+        onOpenCreate={handleOpenCreatePost}
+      />
 
       {actionError && (
         <div className="fixed bottom-24 md:bottom-16 left-1/2 -translate-x-1/2 z-[120] max-w-sm w-[calc(100%-2rem)] flex items-start space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold shadow-lg">

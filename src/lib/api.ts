@@ -410,3 +410,38 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
   );
   return () => source.close();
 }
+
+// ---------- paid features ----------
+
+export const BOOST_PRICE_NAIRA = 1500;
+export const BOOST_DAYS = 14;
+
+// Featured Boost: after a successful Paystack charge, the server confirms the payment and
+// features the listing for 14 days (or extends an active boost).
+export async function boostListing(id: string, reference: string): Promise<Result<{ listing: ListingPost }>> {
+  const r = await apiCall(`/api/listings/${encodeURIComponent(id)}/boost`, { body: { reference } });
+  return r.ok ? { ok: true, listing: toListingPost(r.listing) } : r;
+}
+
+// True while a listing's Featured Boost is running (ends on time even offline).
+export const isFeaturedNow = (l: Pick<ListingPost, 'isFeatured' | 'featuredUntil'>) =>
+  Boolean(l.isFeatured && (!l.featuredUntil || l.featuredUntil > Date.now()));
+
+// Feed order: Featured first, then Verified accounts (priority ranking), then newest.
+export function rankListings(list: ListingPost[]): ListingPost[] {
+  const score = (l: ListingPost) =>
+    (isFeaturedNow(l) ? 2 : 0) + (l.poster.verified ? 1 : 0);
+  return [...list].sort((a, b) => score(b) - score(a) || (b.createdAtMs || 0) - (a.createdAtMs || 0));
+}
+
+// Priority support for Verified accounts: WhatsApp when VITE_SUPPORT_WHATSAPP is set,
+// otherwise a flagged email to the support inbox.
+export const SUPPORT_EMAIL = 'agenthq.support@gmail.com';
+const SUPPORT_WHATSAPP = (import.meta.env.VITE_SUPPORT_WHATSAPP || '').replace(/[^0-9]/g, '');
+
+export function prioritySupportLink(user: { name: string; email?: string }): string {
+  const intro = `Hi AgentHQ, I'm ${user.name}${user.email ? ` (${user.email})` : ''}, a Verified account holder. I need help with: `;
+  return SUPPORT_WHATSAPP
+    ? `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`[PRIORITY – VERIFIED] ${intro}`)}`
+    : `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('[PRIORITY – VERIFIED] Support request')}&body=${encodeURIComponent(intro)}`;
+}

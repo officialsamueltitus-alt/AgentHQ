@@ -122,6 +122,25 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Global Button Click Red Light Flash Effect */
+/* Featured Boost: glowing card + badge */
+@keyframes featuredGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 18px 2px rgba(245, 158, 11, 0.28); }
+  50% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.9), 0 0 30px 6px rgba(245, 158, 11, 0.45); }
+}
+.featured-glow {
+  animation: featuredGlow 2.4s ease-in-out infinite;
+}
+@keyframes featuredBadgeGlow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(251, 191, 36, 0.7); }
+  50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.95); }
+}
+.featured-badge-glow {
+  animation: featuredBadgeGlow 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-glow, .featured-badge-glow { animation: none; }
+}
+
 @keyframes redLightButtonFlash {
   0% {
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.95), 0 0 14px 4px rgba(239, 68, 68, 0.85);
