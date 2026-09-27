@@ -148,7 +148,7 @@ export const TermsContent: React.FC = () => (
     </Section>
 
     <p className="text-[12px] text-slate-500 pt-1">
-      Questions about these Terms? Contact us at agenthq.support@gmail.com.
+      Questions about these Terms? Contact us at agenthq.support@gmail.com or on X at @_agentshq (x.com/_agentshq).
     </p>
   </>
 );
@@ -226,7 +226,7 @@ export const PrivacyContent: React.FC = () => (
     </Section>
 
     <p className="text-[12px] text-slate-500 pt-1">
-      Questions about your data? Contact us at agenthq.support@gmail.com.
+      Questions about your data? Contact us at agenthq.support@gmail.com or on X at @_agentshq (x.com/_agentshq).
     </p>
   </>
 );

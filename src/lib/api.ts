@@ -1,5 +1,8 @@
-// Custom auth client — talks directly to the AgentHQ backend. Firebase is no longer
-// touched from the frontend at all; it's used purely as the backend's database.
+// Client for the AgentHQ backend. Everything on the site — accounts, profiles, listings,
+// likes, saves, bookings, reviews, notifications — is real data stored by the backend.
+
+import type { AppNotification, ListingPost, PosterProfile, UserReview } from '../types';
+import { initialsAvatar } from './accountStorage';
 
 export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 const TOKEN_KEY = 'agenthq_session_token';
@@ -14,6 +17,7 @@ export interface UserRecord {
   verificationMethod?: 'email' | 'sms';
   authProvider: 'password' | 'google';
   emailNotifications?: boolean;
+  profile?: PosterProfile;
 }
 
 export function getToken(): string | null {
@@ -42,7 +46,7 @@ export function clearToken() {
 
 async function apiCall(
   path: string,
-  options: { method?: string; body?: Record<string, unknown>; auth?: boolean } = {},
+  options: { method?: string; body?: Record<string, unknown> | unknown; auth?: boolean } = {},
   timeoutMs = 60000
 ) {
   if (!BACKEND_URL) {
@@ -135,26 +139,6 @@ export async function deleteAccount() {
   return result;
 }
 
-export async function notifyByEmail(payload: { title: string; message: string; category?: string }) {
-  try {
-    await apiCall('/api/notify/activity', { body: payload });
-  } catch {
-    // best-effort — never blocks the UI
-  }
-}
-
-export type OwnerEvent = 'like' | 'booking' | 'review' | 'share' | 'contact';
-
-// Emails ANOTHER account (a listing or profile owner) about something the signed-in user
-// did. The backend builds the email from a fixed template for the event.
-export async function notifyOwner(payload: { ownerUid: string; event: OwnerEvent; listingTitle?: string; rating?: number }) {
-  try {
-    await apiCall('/api/notify/owner', { body: payload });
-  } catch {
-    // best-effort — never blocks the UI
-  }
-}
-
 export async function setEmailNotificationPreference(enabled: boolean) {
   try {
     await apiCall('/api/notify/preferences', { body: { emailNotifications: enabled } });
@@ -182,8 +166,10 @@ export async function resetPassword(resetToken: string, password: string, confir
   return result;
 }
 
-export async function verifyPaystackPayment(reference: string) {
-  return apiCall('/api/paystack/verify', { body: { reference } });
+// Confirms the payment with Paystack on the server and, for a plan, activates the
+// Verified tick on the account.
+export async function verifyPaystackPayment(reference: string, plan?: 'monthly' | 'yearly') {
+  return apiCall('/api/paystack/verify', { body: { reference, plan } });
 }
 
 export interface WalletTransaction {
@@ -199,10 +185,228 @@ export async function getWallet(): Promise<{ ok: boolean; balance?: number; tran
   return apiCall('/api/wallet', { method: 'GET' });
 }
 
-export async function earnForPost(postId: string, postTitle: string) {
-  return apiCall('/api/wallet/earn-for-post', { body: { postId, postTitle } });
-}
-
 export async function requestWithdrawal(): Promise<{ ok: boolean; paused?: boolean; error?: string }> {
   return apiCall('/api/wallet/withdraw', { body: {} });
+}
+
+// ============================= MARKETPLACE =============================
+
+type Result<T> = { ok: boolean; error?: string } & Partial<T>;
+
+// Server listing → the shape the UI components use.
+interface ServerListing extends Omit<ListingPost, 'createdAt'> {
+  createdAt: number;
+}
+
+// People without a profile photo get an initials avatar.
+export function withAvatar<T extends PosterProfile>(p: T): T {
+  return p.avatar ? p : { ...p, avatar: initialsAvatar(p.name || '?') };
+}
+
+export function toListingPost(l: ServerListing): ListingPost {
+  return { ...l, poster: withAvatar(l.poster), createdAt: timeAgo(l.createdAt), createdAtMs: l.createdAt };
+}
+
+export function toNotification(n: { id: string; createdAt: number } & Omit<AppNotification, 'timestamp'>): AppNotification {
+  return { ...n, timestamp: timeAgo(n.createdAt), createdAtMs: n.createdAt };
+}
+
+export function timeAgo(ms?: number): string {
+  if (!ms) return '';
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 45) return 'Just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return new Date(ms).toLocaleDateString();
+}
+
+export async function fetchListings(): Promise<Result<{ listings: ListingPost[] }>> {
+  const r = await apiCall('/api/listings', { method: 'GET' });
+  return r.ok ? { ok: true, listings: (r.listings as ServerListing[]).map(toListingPost) } : r;
+}
+
+export async function fetchListing(id: string): Promise<Result<{ listing: ListingPost }>> {
+  const r = await apiCall(`/api/listings/${encodeURIComponent(id)}`, { method: 'GET' });
+  return r.ok ? { ok: true, listing: toListingPost(r.listing) } : r;
+}
+
+export interface NewListingInput {
+  title: string;
+  category: string;
+  categoryLabel?: string;
+  type: ListingPost['type'];
+  price: string;
+  pricePeriod?: string;
+  location: string;
+  neighborhood?: string;
+  images: string[];
+  description?: string;
+  features?: string[];
+  availability?: ListingPost['availability'];
+  affiliateCommission?: string;
+}
+
+export async function createListing(input: NewListingInput): Promise<Result<{ listing: ListingPost }>> {
+  const r = await apiCall('/api/listings', { body: input });
+  return r.ok ? { ok: true, listing: toListingPost(r.listing) } : r;
+}
+
+export const deleteListing = (id: string) => apiCall(`/api/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const toggleLike = (id: string): Promise<Result<{ liked: boolean; likesCount: number }>> =>
+  apiCall(`/api/listings/${encodeURIComponent(id)}/like`, { body: {} });
+export const toggleBookmark = (id: string): Promise<Result<{ saved: boolean }>> =>
+  apiCall(`/api/listings/${encodeURIComponent(id)}/bookmark`, { body: {} });
+export const recordShare = (id: string, method: string) =>
+  apiCall(`/api/listings/${encodeURIComponent(id)}/share`, { body: { method } });
+export const recordContact = (uid: string, listingId?: string) =>
+  apiCall(`/api/users/${encodeURIComponent(uid)}/contact`, { body: { listingId } });
+
+export interface BookingInput {
+  name: string;
+  phone: string;
+  email: string;
+  date: string;
+  timeSlot: string;
+  bookingType: string;
+  notes: string;
+  referralCode?: string;
+}
+
+export const bookListing = (id: string, booking: BookingInput): Promise<Result<{ reference: string }>> =>
+  apiCall(`/api/listings/${encodeURIComponent(id)}/book`, { body: booking });
+
+// ---------- profiles & reviews ----------
+
+export async function fetchProfile(uid: string): Promise<Result<{ profile: PosterProfile }>> {
+  const r = await apiCall(`/api/users/${encodeURIComponent(uid)}`, { method: 'GET' });
+  if (!r.ok) return r;
+  const reviews: UserReview[] = (r.profile.reviews || []).map((rv: UserReview & { createdAt?: number }) => ({
+    ...rv,
+    date: timeAgo(rv.createdAt),
+  }));
+  return { ok: true, profile: withAvatar({ ...r.profile, reviews }) };
+}
+
+export type ProfileUpdate = Partial<Pick<PosterProfile, 'name' | 'headline' | 'location' | 'businessName' | 'avatar' | 'coverImage' | 'socials'>>;
+
+const withProfileAvatar = async (p: Promise<Result<{ profile: PosterProfile }>>) => {
+  const r = await p;
+  return r.ok && r.profile ? { ...r, profile: withAvatar(r.profile) } : r;
+};
+export const updateMyProfile = (updates: ProfileUpdate): Promise<Result<{ profile: PosterProfile }>> =>
+  withProfileAvatar(apiCall('/api/me/profile', { method: 'PATCH', body: updates }));
+export const cancelVerification = (): Promise<Result<{ profile: PosterProfile }>> =>
+  withProfileAvatar(apiCall('/api/me/verification/cancel', { body: {} }));
+export const postReview = (uid: string, rating: number, comment: string): Promise<Result<{ profile: PosterProfile }>> =>
+  withProfileAvatar(apiCall(`/api/users/${encodeURIComponent(uid)}/reviews`, { body: { rating, comment } }));
+export const deleteReview = (uid: string, reviewId: string) =>
+  apiCall(`/api/users/${encodeURIComponent(uid)}/reviews/${encodeURIComponent(reviewId)}`, { method: 'DELETE' });
+
+// ---------- notifications ----------
+
+export async function fetchNotifications(): Promise<Result<{ notifications: AppNotification[] }>> {
+  const r = await apiCall('/api/notifications', { method: 'GET' });
+  return r.ok ? { ok: true, notifications: r.notifications.map(toNotification) } : r;
+}
+export const markNotificationRead = (id: string) => apiCall('/api/notifications/read', { body: { id } });
+export const markAllNotificationsRead = () => apiCall('/api/notifications/read', { body: { all: true } });
+export const clearNotifications = () => apiCall('/api/notifications', { method: 'DELETE' });
+
+// ---------- photos ----------
+
+const MAX_UPLOAD_BYTES = 850 * 1024;
+
+// Shrinks a photo in the browser (max 1600px, JPEG) so it uploads quickly and fits the
+// backend's 900 KB limit.
+async function compressImage(file: File | Blob): Promise<string> {
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That file is not a photo we can read.'));
+      el.src = bitmapUrl;
+    });
+    let maxSide = 1600;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const g = canvas.getContext('2d');
+      if (!g) throw new Error('Your browser could not process this photo.');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', attempt < 3 ? 0.82 : 0.7);
+      if (dataUrl.length * 0.75 <= MAX_UPLOAD_BYTES) return dataUrl;
+      maxSide = Math.round(maxSide * 0.75);
+    }
+    throw new Error('That photo is too large. Please choose a smaller one.');
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [head, b64] = dataUrl.split(',');
+  const mime = /data:([^;]+)/.exec(head)?.[1] || 'image/jpeg';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+// Uploads a photo (a File, or a data: URL from a file picker) and returns its URL.
+export async function uploadImage(source: File | string): Promise<Result<{ url: string }>> {
+  try {
+    const blob = typeof source === 'string' ? dataUrlToBlob(source) : source;
+    const dataUrl = await compressImage(blob);
+    return apiCall('/api/images', { body: { dataUrl } }, 120000);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Could not upload that photo.' };
+  }
+}
+
+// ---------- live updates ----------
+
+export interface LiveHandlers {
+  onReady?: () => void;
+  onListing?: (listing: ListingPost) => void;
+  onListingDeleted?: (id: string) => void;
+  onListingStats?: (stats: { id: string; likesCount?: number; sharesCount?: number }) => void;
+  onProfile?: (profile: PosterProfile) => void;
+  onNotification?: (notification: AppNotification) => void;
+}
+
+// Opens the server's live stream. Reconnects automatically; `onReady` fires on every
+// (re)connect so callers can re-sync anything missed while offline. Returns a closer.
+export function subscribeLive(handlers: LiveHandlers): () => void {
+  if (!BACKEND_URL || typeof EventSource === 'undefined') return () => {};
+  const token = getToken();
+  const url = `${BACKEND_URL}/api/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+  const source = new EventSource(url);
+  const on = <T,>(event: string, fn?: (data: T) => void) =>
+    fn &&
+    source.addEventListener(event, (e) => {
+      try {
+        fn(JSON.parse((e as MessageEvent).data));
+      } catch {
+        // ignore malformed events
+      }
+    });
+  on('ready', handlers.onReady && (() => handlers.onReady!()));
+  on<ServerListing>('listing', handlers.onListing && ((l) => handlers.onListing!(toListingPost(l))));
+  on<{ id: string }>('listing-deleted', handlers.onListingDeleted && ((d) => handlers.onListingDeleted!(d.id)));
+  on('listing-stats', handlers.onListingStats);
+  on<PosterProfile>('profile', handlers.onProfile && ((p) => handlers.onProfile!(withAvatar(p))));
+  on<{ id: string; createdAt: number } & Omit<AppNotification, 'timestamp'>>(
+    'notification',
+    handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
+  );
+  return () => source.close();
 }

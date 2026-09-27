@@ -6,6 +6,9 @@ import { CurrencyProvider } from './utils/currency.tsx';
 import { AuthGate, AuthedState } from './components/AuthGate.tsx';
 import { LegalPage } from './components/LegalPage.tsx';
 import { ForgotPasswordScreen } from './components/ForgotPasswordScreen.tsx';
+import { clearLegacyLocalData } from './lib/accountStorage.ts';
+
+clearLegacyLocalData();
 
 // Global button click red light flash effect on all site pages
 if (typeof document !== 'undefined') {
@@ -43,6 +46,7 @@ function AppWithAuth({ authed }: { authed: AuthedState }) {
         email: user.email || '',
         businessName: user.businessName || '',
         emailNotifications: user.emailNotifications,
+        profile: user.profile,
       }}
       onRequireAuth={() => {}}
       onSignOut={signOut}

@@ -68,7 +68,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
         purpose: 'verified_tick_subscription',
       },
       onSuccess: async (reference) => {
-        const verification = await verifyPaystackPayment(reference);
+        const verification = await verifyPaystackPayment(reference, billingCycle);
         setIsProcessing(false);
         if (!verification.ok) {
           setPaymentError(

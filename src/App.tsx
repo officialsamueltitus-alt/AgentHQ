@@ -1,29 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Building2, 
-  MapPin, 
-  Search, 
-  Plus, 
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Search,
   TrendingUp,
   RefreshCw,
-  Sparkles,
-  CheckCircle,
-  X
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
-import { Category, CategoryItem, ListingPost, PosterProfile, UserReview, AppNotification } from './types';
-import { INITIAL_POSTS } from './data/mockPosts';
-import {
-  loadProfile,
-  loadNotifications,
-  loadEmailPreference,
-  profileKey,
-  notificationsKey,
-  emailPrefKey,
-  profileIdFor,
-  write as writeStored,
-  remove as removeStored,
-} from './lib/accountStorage';
+import { Category, CategoryItem, ListingPost, PosterProfile, AppNotification } from './types';
 import { DEFAULT_CATEGORIES } from './data/categories';
+import { freshProfile } from './lib/accountStorage';
 import { Header } from './components/Header';
 import { PostCard } from './components/PostCard';
 import { ContactMeModal } from './components/ContactMeModal';
@@ -40,21 +25,57 @@ import { NotificationSettingsModal } from './components/NotificationSettingsModa
 import { AiAgentsModal } from './components/AiAgentsModal';
 import { WalletModal } from './components/WalletModal';
 import { UserProfileModal } from './components/UserProfileModal';
-import { evaluateUserEligibleTier, TIER_DEFINITIONS } from './utils/tierSystem';
-import { notifyByEmail, notifyOwner, setEmailNotificationPreference, deleteAccount as apiDeleteAccount, earnForPost, OwnerEvent } from './lib/api';
+import {
+  setEmailNotificationPreference,
+  deleteAccount as apiDeleteAccount,
+  fetchListings,
+  fetchListing,
+  createListing,
+  deleteListing,
+  toggleLike,
+  toggleBookmark,
+  recordShare,
+  recordContact,
+  bookListing,
+  fetchProfile,
+  updateMyProfile,
+  cancelVerification,
+  postReview,
+  deleteReview,
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  clearNotifications,
+  uploadImage,
+  subscribeLive,
+  timeAgo,
+  withAvatar,
+  NewListingInput,
+  BookingInput,
+  ProfileUpdate,
+} from './lib/api';
 
 interface AppProps {
-  authUser: { uid: string; name: string; email: string; businessName?: string; emailNotifications?: boolean } | null;
+  authUser: {
+    uid: string;
+    name: string;
+    email: string;
+    businessName?: string;
+    emailNotifications?: boolean;
+    profile?: PosterProfile;
+  } | null;
   onSignOut: () => void;
   onAccountDeleted: () => void;
   onRequireAuth: () => void;
 }
 
+type Tab = 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
+
 export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAuth }: AppProps) {
   const isGuest = !authUser;
 
-  // Guards a gated action (contact, buy/book, copy referral link, post a listing) —
-  // guests get redirected to sign up instead of performing the action.
+  // Guards a gated action (contact, buy/book, like, post a listing) — guests get sent to
+  // sign up instead of performing it.
   const requireAuthOrRun = (action: () => void) => {
     if (isGuest) {
       onRequireAuth();
@@ -63,89 +84,110 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     action();
   };
 
-  // State with LocalStorage persistence
-  const [posts, setPosts] = useState<ListingPost[]>(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_posts_v2');
-      if (saved) {
-        const parsed: ListingPost[] = JSON.parse(saved);
-        return parsed.map((p) => {
-          if (p.poster.referralsCount === undefined) {
-            const initial = INITIAL_POSTS.find((ip) => ip.poster.id === p.poster.id);
-            return {
-              ...p,
-              poster: {
-                ...p.poster,
-                referralsCount: initial?.poster.referralsCount ?? 25,
-                referralCode: initial?.poster.referralCode ?? `REF${p.poster.id.slice(-4).toUpperCase()}`,
-                affiliateSalesCount: initial?.poster.affiliateSalesCount ?? 2,
-                tier: initial?.poster.tier ?? 1,
-              },
-            };
-          }
-          return p;
-        });
-      }
-    } catch {
-      // ignore
+  // ---------- real data from the backend ----------
+
+  const [posts, setPosts] = useState<ListingPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsError, setPostsError] = useState('');
+
+  // Your own profile (public fields come from the server; guests get a blank profile).
+  const [currentUser, setCurrentUser] = useState<PosterProfile>(() =>
+    withAvatar(
+      authUser?.profile
+        ? { ...authUser.profile, email: authUser.email, authUid: authUser.uid }
+        : freshProfile(authUser ? { uid: authUser.uid, name: authUser.name, email: authUser.email } : null)
+    )
+  );
+
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const loadListings = useCallback(async () => {
+    const result = await fetchListings();
+    if (result.ok && result.listings) {
+      setPosts(result.listings);
+      setPostsError('');
+    } else {
+      setPostsError(result.error || 'Could not load listings.');
     }
-    return INITIAL_POSTS;
-  });
+    setPostsLoading(false);
+  }, []);
 
-  // Each account has its own profile, stored under its uid (see lib/accountStorage).
-  const [currentUser, setCurrentUser] = useState<PosterProfile>(() => loadProfile(authUser));
-
-  // Older versions gave every account the same profile id, so listings posted before this
-  // change are re-linked to this account only if they carry this account's uid.
-  useEffect(() => {
+  const loadMyProfile = useCallback(async () => {
     if (!authUser) return;
-    const ownId = profileIdFor(authUser);
-    setPosts((prev) =>
-      prev.some((p) => p.poster.id === 'user-me' && p.poster.authUid === authUser.uid)
-        ? prev.map((p) =>
-            p.poster.id === 'user-me' && p.poster.authUid === authUser.uid ? { ...p, poster: { ...p.poster, id: ownId } } : p
-          )
-        : prev
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const result = await fetchProfile(authUser.uid);
+    if (result.ok && result.profile) {
+      setCurrentUser((prev) => ({ ...prev, ...result.profile, email: authUser.email }));
+    }
   }, [authUser?.uid]);
 
-  // Sync real auth identity (name/email/business name) into the profile.
-  // Everything else about the profile (avatar, tier, listings, socials) stays as the
-  // existing mock/local profile system — only identity fields come from real auth.
-  // Guests get a generic placeholder identity instead (no real auth uid/email).
+  const loadNotifications = useCallback(async () => {
+    if (!authUser) return;
+    const result = await fetchNotifications();
+    if (result.ok && result.notifications) setNotifications(result.notifications);
+  }, [authUser?.uid]);
+
   useEffect(() => {
-    setCurrentUser((prev) => {
-      const nextIdentity = authUser
-        ? {
-            authUid: authUser.uid,
-            name: authUser.name,
-            email: authUser.email,
-            businessName: authUser.businessName || '',
-          }
-        : {
-            authUid: undefined,
-            name: 'Guest',
-            email: '',
-            businessName: '',
-          };
+    loadListings();
+    loadMyProfile();
+    loadNotifications();
+  }, [loadListings, loadMyProfile, loadNotifications]);
 
-      if (
-        prev.authUid === nextIdentity.authUid &&
-        prev.name === nextIdentity.name &&
-        prev.email === nextIdentity.email &&
-        prev.businessName === nextIdentity.businessName
-      ) {
-        return prev;
-      }
-      return { ...prev, ...nextIdentity };
+  // Keep "2h ago" labels fresh.
+  const [, setClock] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setClock((c) => c + 1), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Applies a changed public profile everywhere it's shown.
+  const applyProfile = useCallback(
+    (profile: PosterProfile) => {
+      setPosts((prev) => prev.map((p) => (p.poster.id === profile.id ? { ...p, poster: { ...p.poster, ...profile } } : p)));
+      setViewingProfile((prev) => (prev && prev.id === profile.id ? { ...prev, ...profile } : prev));
+      setDetailModal((prev) =>
+        prev.post && prev.post.poster.id === profile.id ? { ...prev, post: { ...prev.post, poster: { ...prev.post.poster, ...profile } } } : prev
+      );
+      if (authUser && profile.id === authUser.uid) setCurrentUser((prev) => ({ ...prev, ...profile }));
+    },
+    [authUser?.uid]
+  );
+
+  // Live updates: new/deleted listings, like & share counts, profile changes, and this
+  // account's own notifications (which the server delivers 3 seconds after the activity).
+  const firstConnect = useRef(true);
+  useEffect(() => {
+    return subscribeLive({
+      onReady: () => {
+        if (firstConnect.current) {
+          firstConnect.current = false;
+          return;
+        }
+        // Reconnected — pick up anything missed while offline.
+        loadListings();
+        loadNotifications();
+      },
+      onListing: (listing) =>
+        setPosts((prev) => {
+          const existing = prev.find((p) => p.id === listing.id);
+          const merged = existing ? { ...listing, isLiked: existing.isLiked, isBookmarked: existing.isBookmarked } : listing;
+          return existing ? prev.map((p) => (p.id === listing.id ? merged : p)) : [merged, ...prev];
+        }),
+      onListingDeleted: (id) => {
+        setPosts((prev) => prev.filter((p) => p.id !== id));
+        setDetailModal((prev) => (prev.post?.id === id ? { isOpen: false, post: null } : prev));
+      },
+      onListingStats: (stats) => {
+        const patch = (p: ListingPost): ListingPost =>
+          p.id === stats.id
+            ? { ...p, likesCount: stats.likesCount ?? p.likesCount, sharesCount: stats.sharesCount ?? p.sharesCount }
+            : p;
+        setPosts((prev) => prev.map(patch));
+        setDetailModal((prev) => (prev.post ? { ...prev, post: patch(prev.post) } : prev));
+      },
+      onProfile: applyProfile,
+      onNotification: (n) => setNotifications((prev) => (prev.some((x) => x.id === n.id) ? prev : [n, ...prev])),
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authUser?.uid, authUser?.name, authUser?.email, authUser?.businessName]);
-
-  // App Notifications state (tier upgrades, orders, verified status)
-  // Only this account's own notifications, stored under its uid.
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => loadNotifications(authUser));
+  }, [loadListings, loadNotifications, applyProfile]);
 
   const [activeReferral, setActiveReferral] = useState<{
     code: string;
@@ -153,82 +195,39 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     userId?: string;
   } | null>(null);
 
-  // Adds a notification AND mirrors it by email (per-notification email is best-effort —
-  // it never blocks or breaks the in-app notification itself if the email fails).
-  // Pass { email: false } when the action sends its own, more specific email.
-  const pushNotification = (notif: AppNotification, options: { email?: boolean } = {}) => {
-    setNotifications((prev) => [notif, ...prev]);
-    if (options.email !== false) {
-      emailActivity(notif.title, notif.message, notif.type);
+  // Categories: the built-in ones plus any custom category someone has posted under.
+  const categories = useMemo<CategoryItem[]>(() => {
+    const known = new Set(DEFAULT_CATEGORIES.map((c) => c.id));
+    const custom: CategoryItem[] = [];
+    for (const p of posts) {
+      if (!known.has(p.category)) {
+        known.add(p.category);
+        custom.push({ id: p.category, label: p.categoryLabel || p.category, isCustom: true });
+      }
     }
-  };
+    return [...DEFAULT_CATEGORIES, ...custom];
+  }, [posts]);
+  const [extraCategories, setExtraCategories] = useState<CategoryItem[]>([]);
+  const allCategories = useMemo(
+    () => [...categories, ...extraCategories.filter((c) => !categories.some((k) => k.id === c.id))],
+    [categories, extraCategories]
+  );
 
-  // Emails the signed-in user about something they did on their account. A dedupeKey
-  // stops repeat clicks (e.g. reopening the same contact card) from sending a burst of
-  // identical emails.
-  const recentActivityEmails = useRef<Map<string, number>>(new Map());
-  const emailActivity = (title: string, message: string, category?: string, dedupeKey?: string) => {
-    if (isGuest || !emailNotificationsEnabled) return;
-    if (dedupeKey) {
-      const last = recentActivityEmails.current.get(dedupeKey);
-      if (last && Date.now() - last < 10 * 60 * 1000) return;
-      recentActivityEmails.current.set(dedupeKey, Date.now());
-    }
-    notifyByEmail({ title, message, category }).catch(() => {});
-  };
-
-  // Emails the OWNER of a listing/profile about something the signed-in user did to it.
-  // Only works for profiles linked to a real account (authUid); the backend skips owners
-  // who turned email notifications off, and never emails you about your own listings.
-  const emailOwner = (owner: PosterProfile | undefined, event: OwnerEvent, listingTitle?: string, rating?: number) => {
-    if (isGuest || !owner?.authUid || owner.authUid === authUser?.uid) return;
-    notifyOwner({ ownerUid: owner.authUid, event, listingTitle, rating }).catch(() => {});
-  };
-
-  const [categories, setCategories] = useState<CategoryItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_categories_v2');
-      if (saved) return JSON.parse(saved) as CategoryItem[];
-    } catch {
-      // ignore
-    }
-    return DEFAULT_CATEGORIES;
-  });
-
-  const [activeTab, setActiveTab] = useState<'feed' | 'explore' | 'pricing' | 'liked' | 'profile'>('feed');
+  const [activeTab, setActiveTab] = useState<Tab>('feed');
   const [headerHeight, setHeaderHeight] = useState(0);
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isAiAgentsModalOpen, setIsAiAgentsModalOpen] = useState(false);
-  // Per account: the server's saved value wins, then this browser's saved value for
-  // this account, then on.
-  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(() =>
-    loadEmailPreference(authUser, authUser?.emailNotifications)
-  );
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(authUser?.emailNotifications !== false);
 
-  useEffect(() => {
-    try {
-      if (authUser) writeStored(emailPrefKey(authUser.uid), emailNotificationsEnabled);
-    } catch {
-      // ignore
-    }
-  }, [emailNotificationsEnabled]);
+  const handleToggleEmailNotifications = (enabled: boolean) => {
+    setEmailNotificationsEnabled(enabled);
+    if (!isGuest) setEmailNotificationPreference(enabled);
+  };
 
-  // Keep the backend's copy of this preference in sync, so emails triggered by OTHER
-  // people (likes, bookings, reviews on your listings) respect it too.
-  const emailPrefSynced = useRef(false);
-  useEffect(() => {
-    // Skip the first run (the value just came from the server or this device) unless the
-    // server has never stored one for this account.
-    if (!emailPrefSynced.current) {
-      emailPrefSynced.current = true;
-      if (authUser?.emailNotifications !== undefined) return;
-    }
-    if (!isGuest) setEmailNotificationPreference(emailNotificationsEnabled);
-  }, [emailNotificationsEnabled, isGuest, authUser?.uid]);
-  const handleSetActiveTab = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
-    if (tab === 'profile' && isGuest) {
+  const handleSetActiveTab = (tab: Tab) => {
+    if ((tab === 'profile' || tab === 'liked') && isGuest) {
       onRequireAuth();
       return;
     }
@@ -268,58 +267,34 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const handleOpenCreatePost = () => requireAuthOrRun(() => setIsCreateOpen(true));
 
-  // Save to localStorage when state changes
+  // A short-lived banner for action errors (e.g. a like that failed to save).
+  const [actionError, setActionError] = useState('');
   useEffect(() => {
-    try {
-      localStorage.setItem('agenthq_posts_v2', JSON.stringify(posts));
-    } catch {
-      // ignore
-    }
-  }, [posts]);
+    if (!actionError) return;
+    const t = setTimeout(() => setActionError(''), 5000);
+    return () => clearTimeout(t);
+  }, [actionError]);
 
+  // Deep linking (?post=<id>) & referral parsing (&ref=<code>&refName=...&refUserId=...)
   useEffect(() => {
-    try {
-      if (authUser) writeStored(profileKey(authUser.uid), currentUser);
-    } catch {
-      // ignore
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('agenthq_categories_v2', JSON.stringify(categories));
-    } catch {
-      // ignore
-    }
-  }, [categories]);
-
-  useEffect(() => {
-    try {
-      if (authUser) writeStored(notificationsKey(authUser.uid), notifications);
-    } catch {
-      // ignore
-    }
-  }, [notifications]);
-
-  // Deep linking support & Affiliate Referral Parsing (?post=<id>&ref=...&refName=...&refUserId=...)
-  useEffect(() => {
-    const handleUrlQuery = () => {
+    const handleUrlQuery = async () => {
       const params = new URLSearchParams(window.location.search);
       const targetPostId = params.get('post');
       if (targetPostId) {
         const found = posts.find((p) => p.id === targetPostId);
         if (found) {
           setDetailModal({ isOpen: true, post: found });
+        } else if (!postsLoading) {
+          const result = await fetchListing(targetPostId);
+          if (result.ok && result.listing) setDetailModal({ isOpen: true, post: result.listing });
         }
       }
       const ref = params.get('ref');
-      const refName = params.get('refName');
-      const refUserId = params.get('refUserId');
       if (ref) {
         setActiveReferral({
           code: ref,
-          name: refName || 'Affiliate Partner',
-          userId: refUserId || undefined,
+          name: params.get('refName') || 'Affiliate Partner',
+          userId: params.get('refUserId') || undefined,
         });
       }
     };
@@ -327,7 +302,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     handleUrlQuery();
     window.addEventListener('popstate', handleUrlQuery);
     return () => window.removeEventListener('popstate', handleUrlQuery);
-  }, [posts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postsLoading]);
 
   // Whenever switching to another page/tab, start that page from the top
   useEffect(() => {
@@ -359,14 +335,20 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     return () => document.removeEventListener('click', handleButtonClick, true);
   }, []);
 
-  // Delete a listing (owner only — enforced by UI, but double-check here too)
-  const handleDeletePost = (postId: string) => {
-    const deleted = posts.find((p) => p.id === postId);
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    if (deleted) {
-      emailActivity('Listing deleted', `Your listing "${deleted.title}" was deleted from AgentHQ.`, 'listing');
-    }
+  const patchPost = (postId: string, patch: Partial<ListingPost>) => {
+    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, ...patch } : p)));
+    setDetailModal((prev) => (prev.post?.id === postId ? { ...prev, post: { ...prev.post, ...patch } } : prev));
+  };
 
+  // ---------- listings ----------
+
+  const handleDeletePost = async (postId: string) => {
+    const result = await deleteListing(postId);
+    if (!result.ok) {
+      setActionError(result.error || 'Could not delete this listing.');
+      return;
+    }
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
     if (detailModal.post?.id === postId) {
       setDetailModal({ isOpen: false, post: null });
       const url = new URL(window.location.href);
@@ -375,150 +357,76 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     }
   };
 
-  // Permanently deletes the logged-in user's account (their record in Firestore, via the
-  // backend), and wipes their locally-stored app data (listings, profile cache, notifications).
-  const handleDeleteAccount = async (): Promise<{ ok: boolean; error?: string }> => {
-    if (isGuest) {
-      return { ok: false, error: 'You need to be logged in to delete your account.' };
-    }
-
-    const result = await apiDeleteAccount();
-    if (!result.ok) {
-      return { ok: false, error: result.error };
-    }
-
-    // Remove this account's own listings from the local marketplace data
-    setPosts((prev) => prev.filter((p) => p.poster.id !== currentUser.id));
-    setNotifications([]);
-    if (authUser) removeStored(profileKey(authUser.uid), notificationsKey(authUser.uid), emailPrefKey(authUser.uid));
-    onAccountDeleted(); // go straight to the signup screen, per the deletion flow
-
+  const handlePublishListing = async (input: NewListingInput): Promise<{ ok: boolean; error?: string }> => {
+    const result = await createListing(input);
+    if (!result.ok || !result.listing) return { ok: false, error: result.error || 'Could not publish your listing.' };
+    const listing = result.listing;
+    setPosts((prev) => (prev.some((p) => p.id === listing.id) ? prev : [listing, ...prev]));
+    setActiveTab('feed');
     return { ok: true };
   };
 
-  // Bookmark Toggle — this is the private "save for later" list (was previously misused
-  // as "like"). Persisted per listing, only visible to the person who saved it.
-  const handleBookmarkToggle = (postId: string) => {
-    if (isGuest) {
-      onRequireAuth();
-      return;
-    }
-    const target = posts.find((p) => p.id === postId) || (detailModal.post?.id === postId ? detailModal.post : undefined);
-    setPosts((prevPosts) =>
-      prevPosts.map((post) => (post.id === postId ? { ...post, isBookmarked: !post.isBookmarked } : post))
-    );
-    if (target && !target.isBookmarked) {
-      emailActivity('Listing saved', `You saved "${target.title}" to your list.`, 'bookmark', `save-${postId}`);
-    }
-
-    if (detailModal.post?.id === postId) {
-      setDetailModal((prev) => (prev.post ? { ...prev, post: { ...prev.post, isBookmarked: !prev.post.isBookmarked } } : prev));
-    }
+  const handleAddCategory = (newCategory: CategoryItem) => {
+    setExtraCategories((prev) => (prev.some((c) => c.id === newCategory.id) ? prev : [...prev, newCategory]));
   };
 
-  // Tracks which posts THIS browser/account has liked — purely so the heart can show as
-  // "liked" and so clicking repeatedly doesn't keep incrementing the count or re-notifying
-  // the poster. This is NOT a saved/liked list feature — nothing else reads it.
-  const [likedPostIds, setLikedPostIds] = useState<Set<string>>(() => {
-    try {
-      const saved = localStorage.getItem('agenthq_liked_ids_v1');
-      if (saved) return new Set(JSON.parse(saved) as string[]);
-    } catch {
-      // ignore
-    }
-    return new Set();
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('agenthq_liked_ids_v1', JSON.stringify(Array.from(likedPostIds)));
-    } catch {
-      // ignore
-    }
-  }, [likedPostIds]);
-
-  // Like button — no longer saves anything to a personal "Liked" list. It just bumps the
-  // public like count once and lets the poster know someone liked their listing. Liking is
-  // one-way (no unlike) and idempotent — clicking again after you've already liked does
-  // nothing, so the count can't be inflated and the poster isn't notified twice.
-  const handleLikeNotify = (postId: string) => {
+  // Saved-for-later (private to you)
+  const handleBookmarkToggle = async (postId: string) => {
     if (isGuest) {
       onRequireAuth();
       return;
     }
-
-    const alreadyLiked = likedPostIds.has(postId);
-
-    setLikedPostIds((prev) => {
-      const next = new Set(prev);
-      if (alreadyLiked) {
-        next.delete(postId);
-      } else {
-        next.add(postId);
-      }
-      return next;
-    });
-
-    const delta = alreadyLiked ? -1 : 1;
-    setPosts((prevPosts) =>
-      prevPosts.map((post) => (post.id === postId ? { ...post, likesCount: Math.max(0, post.likesCount + delta) } : post))
-    );
-    if (detailModal.post?.id === postId) {
-      setDetailModal((prev) =>
-        prev.post ? { ...prev, post: { ...prev.post, likesCount: Math.max(0, prev.post.likesCount + delta) } } : prev
-      );
-    }
-
-    if (alreadyLiked) return; // unliking never sends a notification
-
     const post = posts.find((p) => p.id === postId) || detailModal.post;
-    if (!post || post.poster.id === currentUser.id) return; // don't notify yourself
-
-    // The listing's owner is emailed (their account); the liker only gets a record of
-    // their own action — never an "X liked your listing" notice about someone else's.
-    emailActivity('You liked a listing', `You liked "${post.title}" by ${post.poster.name}.`, 'like', `like-${postId}`);
-    emailOwner(post.poster, 'like', post.title);
+    if (!post) return;
+    patchPost(postId, { isBookmarked: !post.isBookmarked });
+    const result = await toggleBookmark(postId);
+    if (!result.ok) {
+      patchPost(postId, { isBookmarked: post.isBookmarked });
+      setActionError(result.error || 'Could not save this listing.');
+    } else {
+      patchPost(postId, { isBookmarked: Boolean(result.saved) });
+    }
   };
 
-  // Open Contact Me Modal
+  // Like / unlike — the count is shared by everyone and updates live.
+  const handleLikeNotify = async (postId: string) => {
+    if (isGuest) {
+      onRequireAuth();
+      return;
+    }
+    const post = posts.find((p) => p.id === postId) || detailModal.post;
+    if (!post) return;
+    const liked = !post.isLiked;
+    patchPost(postId, { isLiked: liked, likesCount: Math.max(0, post.likesCount + (liked ? 1 : -1)) });
+    const result = await toggleLike(postId);
+    if (!result.ok) {
+      patchPost(postId, { isLiked: post.isLiked, likesCount: post.likesCount });
+      setActionError(result.error || 'Could not save your like.');
+    } else {
+      patchPost(postId, { isLiked: Boolean(result.liked), likesCount: result.likesCount ?? post.likesCount });
+    }
+  };
+
+  const likedPostIds = useMemo(() => new Set(posts.filter((p) => p.isLiked).map((p) => p.id)), [posts]);
+
   const handleOpenContact = (posterOrPost: PosterProfile | ListingPost, title?: string) => {
     if (isGuest) {
       onRequireAuth();
       return;
     }
-    const contactOwner = 'poster' in posterOrPost ? posterOrPost.poster : posterOrPost;
-    const contactTitle = 'poster' in posterOrPost ? posterOrPost.title : title;
-    if (contactOwner.id !== currentUser.id) {
-      emailActivity(
-        'You requested contact details',
-        `You opened ${contactOwner.name}'s contact details${contactTitle ? ` about "${contactTitle}"` : ''}.`,
-        'contact',
-        `contact-${contactOwner.id}-${contactTitle || ''}`
-      );
-      emailOwner(contactOwner, 'contact', contactTitle);
+    const isPost = 'poster' in posterOrPost;
+    const owner = isPost ? posterOrPost.poster : posterOrPost;
+    if (owner.id !== currentUser.id) {
+      recordContact(owner.id, isPost ? posterOrPost.id : undefined).catch(() => {});
     }
-    if ('poster' in posterOrPost) {
-      setContactModal({
-        isOpen: true,
-        poster: posterOrPost.poster,
-        postTitle: posterOrPost.title,
-      });
-    } else {
-      setContactModal({
-        isOpen: true,
-        poster: posterOrPost,
-        postTitle: title,
-      });
-    }
+    setContactModal({ isOpen: true, poster: owner, postTitle: isPost ? posterOrPost.title : title });
   };
 
   // Called by the share modal once a link is actually copied or shared.
   const handleShared = (post: ListingPost, method: string) => {
-    emailActivity('You shared a listing', `You shared "${post.title}" via ${method}.`, 'share', `share-${post.id}-${method}`);
-    emailOwner(post.poster, 'share', post.title);
+    if (!isGuest) recordShare(post.id, method).catch(() => {});
   };
 
-  // Open Share Modal
   const handleOpenShare = (post: ListingPost) => {
     if (isGuest) {
       onRequireAuth();
@@ -527,7 +435,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     setShareModal({ isOpen: true, post });
   };
 
-  // Open Post Detail Modal & update query param smoothly
   const handleOpenDetail = (post: ListingPost) => {
     setDetailModal({ isOpen: true, post });
     const url = new URL(window.location.href);
@@ -535,7 +442,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     window.history.pushState({}, '', url.toString());
   };
 
-  // Close Detail Modal & clean query param smoothly
   const handleCloseDetail = () => {
     setDetailModal({ isOpen: false, post: null });
     const url = new URL(window.location.href);
@@ -543,394 +449,179 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     window.history.pushState({}, '', url.toString());
   };
 
-  // Add new post and evaluate role progression
-  const handleAddPost = (newPost: ListingPost) => {
-    const updatedPosts = [newPost, ...posts];
-    setPosts(updatedPosts);
-    const userPostsCount = updatedPosts.filter((p) => p.poster.id === currentUser.id).length;
-    checkAndApplyTierUpgrade(currentUser, userPostsCount, 'Task completed: Listing published!');
-
-    if (!isGuest) {
-      earnForPost(newPost.id, newPost.title).catch(() => {});
-      pushNotification(
-        {
-          id: `notif-wallet-earn-${newPost.id}`,
-          type: 'system',
-          title: 'You earned ₦50!',
-          message: `Publishing "${newPost.title}" added ₦50 to your AgentHQ wallet.`,
-          timestamp: 'Just now',
-          read: false,
-        },
-        { email: false }
-      );
-      emailActivity(
-        'Your listing is live',
-        `"${newPost.title}" is now published on AgentHQ${newPost.location ? ` in ${newPost.location}` : ''}. ₦50 was added to your wallet.`,
-        'listing'
-      );
-    }
-
-    setActiveTab('feed');
-  };
-
-  // Handle Listing Booking / Order Purchase: notifies product owner
-  const handleBuyListing = (
+  // Booking / order — saved on the server; the owner (and any referrer) are notified.
+  const handleBuyListing = async (
     post: ListingPost,
-    buyer?: { code?: string; name: string; userId?: string }
-  ) => {
+    referrer?: { code?: string; name: string; userId?: string },
+    booking?: Omit<BookingInput, 'referralCode'>
+  ): Promise<{ ok: boolean; reference?: string; error?: string }> => {
     if (isGuest) {
       onRequireAuth();
-      return;
+      return { ok: false, error: 'Please sign in to book.' };
     }
-
-    // The owner is emailed about their listing; the buyer's feed only gets their own
-    // booking confirmation.
-    pushNotification({
-      id: `notif-booking-placed-${Date.now()}`,
-      type: 'system',
-      title: 'Booking / order placed',
-      message: `You bought/booked "${post.title}" from ${post.poster.name}. They've been notified and will reach out to finalize details.`,
-      productTitle: post.title,
-      timestamp: 'Just now',
-      read: false,
+    const result = await bookListing(post.id, {
+      name: booking?.name || currentUser.name,
+      phone: booking?.phone || '',
+      email: booking?.email || '',
+      date: booking?.date || '',
+      timeSlot: booking?.timeSlot || '',
+      bookingType: booking?.bookingType || '',
+      notes: booking?.notes || '',
+      referralCode: referrer?.code,
     });
-    emailOwner(post.poster, 'booking', post.title);
+    return result.ok ? { ok: true, reference: result.reference } : { ok: false, error: result.error || 'Could not place this booking.' };
   };
 
-  // Trigger booking confirmation from ShareModal
-  const handleSimulateAffiliatePurchase = (
-    post: ListingPost,
-    ref: { code: string; name: string; userId?: string }
-  ) => {
-    handleBuyListing(post, ref);
-  };
-
-  // Simulate task progression or zero role reset
-  const handleSimulateTask = (taskType: 'listing' | 'affiliate_sale' | 'reset_zero') => {
-    if (taskType === 'listing') {
-      const userPostsCount = posts.filter((p) => p.poster.id === currentUser.id).length + 1;
-      const updatedUser: PosterProfile = { ...currentUser };
-      const newTier = evaluateUserEligibleTier(updatedUser, userPostsCount);
-      const oldTier = (currentUser.tier ?? 0) as 0 | 1 | 2;
-      updatedUser.tier = newTier;
-      handleUpdateUser(updatedUser);
-
-      if (newTier > oldTier) {
-        const tierDef = TIER_DEFINITIONS[newTier];
-        const upgradeNotif: AppNotification = {
-          id: `notif-tier-task-${Date.now()}`,
-          type: 'tier_upgrade',
-          title: `Role Tier Upgraded to ${tierDef.badge}!`,
-          message: `Verified listing published! Promoted to ${tierDef.title}.`,
-          timestamp: 'Just now',
-          read: false,
-        };
-        pushNotification(upgradeNotif);
-      }
-    } else if (taskType === 'reset_zero') {
-      // Reset user to Level 0: Unranked
-      const resetUser: PosterProfile = {
-        ...currentUser,
-        tier: 0,
-      };
-      handleUpdateUser(resetUser);
-      const resetNotif: AppNotification = {
-        id: `notif-reset-${Date.now()}`,
-        type: 'system',
-        title: 'Role Reset to Level 0: Unranked',
-        message: 'Account reset to starting Zero Role. Post listings and gain client reviews to ascend to Tier 1 Vanguard and Tier 2 Titan.',
-        timestamp: 'Just now',
-        read: false,
-      };
-      pushNotification(resetNotif);
-    }
-  };
+  // ---------- notifications (yours only) ----------
 
   const handleClearNotifications = () => {
     setNotifications([]);
+    clearNotifications().catch(() => {});
   };
 
   const handleMarkAllAsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    markAllNotificationsRead().catch(() => {});
   };
 
   const handleMarkNotificationRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    markNotificationRead(id).catch(() => {});
   };
 
-  // Add dynamic category
-  const handleAddCategory = (newCategory: CategoryItem) => {
-    setCategories((prev) => {
-      if (prev.some((c) => c.id === newCategory.id)) return prev;
-      return [...prev, newCategory];
-    });
-  };
+  // ---------- your profile ----------
 
-  // Update current user & propagate to authored posts
-  const handleUpdateUser = (updated: PosterProfile) => {
-    if (updated.id !== currentUser.id) {
-      // Never let a call meant for someone else's profile (e.g. leaving a review on
-      // another user) overwrite the logged-in user's own identity.
-      console.warn('handleUpdateUser ignored an update for a profile that is not the current user.');
+  // Saves the fields you changed. New photos (picked from your device) are uploaded first.
+  const handleProfileEdit = async (updated: PosterProfile) => {
+    if (updated.id !== currentUser.id) return;
+    const changes: ProfileUpdate = {};
+    for (const key of ['name', 'headline', 'location', 'businessName'] as const) {
+      if ((updated[key] || '') !== (currentUser[key] || '')) changes[key] = updated[key] || '';
+    }
+    if (JSON.stringify(updated.socials || {}) !== JSON.stringify(currentUser.socials || {})) changes.socials = updated.socials || {};
+    for (const key of ['avatar', 'coverImage'] as const) {
+      const value = updated[key] || '';
+      if (value !== (currentUser[key] || '')) {
+        if (value.startsWith('data:')) {
+          const upload = await uploadImage(value);
+          if (!upload.ok || !upload.url) {
+            setActionError(upload.error || 'Could not upload that photo.');
+            return;
+          }
+          changes[key] = upload.url;
+        } else {
+          changes[key] = value;
+        }
+      }
+    }
+    if (!Object.keys(changes).length) return;
+    const result = await updateMyProfile(changes);
+    if (!result.ok || !result.profile) {
+      setActionError(result.error || 'Could not save your profile.');
       return;
     }
-    setCurrentUser(updated);
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.poster.id === updated.id) {
-          return { ...p, poster: updated };
-        }
-        return p;
-      })
-    );
-    if (viewingProfile && viewingProfile.id === updated.id) {
-      setViewingProfile(updated);
+    applyProfile(result.profile);
+  };
+
+  // Called after the server has confirmed a Paystack payment and activated the tick.
+  const handleActivateVerification = () => {
+    loadMyProfile();
+  };
+
+  const handleCancelVerification = async () => {
+    const result = await cancelVerification();
+    if (result.ok && result.profile) applyProfile(result.profile);
+    else setActionError(result.error || 'Could not cancel verification.');
+  };
+
+  // ---------- reviews ----------
+
+  const refreshProfile = async (uid: string) => {
+    const result = await fetchProfile(uid);
+    if (result.ok && result.profile) {
+      applyProfile(result.profile);
+      if (viewingProfile?.id === uid) setViewingProfile(result.profile);
+      if (uid === currentUser.id) setCurrentUser((prev) => ({ ...prev, ...result.profile }));
     }
   };
 
-  // Profile changes the user makes themselves (photo, cover, details) — emails them a
-  // record of what changed. Internal updates (tiers, ratings) go through handleUpdateUser.
-  const handleProfileEdit = (updated: PosterProfile) => {
-    const before = currentUser;
-    handleUpdateUser(updated);
-    if (updated.id !== before.id) return;
-    if (updated.avatar !== before.avatar) {
-      emailActivity('Profile picture updated', 'Your AgentHQ profile picture was changed.', 'profile');
-    } else if (updated.coverImage !== before.coverImage) {
-      emailActivity('Cover image updated', 'Your AgentHQ profile cover image was changed.', 'profile');
-    } else if (updated.verified === before.verified) {
-      emailActivity('Profile details updated', 'Your AgentHQ profile details were updated.', 'profile');
+  const handleRateUser = async (userId: string, rating: number, comment: string) => {
+    const result = await postReview(userId, rating, comment);
+    if (!result.ok) {
+      setActionError(result.error || 'Could not publish your review.');
+      return;
     }
+    refreshProfile(userId);
   };
 
-  // Re-checks tier eligibility for the given user snapshot and, if a new tier has been
-  // unlocked, saves it and fires the upgrade notification. Called after ANY activity that
-  // could unlock a tier — publishing a listing, receiving a review, or activating
-  // verification — not just listings, so progression works no matter which task got a
-  // user across the line.
-  const checkAndApplyTierUpgrade = (userSnapshot: PosterProfile, postsCount: number, reasonMessage: string) => {
-    const oldTier = (userSnapshot.tier ?? 0) as 0 | 1 | 2;
-    const newTier = evaluateUserEligibleTier(userSnapshot, postsCount);
-
-    if (newTier > oldTier) {
-      const tierDef = TIER_DEFINITIONS[newTier];
-      handleUpdateUser({ ...userSnapshot, tier: newTier });
-      const upgradeNotif: AppNotification = {
-        id: `notif-tier-${Date.now()}`,
-        type: 'tier_upgrade',
-        title: `Role Tier Upgraded to ${tierDef.badge}!`,
-        message: `${reasonMessage} You have advanced to ${tierDef.title}.`,
-        timestamp: 'Just now',
-        read: false,
-      };
-      pushNotification(upgradeNotif);
+  const handleDeleteReview = async (userId: string, reviewId: string) => {
+    const result = await deleteReview(userId, reviewId);
+    if (!result.ok) {
+      setActionError(result.error || 'Could not delete your review.');
+      return;
     }
+    refreshProfile(userId);
   };
 
-  // Handle rating a user
-  const handleRateUser = (userId: string, rating: number, comment: string, reviewerName: string, authorId?: string) => {
-    // Find the target's current reviews (checking posts/viewingProfile/currentUser,
-    // whichever currently holds the freshest copy of that profile) to enforce one
-    // review per reviewer, defensively, even if the UI-level check was bypassed.
-    const targetProfile =
-      currentUser.id === userId
-        ? currentUser
-        : viewingProfile && viewingProfile.id === userId
-        ? viewingProfile
-        : posts.find((p) => p.poster.id === userId)?.poster;
+  // ---------- account ----------
 
-    if (authorId && targetProfile?.reviews?.some((r) => r.authorId === authorId)) {
-      return; // Already reviewed — silently no-op (UI already blocks this and shows a message)
+  const handleDeleteAccount = async (): Promise<{ ok: boolean; error?: string }> => {
+    if (isGuest) {
+      return { ok: false, error: 'You need to be logged in to delete your account.' };
     }
-
-    if (targetProfile && targetProfile.id !== currentUser.id) {
-      emailActivity('You left a review', `You gave ${targetProfile.name} a ${rating}-star review.`, 'review');
-      emailOwner(targetProfile, 'review', undefined, rating);
+    const result = await apiDeleteAccount();
+    if (!result.ok) {
+      return { ok: false, error: result.error };
     }
-
-    const newReview: UserReview = {
-      id: `rev-${Date.now()}`,
-      authorId,
-      authorName: reviewerName || 'Verified Client',
-      authorAvatar: currentUser.avatar,
-      rating,
-      comment,
-      date: 'Just now',
-    };
-
-    const updateProfileRating = (p: PosterProfile): PosterProfile => {
-      const existingReviews = p.reviews || [];
-      const updatedReviews = [newReview, ...existingReviews];
-      const totalScore = updatedReviews.reduce((sum, r) => sum + r.rating, 0);
-      const updatedAverage = parseFloat((totalScore / updatedReviews.length).toFixed(1));
-      return {
-        ...p,
-        rating: updatedAverage,
-        reviewCount: updatedReviews.length,
-        reviews: updatedReviews,
-      };
-    };
-
-    if (currentUser.id === userId) {
-      const updatedSelf = updateProfileRating(currentUser);
-      handleUpdateUser(updatedSelf);
-      const selfPostsCount = posts.filter((p) => p.poster.id === currentUser.id).length;
-      checkAndApplyTierUpgrade(updatedSelf, selfPostsCount, 'New client review received!');
-    }
-
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.poster.id === userId) {
-          return {
-            ...p,
-            poster: updateProfileRating(p.poster),
-          };
-        }
-        return p;
-      })
-    );
-
-    if (viewingProfile && viewingProfile.id === userId) {
-      setViewingProfile((prev) => prev ? updateProfileRating(prev) : null);
-    }
+    setPosts((prev) => prev.filter((p) => p.poster.id !== currentUser.id));
+    setNotifications([]);
+    onAccountDeleted();
+    return { ok: true };
   };
 
-  // Delete a review the current user authored, from whichever profile it lives on
-  const handleDeleteReview = (userId: string, reviewId: string) => {
-    emailActivity('Review deleted', 'A review you wrote on AgentHQ was deleted.', 'review');
-    const removeReview = (p: PosterProfile): PosterProfile => {
-      const updatedReviews = (p.reviews || []).filter((r) => r.id !== reviewId);
-      const totalScore = updatedReviews.reduce((sum, r) => sum + r.rating, 0);
-      const updatedAverage = updatedReviews.length
-        ? parseFloat((totalScore / updatedReviews.length).toFixed(1))
-        : 0;
-      return {
-        ...p,
-        rating: updatedAverage,
-        reviewCount: updatedReviews.length,
-        reviews: updatedReviews,
-      };
-    };
-
-    if (currentUser.id === userId) {
-      handleUpdateUser(removeReview(currentUser));
-    }
-
-    setPosts((prev) =>
-      prev.map((p) => (p.poster.id === userId ? { ...p, poster: removeReview(p.poster) } : p))
-    );
-
-    if (viewingProfile && viewingProfile.id === userId) {
-      setViewingProfile((prev) => (prev ? removeReview(prev) : null));
-    }
-  };
-
-  // Handle activating Verified Credibility Tick
-  const handleActivateVerification = (plan: 'monthly' | 'yearly') => {
-    const updatedUser: PosterProfile = {
-      ...currentUser,
-      verified: true,
-      verificationPlan: plan,
-      verificationExpiry: plan === 'yearly' ? '1 year from today' : '30 days from today',
-    };
-    handleUpdateUser(updatedUser);
-
-    const planLabel = plan === 'yearly' ? 'Yearly (₦5,520/yr, -8% OFF)' : 'Monthly (₦500/mo)';
-    const notif: AppNotification = {
-      id: `notif-verified-${Date.now()}`,
-      type: 'system',
-      title: 'Verified Credibility Tick Activated!',
-      message: `Your verified credibility checkmark is now active across all your listings and profile header with the ${planLabel}.`,
-      timestamp: 'Just now',
-      read: false,
-    };
-    pushNotification(notif);
-
-    const ownPostsCount = posts.filter((p) => p.poster.id === currentUser.id).length;
-    checkAndApplyTierUpgrade(updatedUser, ownPostsCount, 'Verification activated!');
-  };
-
-  // Cancel the Verified Tick subscription — removes the badge immediately.
-  // (Note: this doesn't call Paystack, since AgentHQ charges are one-off payments per
-  // period, not an auto-recurring Paystack subscription — there's nothing to cancel on
-  // Paystack's side. This just stops the badge from showing.)
-  const handleCancelVerification = () => {
-    const updatedUser: PosterProfile = {
-      ...currentUser,
-      verified: false,
-      verificationPlan: undefined,
-      verificationExpiry: undefined,
-    };
-    handleUpdateUser(updatedUser);
-
-    const notif: AppNotification = {
-      id: `notif-verification-cancelled-${Date.now()}`,
-      type: 'system',
-      title: 'Verified Tick Cancelled',
-      message: 'Your Verified credibility badge has been removed. You can re-subscribe anytime from the Pricing page.',
-      timestamp: 'Just now',
-      read: false,
-    };
-    pushNotification(notif);
-  };
-
-  // Open any user's profile
-  const handleOpenProfile = (poster: PosterProfile) => {
-    // If the user clicked their own profile picture, navigate directly to Profile tab
+  // Open any user's profile (loads their real profile and reviews)
+  const handleOpenProfile = async (poster: PosterProfile) => {
     if (poster.id === currentUser.id) {
       handleSetActiveTab('profile');
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    } else {
-      // Find latest profile data from posts if available
-      const latestPost = posts.find((p) => p.poster.id === poster.id);
-      const targetPoster = latestPost ? { ...latestPost.poster } : { ...poster };
-      if (targetPoster.referralsCount === undefined) {
-        const initial = INITIAL_POSTS.find((ip) => ip.poster.id === targetPoster.id);
-        targetPoster.referralsCount = initial?.poster.referralsCount ?? 26;
-        targetPoster.referralCode = initial?.poster.referralCode ?? `REF${targetPoster.id.slice(-4).toUpperCase()}`;
-      }
-      setViewingProfile(targetPoster);
+      return;
     }
+    setViewingProfile(poster);
+    const result = await fetchProfile(poster.id);
+    if (result.ok && result.profile) setViewingProfile((prev) => (prev?.id === poster.id ? result.profile! : prev));
   };
 
   // Filtered Posts for the Feed
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
-      // Category filter
-      if (selectedCategory !== 'all' && post.category !== selectedCategory) {
-        return false;
-      }
-
-      // Type filter
-      if (typeFilter !== 'all' && post.type.toLowerCase() !== typeFilter.toLowerCase()) {
-        return false;
-      }
-
-      // Search query across multiple fields
+      if (selectedCategory !== 'all' && post.category !== selectedCategory) return false;
+      if (typeFilter !== 'all' && post.type.toLowerCase() !== typeFilter.toLowerCase()) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const matchesTitle = post.title.toLowerCase().includes(q);
-        const matchesDesc = post.description.toLowerCase().includes(q);
-        const matchesLocation = post.location.toLowerCase().includes(q) || post.neighborhood.toLowerCase().includes(q);
-        const matchesPoster = post.poster.name.toLowerCase().includes(q);
-        const matchesCategory = post.category.toLowerCase().includes(q);
-        const matchesFeatures = post.features.some((f) => f.toLowerCase().includes(q));
-
-        if (!matchesTitle && !matchesDesc && !matchesLocation && !matchesPoster && !matchesCategory && !matchesFeatures) {
-          return false;
-        }
+        const haystack = [
+          post.title,
+          post.description,
+          post.location,
+          post.neighborhood,
+          post.poster.name,
+          post.category,
+          ...post.features,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
       }
-
       return true;
     });
   }, [posts, selectedCategory, typeFilter, searchQuery]);
 
+  // Recompute relative times at render so they stay current.
+  const withFreshTimes = (list: ListingPost[]) =>
+    list.map((p) => (p.createdAtMs ? { ...p, createdAt: timeAgo(p.createdAtMs) } : p));
+  const freshNotifications = notifications.map((n) => (n.createdAtMs ? { ...n, timestamp: timeAgo(n.createdAtMs) } : n));
+
   const bookmarkedPosts = useMemo(() => posts.filter((p) => p.isBookmarked), [posts]);
-  const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser]);
+  const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser.id]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
@@ -954,13 +645,13 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
             if (activeTab !== 'feed') setActiveTab('feed');
           }}
           onOpenCreate={handleOpenCreatePost}
-          categories={categories}
+          categories={allCategories}
           postsCount={filteredPosts.length}
           activeTab={activeTab}
           setActiveTab={handleSetActiveTab}
           currentUser={currentUser}
           likedCount={bookmarkedPosts.length}
-          notifications={notifications}
+          notifications={freshNotifications}
           onClearNotifications={handleClearNotifications}
           onMarkAllAsRead={handleMarkAllAsRead}
           onMarkNotificationRead={handleMarkNotificationRead}
@@ -981,7 +672,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                 <div className="flex items-center space-x-2 text-xs sm:text-sm text-slate-600 font-medium">
                   <TrendingUp className="w-4 h-4 text-red-600 shrink-0" />
                   <span className="font-black text-slate-900">{filteredPosts.length}</span>
-                  <span>available verified listings</span>
+                  <span>live {filteredPosts.length === 1 ? 'listing' : 'listings'}</span>
                   {selectedCategory !== 'all' && (
                     <span className="text-xs glass-pill text-red-700 font-bold px-2 py-0.5 rounded-lg border border-red-200/60">
                       Category: {selectedCategory}
@@ -1009,7 +700,44 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               </div>
 
               {/* Feed Items: Single column on mobile, 2 columns on tablet/desktop, 3 columns on wide screens */}
-              {filteredPosts.length === 0 ? (
+              {postsLoading ? (
+                <div className="text-center py-20 glass-card rounded-3xl shadow-xs">
+                  <Loader2 className="w-7 h-7 text-red-600 animate-spin mx-auto mb-3" />
+                  <p className="text-sm font-bold text-slate-600">Loading live listings...</p>
+                  <p className="text-xs text-slate-400 mt-1">If the server was asleep this can take up to a minute.</p>
+                </div>
+              ) : postsError && posts.length === 0 ? (
+                <div className="text-center py-20 px-4 glass-card rounded-3xl shadow-xs">
+                  <AlertCircle className="w-7 h-7 text-red-600 mx-auto mb-3" />
+                  <h3 className="text-lg font-black text-slate-900">Couldn't load listings</h3>
+                  <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-5">{postsError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPostsLoading(true);
+                      loadListings();
+                    }}
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl glass-button-primary text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Try Again</span>
+                  </button>
+                </div>
+              ) : posts.length === 0 ? (
+                <div className="text-center py-20 px-4 glass-card rounded-3xl shadow-xs">
+                  <h3 className="text-lg font-black text-slate-900">No listings yet</h3>
+                  <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+                    AgentHQ only shows real listings from real people. Be the first to post a shop, home, barber or service.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreatePost}
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl glass-button-primary text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
+                  >
+                    <span>Post a Listing</span>
+                  </button>
+                </div>
+              ) : filteredPosts.length === 0 ? (
                 <div className="text-center py-20 px-4 glass-card rounded-3xl shadow-xs">
                   <div className="w-16 h-16 rounded-full glass-panel text-red-500 flex items-center justify-center mx-auto mb-3">
                     <Search className="w-7 h-7" />
@@ -1033,11 +761,11 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredPosts.map((post) => (
+                  {withFreshTimes(filteredPosts).map((post) => (
                     <PostCard
                       key={post.id}
                       post={post}
-                      hasLiked={likedPostIds.has(post.id)}
+                      hasLiked={Boolean(post.isLiked)}
                       onLikeToggle={handleLikeNotify}
                       onBookmarkToggle={handleBookmarkToggle}
                       onOpenContact={handleOpenContact}
@@ -1075,7 +803,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
           {activeTab === 'liked' && (
             <LikedView
-              likedPosts={bookmarkedPosts}
+              likedPosts={withFreshTimes(bookmarkedPosts)}
               likedPostIds={likedPostIds}
               onLikeToggle={handleLikeNotify}
               onBookmarkToggle={handleBookmarkToggle}
@@ -1093,7 +821,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               currentUser={currentUser}
               onUpdateUser={handleProfileEdit}
               onOpenContact={(profile) => handleOpenContact(profile)}
-              userPosts={userPosts}
+              userPosts={withFreshTimes(userPosts)}
               onOpenPost={handleOpenDetail}
               onDeletePost={handleDeletePost}
               onOpenCreatePost={handleOpenCreatePost}
@@ -1102,8 +830,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               onCancelVerification={handleCancelVerification}
               onRateUser={handleRateUser}
               onDeleteReview={handleDeleteReview}
-              notifications={notifications}
-              onSimulateTask={handleSimulateTask}
+              notifications={freshNotifications}
+              onActivateVerification={handleActivateVerification}
             />
           )}
         </main>
@@ -1164,8 +892,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         currentUser={currentUser}
-        onAddPost={handleAddPost}
-        categories={categories}
+        onPublish={handlePublishListing}
+        categories={allCategories}
         onAddCategory={handleAddCategory}
       />
 
@@ -1182,7 +910,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onOpenCreatePost={handleOpenCreatePost}
         onRateUser={handleRateUser}
         onDeleteReview={handleDeleteReview}
-        onSimulateTask={handleSimulateTask}
       />
 
       {/* 6. Side Menu (Settings shortcuts, AI Agents teaser, Sign Out) */}
@@ -1202,12 +929,19 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         isOpen={isNotificationSettingsOpen}
         onClose={() => setIsNotificationSettingsOpen(false)}
         emailNotificationsEnabled={emailNotificationsEnabled}
-        onToggleEmailNotifications={setEmailNotificationsEnabled}
+        onToggleEmailNotifications={handleToggleEmailNotifications}
       />
 
       <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />
 
       <AiAgentsModal isOpen={isAiAgentsModalOpen} onClose={() => setIsAiAgentsModalOpen(false)} />
+
+      {actionError && (
+        <div className="fixed bottom-24 md:bottom-16 left-1/2 -translate-x-1/2 z-[120] max-w-sm w-[calc(100%-2rem)] flex items-start space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold shadow-lg">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{actionError}</span>
+        </div>
+      )}
     </div>
   );
 }

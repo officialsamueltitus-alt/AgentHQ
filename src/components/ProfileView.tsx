@@ -42,6 +42,7 @@ import { useCurrency } from '../utils/currency';
 import { VerifiedPricingModal } from './VerifiedPricingModal';
 import { WalletSection } from './WalletSection';
 import { Footer } from './Footer';
+import { initialsAvatar } from '../lib/accountStorage';
 import { LegalModal } from './LegalModal';
 
 interface ProfileViewProps {
@@ -60,7 +61,8 @@ interface ProfileViewProps {
   onRateUser?: (userId: string, rating: number, comment: string, reviewerName: string, authorId?: string) => void;
   onDeleteReview?: (userId: string, reviewId: string) => void;
   notifications?: AppNotification[];
-  onSimulateTask?: (taskType: 'listing' | 'affiliate_sale' | 'reset_zero') => void;
+  // Called after the server confirms a Verified-tick payment.
+  onActivateVerification?: (plan: 'monthly' | 'yearly') => void;
 }
 
 type SectionTab = 'role' | 'listings' | 'reviews' | 'contact' | 'wallet' | 'settings';
@@ -81,7 +83,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onRateUser,
   onDeleteReview,
   notifications = [],
-  onSimulateTask,
+  onActivateVerification,
 }) => {
   const isOwner = user.id === currentUser.id;
   const hasReviewedAlready = (user.reviews || []).some((r) => r.authorId === currentUser.id);
@@ -107,7 +109,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [newRatingScore, setNewRatingScore] = useState<number>(5);
   const [hoverRatingScore, setHoverRatingScore] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState('');
-  const [reviewerName, setReviewerName] = useState(currentUser.name || 'Anonymous Client');
 
   // File Inputs for Tap-to-Upload
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
@@ -222,22 +223,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     // source of truth for updating ratings/reviews across posts, profiles, and tiers.
     // (Updating `user` directly here as well used to also overwrite the logged-in user's
     // own profile when reviewing someone else — removed.)
-    onRateUser?.(user.id, newRatingScore, reviewComment.trim(), reviewerName.trim(), currentUser.id);
+    onRateUser?.(user.id, newRatingScore, reviewComment.trim(), currentUser.name, currentUser.id);
 
     setReviewComment('');
     setShowRatingForm(false);
     showToast(`Your ${newRatingScore}-star review has been published!`);
   };
 
+  // The server has already confirmed the payment and activated the tick; refresh.
   const handleActivateVerification = (plan: 'monthly' | 'yearly') => {
-    const updatedUser: PosterProfile = {
-      ...user,
-      verified: true,
-      verificationPlan: plan,
-      verificationExpiry: plan === 'yearly' ? '1 year from today' : '30 days from today',
-    };
-    onUpdateUser(updatedUser);
-    setFormData(updatedUser);
+    onActivateVerification?.(plan);
     showToast(`🎉 Congratulations! Your Verified Credibility Tick is now active (${plan === 'yearly' ? 'Yearly - ₦5,520/yr (-8%)' : 'Monthly - ₦500/mo'}).`);
   };
 
@@ -904,17 +899,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         Submit Your Feedback for {user.name}
                       </h5>
 
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Your Name</label>
-                        <input
-                          type="text"
-                          value={reviewerName}
-                          onChange={(e) => setReviewerName(e.target.value)}
-                          className="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
-                          placeholder="Your full name"
-                          required
-                        />
-                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Posting as <span className="font-bold text-slate-700">{currentUser.name}</span>
+                      </p>
 
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 mb-1">Select Star Rating</label>
@@ -982,7 +969,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           <div className="flex items-center justify-between">
                             <div className="flex items-center space-x-2.5">
                               <img
-                                src={rev.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                                src={rev.authorAvatar || initialsAvatar(rev.authorName || '?')}
                                 alt={rev.authorName}
                                 className="w-7 h-7 rounded-full object-cover border border-slate-200"
                               />

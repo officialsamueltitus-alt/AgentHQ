@@ -90,7 +90,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
         purpose: 'verified_tick_subscription',
       },
       onSuccess: async (reference) => {
-        const verification = await verifyPaystackPayment(reference);
+        const verification = await verifyPaystackPayment(reference, plan);
         setIsActivating(false);
         if (!verification.ok) {
           setPaymentError(

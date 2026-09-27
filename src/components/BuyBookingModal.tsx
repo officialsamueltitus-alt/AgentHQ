@@ -21,6 +21,7 @@ interface BuyBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser?: PosterProfile;
+  // Saves the booking on the server; resolves with its reference number.
   onConfirmBooking: (bookingData: {
     name: string;
     phone: string;
@@ -29,7 +30,7 @@ interface BuyBookingModalProps {
     timeSlot: string;
     bookingType: string;
     notes: string;
-  }) => void;
+  }) => Promise<{ ok: boolean; reference?: string; error?: string }>;
 }
 
 export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
@@ -42,7 +43,8 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
   const { formatPrice } = useCurrency();
   const [name, setName] = useState(currentUser?.name || '');
   const [phone, setPhone] = useState(currentUser?.socials?.phone || '');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(currentUser?.email || '');
+  const [submitError, setSubmitError] = useState('');
   const [bookingDate, setBookingDate] = useState(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -61,31 +63,33 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError('');
     setIsSubmitting(true);
-
-    const refId = `AHQ-BK-${Math.floor(1000 + Math.random() * 9000)}`;
-    setBookingRefId(refId);
-
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      onConfirmBooking({
-        name: name || 'Client',
-        phone: phone || '',
-        email: email || '',
-        date: bookingDate,
-        timeSlot,
-        bookingType,
-        notes,
-      });
-    }, 450);
+    const result = await onConfirmBooking({
+      name: name || '',
+      phone: phone || '',
+      email: email || '',
+      date: bookingDate,
+      timeSlot,
+      bookingType,
+      notes,
+    });
+    setIsSubmitting(false);
+    if (!result.ok) {
+      setSubmitError(result.error || 'Could not place this booking. Please try again.');
+      return;
+    }
+    setBookingRefId(result.reference || '');
+    setIsSuccess(true);
   };
 
+  // The owner's own WhatsApp/phone from their profile — no link if they haven't added one.
+  const posterPhoneDigits = (post.poster.socials?.whatsapp || post.poster.socials?.phone || '').replace(/[^0-9]/g, '');
+
   const getWhatsAppBookingLink = () => {
-    const posterPhone = post.poster.socials?.phone || post.poster.socials?.whatsapp || '2348012345678';
-    const numOnly = posterPhone.replace(/[^0-9]/g, '');
     const message = encodeURIComponent(
       `Hi ${post.poster.name}, I would like to book/order "${post.title}" (${formatPrice(post.price)}${post.pricePeriod}) on AgentHQ!\n\n` +
       `📅 Preferred Date: ${bookingDate}\n` +
@@ -95,7 +99,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
       (notes ? `📝 Notes: ${notes}\n` : '') +
       `\nPlease confirm availability!`
     );
-    return `https://wa.me/${numOnly}?text=${message}`;
+    return `https://wa.me/${posterPhoneDigits}?text=${message}`;
   };
 
   return (
@@ -176,6 +180,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
 
               {/* Actions to reach out directly */}
               <div className="space-y-2 pt-2">
+                {posterPhoneDigits && (
                 <a
                   href={getWhatsAppBookingLink()}
                   target="_blank"
@@ -185,6 +190,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                   <MessageCircle className="w-4 h-4" />
                   <span>Send Booking to Agent on WhatsApp</span>
                 </a>
+                )}
 
                 <button
                   type="button"
@@ -315,6 +321,10 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>Zero upfront commission fees. You pay directly with verified inspection.</span>
               </div>
+
+              {submitError && (
+                <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{submitError}</p>
+              )}
 
               {/* Footer Buttons */}
               <div className="pt-2 border-t border-white/50 flex flex-col sm:flex-row items-center justify-end gap-2">

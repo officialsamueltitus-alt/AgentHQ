@@ -42,7 +42,11 @@ interface PostDetailModalProps {
   onOpenProfile?: (poster: PosterProfile) => void;
   currentUser?: PosterProfile;
   activeReferral?: { code: string; name: string; userId?: string } | null;
-  onBuyListing?: (post: ListingPost, referrer?: { code: string; name: string; userId?: string }) => void;
+  onBuyListing?: (
+    post: ListingPost,
+    referrer: { code: string; name: string; userId?: string } | undefined,
+    booking: { name: string; phone: string; email: string; date: string; timeSlot: string; bookingType: string; notes: string }
+  ) => Promise<{ ok: boolean; reference?: string; error?: string }>;
   onDeletePost?: (postId: string) => void;
   isGuest?: boolean;
   onRequireAuth?: () => void;
@@ -516,9 +520,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           isOpen={isBuyModalOpen}
           onClose={() => setIsBuyModalOpen(false)}
           currentUser={currentUser}
-          onConfirmBooking={(_bookingData) => {
-            setPurchased(true);
-            onBuyListing?.(post, activeReferral || undefined);
+          onConfirmBooking={async (bookingData) => {
+            if (!onBuyListing) return { ok: false, error: 'Booking is unavailable right now.' };
+            const result = await onBuyListing(post, activeReferral || undefined, bookingData);
+            if (result.ok) setPurchased(true);
+            return result;
           }}
         />
       )}

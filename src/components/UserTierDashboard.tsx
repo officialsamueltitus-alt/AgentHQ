@@ -28,7 +28,6 @@ interface UserTierDashboardProps {
   currentUser: PosterProfile;
   postsCount: number;
   onUpdateUser: (updatedUser: PosterProfile) => void;
-  onSimulateTask?: (taskType: 'listing' | 'affiliate_sale' | 'reset_zero') => void;
 }
 
 export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({

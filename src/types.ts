@@ -51,6 +51,8 @@ export interface PosterProfile {
   email?: string;                 // Login email (private — distinct from socials.email, the public contact address)
   businessName?: string;          // Optional business/agency name given at signup
   emailVerified?: boolean;        // True once the OTP verification step is completed
+  listingsCount?: number;
+  joinedAt?: number | null;
 }
 
 export interface AppNotification {
@@ -64,6 +66,7 @@ export interface AppNotification {
   referrerName?: string;
   referrerId?: string;
   timestamp: string;
+  createdAtMs?: number;
   read: boolean;
   amount?: string;
 }
@@ -85,7 +88,9 @@ export interface ListingPost {
   isLiked?: boolean;
   isBookmarked?: boolean;
   sharesCount: number;
-  createdAt: string;
+  createdAt: string;      // human-readable ("2h ago")
+  createdAtMs?: number;   // when it was posted
+  categoryLabel?: string; // display name for a custom category
   badge?: string;
   availability: 'Available Now' | 'Taking Bookings' | 'Open For Inspection' | 'Immediate Hire';
   affiliateCommission?: string; // Optional commission or bounty offered by the poster for bringing a buyer
