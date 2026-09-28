@@ -1,4 +1,5 @@
 import { isFeaturedNow } from '../lib/api';
+import { CommissionBanner } from './CommissionBanner';
 import React, { useState } from 'react';
 import { 
   Heart, 
@@ -44,7 +45,8 @@ export const PostCard: React.FC<PostCardProps> = ({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [likeAnimating, setLikeAnimating] = useState(false);
   const [isExpandedDesc, setIsExpandedDesc] = useState(false);
-  const { formatPrice } = useCurrency();
+  const { describePrice } = useCurrency();
+  const price = describePrice(post.price);
   const tierDef = TIER_DEFINITIONS[(post.poster.tier ?? 0) as 0 | 1 | 2] || TIER_DEFINITIONS[0];
 
   const nextImage = (e: React.MouseEvent) => {
@@ -91,7 +93,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   return (
     <article
       id={`post-card-${post.id}`}
-      className={`glass-card glass-card-hover rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col group ${
+      className={`feed-card glass-card glass-card-hover rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col group ${
         isFeaturedNow(post) ? 'featured-glow' : ''
       }`}
     >
@@ -199,6 +201,7 @@ export const PostCard: React.FC<PostCardProps> = ({
           alt={post.title}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Gradient Overlay */}
@@ -213,7 +216,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               </span>
             )}
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm glass-pill truncate ${getCategoryBadgeClass(post.category)}`}>
-              {post.type}: {(post.categoryLabel || post.category).toUpperCase()}
+              {post.type}: {(post.categoryLabel || post.category).replace(new RegExp(`^${post.type}\\s+`, 'i'), '').toUpperCase()}
             </span>
           </div>
 
@@ -226,8 +229,9 @@ export const PostCard: React.FC<PostCardProps> = ({
         {/* Bottom Floating Price Tag inside Image in Glass Form */}
         <div className="absolute bottom-3 left-3 pointer-events-none">
           <div className="glass-panel px-3 py-1.5 rounded-xl shadow-md border border-white/70 flex items-baseline space-x-1">
-            <span className="text-lg font-black text-slate-950 tracking-tight">{formatPrice(post.price)}</span>
+            <span className="text-lg font-black text-slate-950 tracking-tight">{price.text}</span>
             <span className="text-xs font-medium text-slate-600">{post.pricePeriod}</span>
+            {price.original && <span className="text-[10px] font-bold text-slate-500 ml-1">({price.original})</span>}
           </div>
         </div>
 
@@ -272,18 +276,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div onClick={() => onOpenDetail(post)} className="cursor-pointer">
           {/* Poster's Optional Affiliate Commission Badge - Clearly shown on feed */}
-          {post.affiliateCommission && (
-            <div className="mb-2.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between shadow-2xs">
-              <div className="flex items-center space-x-1.5 text-xs font-black text-amber-900 min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span className="font-bold text-amber-800 shrink-0">Affiliate Commission:</span>
-                <span className="text-emerald-700 font-black truncate">{post.affiliateCommission}</span>
-              </div>
-              <span className="text-[10px] font-black uppercase text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded-md shrink-0 ml-1">
-                Earn Bounty
-              </span>
-            </div>
-          )}
+          <CommissionBanner post={post} />
 
           {/* Post Title in Sleek Red */}
           <h3 className="text-lg font-extrabold text-red-600 hover:text-red-700 transition-colors tracking-tight leading-snug line-clamp-2">

@@ -1,4 +1,5 @@
 import { isFeaturedNow } from '../lib/api';
+import { CommissionBanner } from './CommissionBanner';
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   X as CloseIcon, 
@@ -81,7 +82,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const modalBodyRef = useRef<HTMLDivElement>(null);
-  const { formatPrice } = useCurrency();
+  const { formatPrice, describePrice } = useCurrency();
   const isOwner = !!currentUser && currentUser.id === post?.poster.id;
 
   useEffect(() => {
@@ -246,8 +247,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             {/* Bottom Title on Image */}
             <div className="absolute bottom-4 left-4 right-4 text-white">
               <div className="flex items-baseline space-x-2">
-                <span className="text-2xl sm:text-3xl font-black">{formatPrice(post.price)}</span>
+                <span className="text-2xl sm:text-3xl font-black">{describePrice(post.price).text}</span>
                 <span className="text-sm font-medium text-slate-200">{post.pricePeriod}</span>
+                {describePrice(post.price).original && (
+                  <span className="text-xs font-bold text-slate-200">(listed at {describePrice(post.price).original})</span>
+                )}
               </div>
             </div>
           </div>
@@ -376,16 +380,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
 
           {/* Optional Affiliate Commission Announcement */}
-          {post.affiliateCommission && (
-            <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between">
-              <div className="flex items-center space-x-2 text-xs font-bold text-amber-900">
-                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  <strong>Affiliate Bounty:</strong> The poster offers <strong className="text-emerald-700 font-extrabold">{post.affiliateCommission}</strong> to anyone who brings a paying buyer or tenant for this listing!
-                </span>
-              </div>
-            </div>
-          )}
+          <CommissionBanner post={post} variant="detail" />
 
           {/* Description */}
           <div>

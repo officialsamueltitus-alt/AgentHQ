@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import {
   Search,
   TrendingUp,
@@ -11,21 +11,8 @@ import { DEFAULT_CATEGORIES } from './data/categories';
 import { freshProfile } from './lib/accountStorage';
 import { Header } from './components/Header';
 import { PostCard } from './components/PostCard';
-import { ContactMeModal } from './components/ContactMeModal';
-import { ShareModal } from './components/ShareModal';
-import { PostDetailModal } from './components/PostDetailModal';
-import { CreatePostModal } from './components/CreatePostModal';
-import { ProfileView } from './components/ProfileView';
-import { ExploreView } from './components/ExploreView';
-import { LikedView } from './components/LikedView';
-import { PricingView } from './components/PricingView';
 import { BottomNav } from './components/BottomNav';
 import { SideMenu } from './components/SideMenu';
-import { NotificationSettingsModal } from './components/NotificationSettingsModal';
-import { AiAgentsModal } from './components/AiAgentsModal';
-import { WalletModal } from './components/WalletModal';
-import { UserProfileModal } from './components/UserProfileModal';
-import { BoostListingModal } from './components/BoostListingModal';
 import {
   setEmailNotificationPreference,
   deleteAccount as apiDeleteAccount,
@@ -71,6 +58,23 @@ interface AppProps {
   onAccountDeleted: () => void;
   onRequireAuth: () => void;
 }
+
+
+// Screens and pop-ups load on demand (only when first opened), so the first page load
+// only downloads the feed.
+const ContactMeModal = lazy(() => import('./components/ContactMeModal').then((m) => ({ default: m.ContactMeModal })));
+const ShareModal = lazy(() => import('./components/ShareModal').then((m) => ({ default: m.ShareModal })));
+const PostDetailModal = lazy(() => import('./components/PostDetailModal').then((m) => ({ default: m.PostDetailModal })));
+const CreatePostModal = lazy(() => import('./components/CreatePostModal').then((m) => ({ default: m.CreatePostModal })));
+const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
+const ExploreView = lazy(() => import('./components/ExploreView').then((m) => ({ default: m.ExploreView })));
+const LikedView = lazy(() => import('./components/LikedView').then((m) => ({ default: m.LikedView })));
+const PricingView = lazy(() => import('./components/PricingView').then((m) => ({ default: m.PricingView })));
+const NotificationSettingsModal = lazy(() => import('./components/NotificationSettingsModal').then((m) => ({ default: m.NotificationSettingsModal })));
+const AiAgentsModal = lazy(() => import('./components/AiAgentsModal').then((m) => ({ default: m.AiAgentsModal })));
+const WalletModal = lazy(() => import('./components/WalletModal').then((m) => ({ default: m.WalletModal })));
+const UserProfileModal = lazy(() => import('./components/UserProfileModal').then((m) => ({ default: m.UserProfileModal })));
+const BoostListingModal = lazy(() => import('./components/BoostListingModal').then((m) => ({ default: m.BoostListingModal })));
 
 type Tab = 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
 
@@ -326,24 +330,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     if (main) main.scrollTop = 0;
   }, [activeTab]);
 
-  // Global button click listener: triggers red light flash around buttons on all site pages
-  useEffect(() => {
-    const handleButtonClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement)?.closest('button, [role="button"], a.cursor-pointer, .cursor-pointer');
-      if (target && target instanceof HTMLElement) {
-        target.classList.remove('btn-clicked-flash');
-        // Force reflow
-        void target.offsetWidth;
-        target.classList.add('btn-clicked-flash');
-        setTimeout(() => {
-          target.classList.remove('btn-clicked-flash');
-        }, 550);
-      }
-    };
-
-    document.addEventListener('click', handleButtonClick, true);
-    return () => document.removeEventListener('click', handleButtonClick, true);
-  }, []);
+  // (The button flash on click is handled once, globally, in main.tsx.)
 
   const patchPost = (postId: string, patch: Partial<ListingPost>) => {
     setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, ...patch } : p)));
@@ -790,6 +777,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
             </div>
           )}
 
+          <Suspense fallback={<div className="py-20 flex justify-center"><Loader2 className="w-6 h-6 text-red-600 animate-spin" /></div>}>
           {activeTab === 'explore' && (
             <ExploreView
               onSelectCategory={(category) => {
@@ -846,6 +834,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               onActivateVerification={handleActivateVerification}
             />
           )}
+          </Suspense>
         </main>
 
         {/* Sleek Mobile Bottom Navigation */}
@@ -857,7 +846,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         />
       </div>
 
-      {/* Popout Modals */}
+      {/* Popout Modals (each is mounted only while open) */}
+      <Suspense fallback={null}>
       {/* 1. Contact Me Popout List Modal */}
       {contactModal.poster && (
         <ContactMeModal
@@ -880,6 +870,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       )}
 
       {/* 3. Deep Link / Full Listing Detail Modal with Affiliate Referral Credit & Checkout */}
+      {detailModal.isOpen && detailModal.post && (
       <PostDetailModal
         post={detailModal.post}
         isOpen={detailModal.isOpen}
@@ -898,8 +889,10 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         isGuest={isGuest}
         onRequireAuth={onRequireAuth}
       />
+      )}
 
       {/* 4. Create / Post Listing Modal with Dynamic Category Creation & Auto-Channeling */}
+      {isCreateOpen && (
       <CreatePostModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
@@ -908,8 +901,10 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         categories={allCategories}
         onAddCategory={handleAddCategory}
       />
+      )}
 
       {/* 5. User Profile Modal (Opened by tapping any user's profile picture or card) */}
+      {viewingProfile && (
       <UserProfileModal
         user={viewingProfile}
         isOpen={!!viewingProfile}
@@ -923,6 +918,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onRateUser={handleRateUser}
         onDeleteReview={handleDeleteReview}
       />
+      )}
 
       {/* 6. Side Menu (Settings shortcuts, AI Agents teaser, Sign Out) */}
       <SideMenu
@@ -940,17 +936,20 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}
       />
 
+      {isNotificationSettingsOpen && (
       <NotificationSettingsModal
         isOpen={isNotificationSettingsOpen}
         onClose={() => setIsNotificationSettingsOpen(false)}
         emailNotificationsEnabled={emailNotificationsEnabled}
         onToggleEmailNotifications={handleToggleEmailNotifications}
       />
+      )}
 
-      <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />
+      {isWalletModalOpen && <WalletModal isOpen onClose={() => setIsWalletModalOpen(false)} />}
 
-      <AiAgentsModal isOpen={isAiAgentsModalOpen} onClose={() => setIsAiAgentsModalOpen(false)} />
+      {isAiAgentsModalOpen && <AiAgentsModal isOpen onClose={() => setIsAiAgentsModalOpen(false)} />}
 
+      {boostModal.isOpen && (
       <BoostListingModal
         isOpen={boostModal.isOpen}
         onClose={() => setBoostModal({ isOpen: false })}
@@ -960,6 +959,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onBoosted={handleBoosted}
         onOpenCreate={handleOpenCreatePost}
       />
+      )}
+      </Suspense>
 
       {actionError && (
         <div className="fixed bottom-24 md:bottom-16 left-1/2 -translate-x-1/2 z-[120] max-w-sm w-[calc(100%-2rem)] flex items-start space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold shadow-lg">

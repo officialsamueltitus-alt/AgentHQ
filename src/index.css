@@ -35,15 +35,17 @@
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.82);
   box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
 }
 
 .glass-card-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+@media (hover: none) {
+  /* No hover lift on touch screens (it sticks after a tap and costs a repaint) */
+  .glass-card-hover:hover { transform: none; }
 }
 .glass-card-hover:hover {
   background: rgba(255, 255, 255, 0.88);
@@ -123,22 +125,36 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Global Button Click Red Light Flash Effect */
 /* Featured Boost: glowing card + badge */
-@keyframes featuredGlow {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 18px 2px rgba(245, 158, 11, 0.28); }
-  50% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.9), 0 0 30px 6px rgba(245, 158, 11, 0.45); }
+@keyframes featuredGlowPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 .featured-glow {
-  animation: featuredGlow 2.4s ease-in-out infinite;
+  position: relative;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.7);
 }
-@keyframes featuredBadgeGlow {
-  0%, 100% { box-shadow: 0 0 6px 1px rgba(251, 191, 36, 0.7); }
-  50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.95); }
+.featured-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* inner glow: stays inside the card, so off-screen skipping (feed-card) can't clip it */
+  box-shadow: inset 0 0 0 2px rgba(245, 158, 11, 0.95), inset 0 0 28px 4px rgba(245, 158, 11, 0.35);
+  z-index: 1;
+  animation: featuredGlowPulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes featuredBadgePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
 }
 .featured-badge-glow {
-  animation: featuredBadgeGlow 1.8s ease-in-out infinite;
+  box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.8);
+  animation: featuredBadgePulse 1.8s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .featured-glow, .featured-badge-glow { animation: none; }
+  .featured-glow::after, .featured-badge-glow { animation: none; }
 }
 
 @keyframes redLightButtonFlash {
@@ -158,4 +174,10 @@ a[role="button"]:active,
 .btn-red-flash:active,
 .btn-clicked-flash {
   animation: redLightButtonFlash 0.55s cubic-bezier(0.12, 0.9, 0.24, 1) !important;
+}
+
+/* Feed cards: let the browser skip layout and painting for cards that are off screen. */
+.feed-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }

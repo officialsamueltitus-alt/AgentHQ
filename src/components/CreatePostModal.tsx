@@ -15,6 +15,7 @@ import {
 import { Category, CategoryItem, ListingPost, PosterProfile } from '../types';
 import { resolveCategory } from '../data/categories';
 import { uploadImage, NewListingInput } from '../lib/api';
+import { useCurrency, formatMoney, CurrencyCode } from '../utils/currency';
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -26,6 +27,21 @@ interface CreatePostModalProps {
   onAddCategory: (newCategory: CategoryItem) => void;
 }
 
+
+// "250000" / "250,000" / "1,250.50" → number (0 if not a valid amount).
+function parseAmount(text: string): number {
+  const n = parseFloat(text.replace(/,/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// Adds thousands separators as you type, keeping up to 2 decimal places.
+function formatTyping(text: string): string {
+  const cleaned = text.replace(/[^0-9.]/g, '');
+  const [whole, ...rest] = cleaned.split('.');
+  const decimals = rest.join('').slice(0, 2);
+  const withCommas = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return cleaned.includes('.') ? `${withCommas}.${decimals}` : withCommas;
+}
 
 export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   isOpen,
@@ -40,7 +56,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const [customCategoryInput, setCustomCategoryInput] = useState('');
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
   const [type, setType] = useState<'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution'>('Let');
+  const { currency: viewerCurrency, currencies, convert, ratesLive } = useCurrency();
   const [price, setPrice] = useState('');
+  const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(viewerCurrency);
   const [pricePeriod, setPricePeriod] = useState('/month');
   const [location, setLocation] = useState(currentUser.location || '');
   const [neighborhood, setNeighborhood] = useState('');
@@ -52,7 +70,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const MAX_IMAGES = 8;
   const [description, setDescription] = useState('');
   const [featuresInput, setFeaturesInput] = useState('');
-  const [affiliateCommission, setAffiliateCommission] = useState('');
+  const [affiliateCommission, setAffiliateCommission] = useState(''); // optional note
+  const [commissionAmount, setCommissionAmount] = useState('');
+  const [commissionCurrency, setCommissionCurrency] = useState<'NGN' | 'USD'>('NGN');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -99,6 +119,16 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !price.trim() || isPublishing) return;
+    const priceAmount = parseAmount(price);
+    if (!(priceAmount > 0)) {
+      setPublishError('Enter a valid price.');
+      return;
+    }
+    const commission = parseAmount(commissionAmount);
+    if (commissionAmount.trim() && !(commission > 0)) {
+      setPublishError('Enter a valid commission amount, or leave it empty.');
+      return;
+    }
     setPublishError('');
     if (selectedImages.length === 0) {
       setPublishError('Add at least one real photo of your listing.');
@@ -123,7 +153,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
       .map((f) => f.trim())
       .filter(Boolean);
 
-    const formattedPrice = price.startsWith('$') ? price : `$${price}`;
 
     setIsPublishing(true);
     try {
@@ -145,7 +174,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         category: finalCategory,
         categoryLabel,
         type,
-        price: formattedPrice,
+        price: `${priceCurrency} ${priceAmount}`,
+        priceAmount,
+        priceCurrency,
         pricePeriod: pricePeriod || undefined,
         location: location.trim(),
         neighborhood: neighborhood.trim(),
@@ -154,6 +185,8 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         features: featuresList,
         availability: 'Available Now',
         affiliateCommission: affiliateCommission.trim() || undefined,
+        affiliateCommissionAmount: commission > 0 ? commission : undefined,
+        affiliateCommissionCurrency: commission > 0 ? commissionCurrency : undefined,
       });
       if (!result.ok) {
         setPublishError(result.error || 'Could not publish your listing.');
@@ -166,6 +199,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
       setFeaturesInput('');
       setSelectedImages([]);
       setAffiliateCommission('');
+      setCommissionAmount('');
       onClose();
     } finally {
       setIsPublishing(false);
@@ -335,14 +369,28 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 Price & Rate
               </label>
               <div className="flex space-x-2">
+                <select
+                  id="select-post-currency"
+                  aria-label="Currency"
+                  value={priceCurrency}
+                  onChange={(e) => setPriceCurrency(e.target.value as CurrencyCode)}
+                  className="w-[5.5rem] text-xs font-bold glass-input rounded-xl px-2 py-2 text-slate-900"
+                >
+                  {currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.flag} {c.code}
+                    </option>
+                  ))}
+                </select>
                 <input
                   id="input-post-price"
                   type="text"
+                  inputMode="decimal"
                   required
-                  placeholder="$1,200"
+                  placeholder="e.g. 250,000"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className="flex-1 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                  onChange={(e) => setPrice(formatTyping(e.target.value))}
+                  className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
                 />
                 <select
                   value={pricePeriod}
@@ -357,6 +405,18 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   <option value="">One-off</option>
                 </select>
               </div>
+              {parseAmount(price) > 0 && (
+                <p id="price-conversion-preview" className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                  <span className="font-bold text-slate-800">{formatMoney(parseAmount(price), priceCurrency)}</span>
+                  {' ≈ '}
+                  {(['NGN', 'USD', 'GBP', 'EUR'] as CurrencyCode[])
+                    .filter((c) => c !== priceCurrency)
+                    .slice(0, 3)
+                    .map((c) => formatMoney(convert(parseAmount(price), priceCurrency, c), c))
+                    .join(' · ')}
+                  <span className="text-slate-400"> {ratesLive ? '(live rates)' : '(estimated rates)'}</span>
+                </p>
+              )}
             </div>
           </div>
 
@@ -516,14 +576,50 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
               If you wish to pay an affiliate commission to anyone who brings you a buyer, tenant, or client for this product, add it here. When added, it will be clearly highlighted on your listing card in the feed!
             </p>
+            <div className="flex gap-2">
+              <div role="radiogroup" aria-label="Commission currency" className="flex rounded-xl border border-amber-300/70 overflow-hidden shrink-0">
+                {(['NGN', 'USD'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={commissionCurrency === c}
+                    onClick={() => setCommissionCurrency(c)}
+                    className={`px-3 text-xs font-black cursor-pointer transition-colors ${
+                      commissionCurrency === c ? 'bg-amber-500 text-white' : 'bg-white text-amber-800 hover:bg-amber-50'
+                    }`}
+                  >
+                    {c === 'NGN' ? '₦ NGN' : '$ USD'}
+                  </button>
+                ))}
+              </div>
+              <input
+                id="input-affiliate-commission-amount"
+                type="text"
+                inputMode="decimal"
+                value={commissionAmount}
+                onChange={(e) => setCommissionAmount(formatTyping(e.target.value))}
+                placeholder={commissionCurrency === 'NGN' ? 'Amount, e.g. 50,000' : 'Amount, e.g. 50'}
+                className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+            </div>
             <input
               id="input-affiliate-commission"
               type="text"
               value={affiliateCommission}
               onChange={(e) => setAffiliateCommission(e.target.value)}
-              placeholder="e.g. ₦50,000, 5% of lease, ₦10,000 finder's fee..."
-              className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              maxLength={80}
+              placeholder="Note (optional), e.g. paid when the lease is signed"
+              className="w-full mt-2 text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
             />
+            {parseAmount(commissionAmount) > 0 && (
+              <p id="commission-preview" className="mt-2 text-xs text-amber-900 font-semibold">
+                Promoters earn{' '}
+                <span className="font-black text-emerald-700">{formatMoney(parseAmount(commissionAmount), commissionCurrency)}</span>{' '}
+                (≈ {formatMoney(convert(parseAmount(commissionAmount), commissionCurrency, commissionCurrency === 'NGN' ? 'USD' : 'NGN'), commissionCurrency === 'NGN' ? 'USD' : 'NGN')})
+                {' '}for bringing you a buyer, tenant or client.
+              </p>
+            )}
           </div>
 
           {/* Footer Actions */}
