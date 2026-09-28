@@ -259,6 +259,12 @@ export async function createListing(input: NewListingInput): Promise<Result<{ li
   return r.ok ? { ok: true, listing: toListingPost(r.listing) } : r;
 }
 
+// Saves changes to one of your own listings (same fields as when posting it).
+export async function updateListing(id: string, input: NewListingInput): Promise<Result<{ listing: ListingPost }>> {
+  const r = await apiCall(`/api/listings/${encodeURIComponent(id)}`, { method: 'PATCH', body: input });
+  return r.ok ? { ok: true, listing: toListingPost(r.listing) } : r;
+}
+
 export const deleteListing = (id: string) => apiCall(`/api/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const toggleLike = (id: string): Promise<Result<{ liked: boolean; likesCount: number }>> =>
   apiCall(`/api/listings/${encodeURIComponent(id)}/like`, { body: {} });

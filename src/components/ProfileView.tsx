@@ -33,6 +33,7 @@ import {
   TrendingUp,
   Shield,
   Trash2,
+  Pencil,
   CheckCircle2
 } from 'lucide-react';
 import { PosterProfile, SocialLinks, ListingPost, UserReview, AppNotification } from '../types';
@@ -54,6 +55,7 @@ interface ProfileViewProps {
   userPosts: ListingPost[];
   onOpenPost: (post: ListingPost) => void;
   onDeletePost?: (postId: string) => void;
+  onEditPost?: (post: ListingPost) => void;
   onOpenCreatePost: () => void;
   onSignOut?: () => void;
   onDeleteAccount?: () => Promise<{ ok: boolean; error?: string }>;
@@ -76,6 +78,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   userPosts,
   onOpenPost,
   onDeletePost,
+  onEditPost,
   onOpenCreatePost,
   onSignOut,
   onDeleteAccount,
@@ -824,17 +827,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                                 </button>
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteConfirmPostId(post.id);
-                                }}
-                                title="Delete listing"
-                                className="shrink-0 w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-slate-400 hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              <div className="shrink-0 flex flex-col sm:flex-row gap-1.5">
+                                {onEditPost && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onEditPost(post);
+                                    }}
+                                    title="Edit listing"
+                                    aria-label="Edit listing"
+                                    className="edit-listing-btn w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteConfirmPostId(post.id);
+                                  }}
+                                  title="Delete listing"
+                                  aria-label="Delete listing"
+                                  className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-slate-400 hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             )
                           )}
                         </div>

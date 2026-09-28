@@ -15,7 +15,7 @@ import {
 import { Category, CategoryItem, ListingPost, PosterProfile } from '../types';
 import { resolveCategory } from '../data/categories';
 import { uploadImage, NewListingInput } from '../lib/api';
-import { useCurrency, formatMoney, CurrencyCode } from '../utils/currency';
+import { useCurrency, formatMoney, CurrencyCode, parsePrice, isCurrencyCode } from '../utils/currency';
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -25,6 +25,8 @@ interface CreatePostModalProps {
   onPublish: (input: NewListingInput) => Promise<{ ok: boolean; error?: string }>;
   categories: CategoryItem[];
   onAddCategory: (newCategory: CategoryItem) => void;
+  // When set, the form opens filled in with this listing and saves changes to it.
+  editingPost?: ListingPost | null;
 }
 
 
@@ -50,29 +52,40 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   onPublish,
   categories,
   onAddCategory,
+  editingPost,
 }) => {
-  const [title, setTitle] = useState('');
-  const [selectedCatId, setSelectedCatId] = useState<string>('shops');
+  const editing = editingPost || null;
+  // The price the listing was saved with (amount + currency), for pre-filling the form.
+  const savedPrice = editing
+    ? editing.priceAmount && isCurrencyCode(editing.priceCurrency)
+      ? { amount: editing.priceAmount, currency: editing.priceCurrency }
+      : parsePrice(editing.price)
+    : null;
+  const [title, setTitle] = useState(editing?.title || '');
+  const [selectedCatId, setSelectedCatId] = useState<string>(editing?.category || 'shops');
   const [customCategoryInput, setCustomCategoryInput] = useState('');
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
-  const [type, setType] = useState<'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution'>('Let');
+  const [type, setType] = useState<'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution'>(editing?.type || 'Let');
   const { currency: viewerCurrency, currencies, convert, ratesLive } = useCurrency();
-  const [price, setPrice] = useState('');
-  const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(viewerCurrency);
-  const [pricePeriod, setPricePeriod] = useState('/month');
-  const [location, setLocation] = useState(currentUser.location || '');
-  const [neighborhood, setNeighborhood] = useState('');
-  // Local previews (data: URLs) of the photos you picked; uploaded when you publish.
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [price, setPrice] = useState(savedPrice ? formatTyping(String(savedPrice.amount)) : '');
+  const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(savedPrice?.currency || viewerCurrency);
+  const [pricePeriod, setPricePeriod] = useState(editing ? editing.pricePeriod || '' : '/month');
+  const [location, setLocation] = useState(editing?.location || currentUser.location || '');
+  const [neighborhood, setNeighborhood] = useState(editing?.neighborhood || '');
+  // Photos on the listing: already-uploaded ones (their https URLs, when editing) and local
+  // previews (data: URLs) of new picks, which are uploaded when you save.
+  const [selectedImages, setSelectedImages] = useState<string[]>(editing?.images || []);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishStatus, setPublishStatus] = useState('');
   const [publishError, setPublishError] = useState('');
   const MAX_IMAGES = 8;
-  const [description, setDescription] = useState('');
-  const [featuresInput, setFeaturesInput] = useState('');
-  const [affiliateCommission, setAffiliateCommission] = useState(''); // optional note
-  const [commissionAmount, setCommissionAmount] = useState('');
-  const [commissionCurrency, setCommissionCurrency] = useState<'NGN' | 'USD'>('NGN');
+  const [description, setDescription] = useState(editing?.description || '');
+  const [featuresInput, setFeaturesInput] = useState((editing?.features || []).join(', '));
+  const [affiliateCommission, setAffiliateCommission] = useState(editing?.affiliateCommission || ''); // optional note
+  const [commissionAmount, setCommissionAmount] = useState(
+    editing?.affiliateCommissionAmount ? formatTyping(String(editing.affiliateCommissionAmount)) : ''
+  );
+  const [commissionCurrency, setCommissionCurrency] = useState<'NGN' | 'USD'>(editing?.affiliateCommissionCurrency || 'NGN');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -156,10 +169,18 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
     setIsPublishing(true);
     try {
-      // Upload the photos first (each is resized in the browser before upload).
+      // Upload the new photos first (each is resized in the browser before upload); photos
+      // already on the listing are kept as they are.
       const imageUrls: string[] = [];
+      const toUpload = selectedImages.filter((img) => img.startsWith('data:')).length;
+      let uploaded = 0;
       for (let i = 0; i < selectedImages.length; i++) {
-        setPublishStatus(`Uploading photo ${i + 1} of ${selectedImages.length}...`);
+        if (!selectedImages[i].startsWith('data:')) {
+          imageUrls.push(selectedImages[i]);
+          continue;
+        }
+        uploaded += 1;
+        setPublishStatus(`Uploading photo ${uploaded} of ${toUpload}...`);
         const upload = await uploadImage(selectedImages[i]);
         if (!upload.ok || !upload.url) {
           setPublishError(upload.error || `Photo ${i + 1} could not be uploaded.`);
@@ -168,7 +189,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         imageUrls.push(upload.url);
       }
 
-      setPublishStatus('Publishing...');
+      setPublishStatus(editing ? 'Saving changes...' : 'Publishing...');
       const result = await onPublish({
         title: title.trim(),
         category: finalCategory,
@@ -183,13 +204,13 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         images: imageUrls,
         description: description.trim(),
         features: featuresList,
-        availability: 'Available Now',
+        availability: editing?.availability || 'Available Now',
         affiliateCommission: affiliateCommission.trim() || undefined,
         affiliateCommissionAmount: commission > 0 ? commission : undefined,
         affiliateCommissionCurrency: commission > 0 ? commissionCurrency : undefined,
       });
       if (!result.ok) {
-        setPublishError(result.error || 'Could not publish your listing.');
+        setPublishError(result.error || (editing ? 'Could not save your changes.' : 'Could not publish your listing.'));
         return;
       }
 
@@ -226,9 +247,13 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-600 glass-pill border border-red-200/60 px-2 py-0.5 rounded-md">
               AgentsHQ Publisher
             </span>
-            <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">Post a New Listing or Service</h3>
+            <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">
+              {editing ? 'Edit Your Listing' : 'Post a New Listing or Service'}
+            </h3>
             <p className="text-[11px] sm:text-xs text-slate-600">
-              Let shops, rent homes, offer barber services or solutions
+              {editing
+                ? 'Update the details, price or photos — changes show on AgentsHQ straight away'
+                : 'Let shops, rent homes, offer barber services or solutions'}
             </p>
           </div>
           <button
@@ -513,7 +538,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                       type="button"
                       onClick={() => removeImage(i)}
                       aria-label="Remove photo"
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                     >
                       <CloseIcon className="w-3 h-3" />
                     </button>
@@ -643,8 +668,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               disabled={isPublishing}
               className="glass-button-primary inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isPublishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 stroke-[3]" />}
-              <span>{isPublishing ? publishStatus || 'Publishing...' : 'Publish Post'}</span>
+              {isPublishing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : editing ? (
+                <Check className="w-4 h-4 stroke-[3]" />
+              ) : (
+                <Plus className="w-4 h-4 stroke-[3]" />
+              )}
+              <span>{isPublishing ? publishStatus || 'Saving...' : editing ? 'Save Changes' : 'Publish Post'}</span>
             </button>
           </div>
         </form>

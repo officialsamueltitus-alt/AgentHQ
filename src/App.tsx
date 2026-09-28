@@ -19,6 +19,7 @@ import {
   fetchListings,
   fetchListing,
   createListing,
+  updateListing,
   deleteListing,
   toggleLike,
   toggleBookmark,
@@ -273,7 +274,19 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   const [viewingProfile, setViewingProfile] = useState<PosterProfile | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const handleOpenCreatePost = () => requireAuthOrRun(() => setIsCreateOpen(true));
+  // The listing being edited (the create form opens pre-filled with it), or null for a new post.
+  const [editingPost, setEditingPost] = useState<ListingPost | null>(null);
+  const handleOpenCreatePost = () =>
+    requireAuthOrRun(() => {
+      setEditingPost(null);
+      setIsCreateOpen(true);
+    });
+  const handleOpenEditPost = (post: ListingPost) =>
+    requireAuthOrRun(() => {
+      if (post.poster.id !== currentUser.id) return;
+      setEditingPost(post);
+      setIsCreateOpen(true);
+    });
 
   // Featured Boost checkout (optionally for a specific listing you own)
   const [boostModal, setBoostModal] = useState<{ isOpen: boolean; listingId?: string }>({ isOpen: false });
@@ -375,6 +388,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   };
 
   const handlePublishListing = async (input: NewListingInput): Promise<{ ok: boolean; error?: string }> => {
+    if (editingPost) {
+      const edited = await updateListing(editingPost.id, input);
+      if (!edited.ok || !edited.listing) return { ok: false, error: edited.error || 'Could not save your changes.' };
+      const updated = edited.listing;
+      setPosts((prev) => prev.map((p) => (p.id === updated.id ? { ...updated, isLiked: p.isLiked, isBookmarked: p.isBookmarked } : p)));
+      setDetailModal((prev) => (prev.post?.id === updated.id ? { ...prev, post: { ...updated, isLiked: prev.post.isLiked, isBookmarked: prev.post.isBookmarked } } : prev));
+      setEditingPost(null);
+      return { ok: true };
+    }
     const result = await createListing(input);
     if (!result.ok || !result.listing) return { ok: false, error: result.error || 'Could not publish your listing.' };
     const listing = result.listing;
@@ -844,6 +866,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               userPosts={withFreshTimes(userPosts)}
               onOpenPost={handleOpenDetail}
               onDeletePost={handleDeletePost}
+              onEditPost={handleOpenEditPost}
               onOpenCreatePost={handleOpenCreatePost}
               onSignOut={onSignOut}
               onDeleteAccount={handleDeleteAccount}
@@ -905,6 +928,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         activeReferral={activeReferral}
         onBuyListing={handleBuyListing}
         onDeletePost={handleDeletePost}
+        onEditPost={handleOpenEditPost}
         onBoostPost={(post) => handleOpenBoost(post)}
         isGuest={isGuest}
         onRequireAuth={onRequireAuth}
@@ -915,11 +939,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       {isCreateOpen && (
       <CreatePostModal
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingPost(null);
+        }}
         currentUser={currentUser}
         onPublish={handlePublishListing}
         categories={allCategories}
         onAddCategory={handleAddCategory}
+        editingPost={editingPost}
       />
       )}
 
