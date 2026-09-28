@@ -151,19 +151,6 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             <>
               <button
                 type="button"
-                id="side-menu-profile"
-                onClick={() => go(onOpenProfile)}
-                className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
-              >
-                <span className="flex items-center space-x-3">
-                  <UserCircle2 className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-800">My Profile</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </button>
-
-              <button
-                type="button"
                 onClick={() => go(onOpenNotificationSettings)}
                 className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
               >
