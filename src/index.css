@@ -113,6 +113,11 @@ html, body {
   width: 100%;
 }
 
+html {
+  /* Light unless the visitor turns dark mode on (opts out of browsers' forced dark modes) */
+  color-scheme: only light;
+}
+
 html.dark {
   /* Safari's own controls (date pickers, scrollbars, autofill) follow dark mode too */
   color-scheme: dark;
