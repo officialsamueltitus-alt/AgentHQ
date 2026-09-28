@@ -24,7 +24,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   const handleTabClick = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
     setActiveTab(tab);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   };

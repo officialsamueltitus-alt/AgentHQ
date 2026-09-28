@@ -19,6 +19,7 @@ import {
   fetchListings,
   fetchListing,
   createListing,
+  updateListing,
   deleteListing,
   toggleLike,
   toggleBookmark,
@@ -44,6 +45,7 @@ import {
   BookingInput,
   ProfileUpdate,
 } from './lib/api';
+import { useBodyScrollLock } from './lib/scrollLock';
 
 interface AppProps {
   authUser: {
@@ -272,7 +274,19 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   const [viewingProfile, setViewingProfile] = useState<PosterProfile | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const handleOpenCreatePost = () => requireAuthOrRun(() => setIsCreateOpen(true));
+  // The listing being edited (the create form opens pre-filled with it), or null for a new post.
+  const [editingPost, setEditingPost] = useState<ListingPost | null>(null);
+  const handleOpenCreatePost = () =>
+    requireAuthOrRun(() => {
+      setEditingPost(null);
+      setIsCreateOpen(true);
+    });
+  const handleOpenEditPost = (post: ListingPost) =>
+    requireAuthOrRun(() => {
+      if (post.poster.id !== currentUser.id) return;
+      setEditingPost(post);
+      setIsCreateOpen(true);
+    });
 
   // Featured Boost checkout (optionally for a specific listing you own)
   const [boostModal, setBoostModal] = useState<{ isOpen: boolean; listingId?: string }>({ isOpen: false });
@@ -303,6 +317,12 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           if (result.ok && result.listing) setDetailModal({ isOpen: true, post: result.listing });
         }
       }
+      // Shared profile link (?profile=<id>)
+      const targetProfileId = params.get('profile');
+      if (targetProfileId && !postsLoading && /^[A-Za-z0-9_-]{1,128}$/.test(targetProfileId)) {
+        const result = await fetchProfile(targetProfileId);
+        if (result.ok && result.profile) setViewingProfile(result.profile);
+      }
       const ref = params.get('ref');
       if (ref) {
         setActiveReferral({
@@ -321,7 +341,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Whenever switching to another page/tab, start that page from the top
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     const viewport = document.getElementById('app-viewport-wrapper');
@@ -329,6 +349,19 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     const main = document.querySelector('main');
     if (main) main.scrollTop = 0;
   }, [activeTab]);
+
+  // Keep the feed from scrolling behind an open modal (on iPhone it otherwise scrolls/bounces underneath).
+  useBodyScrollLock(
+    contactModal.isOpen ||
+      shareModal.isOpen ||
+      detailModal.isOpen ||
+      isCreateOpen ||
+      !!viewingProfile ||
+      isNotificationSettingsOpen ||
+      isWalletModalOpen ||
+      isAiAgentsModalOpen ||
+      boostModal.isOpen
+  );
 
   // (The button flash on click is handled once, globally, in main.tsx.)
 
@@ -355,6 +388,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   };
 
   const handlePublishListing = async (input: NewListingInput): Promise<{ ok: boolean; error?: string }> => {
+    if (editingPost) {
+      const edited = await updateListing(editingPost.id, input);
+      if (!edited.ok || !edited.listing) return { ok: false, error: edited.error || 'Could not save your changes.' };
+      const updated = edited.listing;
+      setPosts((prev) => prev.map((p) => (p.id === updated.id ? { ...updated, isLiked: p.isLiked, isBookmarked: p.isBookmarked } : p)));
+      setDetailModal((prev) => (prev.post?.id === updated.id ? { ...prev, post: { ...updated, isLiked: prev.post.isLiked, isBookmarked: prev.post.isBookmarked } } : prev));
+      setEditingPost(null);
+      return { ok: true };
+    }
     const result = await createListing(input);
     if (!result.ok || !result.listing) return { ok: false, error: result.error || 'Could not publish your listing.' };
     const listing = result.listing;
@@ -580,7 +622,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const handleOpenProfile = async (poster: PosterProfile) => {
     if (poster.id === currentUser.id) {
       handleSetActiveTab('profile');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       return;
     }
     setViewingProfile(poster);
@@ -623,7 +665,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser.id]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
+    <div className="min-h-dvh bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
       {/* Ambient background light orbs — absolute (not fixed) and lighter blur so they paint once
           instead of forcing the GPU to recomposite a blurred layer on every scroll frame */}
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-400/10 rounded-full blur-2xl pointer-events-none -z-10" />
@@ -632,7 +674,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       {/* Responsive App Viewport Container: Full screen width on desktop */}
       <div 
         id="app-viewport-wrapper"
-        className="w-full min-h-screen flex flex-col relative"
+        className="w-full min-h-dvh flex flex-col relative"
       >
         {/* Global Header with Red Branding & Category Strip & Desktop Nav */}
         <Header
@@ -824,6 +866,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
               userPosts={withFreshTimes(userPosts)}
               onOpenPost={handleOpenDetail}
               onDeletePost={handleDeletePost}
+              onEditPost={handleOpenEditPost}
               onOpenCreatePost={handleOpenCreatePost}
               onSignOut={onSignOut}
               onDeleteAccount={handleDeleteAccount}
@@ -885,6 +928,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         activeReferral={activeReferral}
         onBuyListing={handleBuyListing}
         onDeletePost={handleDeletePost}
+        onEditPost={handleOpenEditPost}
         onBoostPost={(post) => handleOpenBoost(post)}
         isGuest={isGuest}
         onRequireAuth={onRequireAuth}
@@ -895,11 +939,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       {isCreateOpen && (
       <CreatePostModal
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingPost(null);
+        }}
         currentUser={currentUser}
         onPublish={handlePublishListing}
         categories={allCategories}
         onAddCategory={handleAddCategory}
+        editingPost={editingPost}
       />
       )}
 

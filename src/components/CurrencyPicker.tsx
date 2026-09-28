@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Check, RefreshCw } from 'lucide-react';
 import { useCurrency, formatMoney, CurrencyCode } from '../utils/currency';
+import { useBodyScrollLock } from '../lib/scrollLock';
 
 interface CurrencyPickerProps {
   isOpen: boolean;
@@ -13,16 +14,12 @@ interface CurrencyPickerProps {
 export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose }) => {
   const { currency, setCurrency, currencies, convert, ratesUpdatedAt, ratesLive } = useCurrency();
 
+  useBodyScrollLock(isOpen);
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
+    return () => document.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -46,7 +43,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
     >
       <div
         id="currency-dropdown-menu"
-        className="w-full max-w-md max-h-[85vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 animate-in zoom-in-95 fade-in duration-200"
+        className="w-full max-w-md max-h-[85dvh] flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-200 animate-in zoom-in-95 fade-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between p-5 pb-3 border-b border-slate-100">

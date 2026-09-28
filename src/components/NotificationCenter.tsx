@@ -95,7 +95,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       >
         <div 
           id="notification-center-panel"
-          className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-14 sm:mt-16 mr-0 sm:mr-2 max-h-[82vh] sm:max-h-[85vh] animate-in slide-in-from-top-4 duration-200"
+          className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col mt-14 sm:mt-16 mr-0 sm:mr-2 max-h-[82dvh] sm:max-h-[85vh] animate-in slide-in-from-top-4 duration-200"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -223,7 +223,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         >
           <div 
             id="notification-detail-popout-dialog"
-            className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[88vh] flex flex-col animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[88dvh] flex flex-col animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Popout Header */}

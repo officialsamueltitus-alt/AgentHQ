@@ -22,6 +22,7 @@ import {
   Crown,
   Award,
   Trash2,
+  Pencil,
   AlertTriangle,
   Maximize2
 } from 'lucide-react';
@@ -50,6 +51,7 @@ interface PostDetailModalProps {
     booking: { name: string; phone: string; email: string; date: string; timeSlot: string; bookingType: string; notes: string }
   ) => Promise<{ ok: boolean; reference?: string; error?: string }>;
   onDeletePost?: (postId: string) => void;
+  onEditPost?: (post: ListingPost) => void;
   // Owner only: opens the Featured Boost checkout for this listing.
   onBoostPost?: (post: ListingPost) => void;
   isGuest?: boolean;
@@ -70,6 +72,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   activeReferral,
   onBuyListing,
   onDeletePost,
+  onEditPost,
   onBoostPost,
   isGuest,
   onRequireAuth,
@@ -111,7 +114,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
     >
       <div 
         id="post-detail-card"
-        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in zoom-in-95 duration-250 relative"
+        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in zoom-in-95 duration-250 relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Delete Confirmation Overlay */}
@@ -183,32 +186,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <CloseIcon className="w-5 h-5" />
             </button>
 
-            {/* Delete Listing Button (Owner Only) */}
-            {isOwner && onDeletePost && (
-              <button
-                id="btn-delete-listing"
-                type="button"
-                onClick={() => setIsDeleteConfirmOpen(true)}
-                aria-label="Delete listing"
-                title="Delete this listing"
-                className="absolute top-4 right-16 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-red-700 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
-
-            {/* Boost Listing Button (Owner Only) */}
-            {isOwner && onBoostPost && (
-              <button
-                type="button"
-                onClick={() => onBoostPost(post)}
-                title={isFeaturedNow(post) ? 'Extend Featured Boost' : 'Boost this listing'}
-                className="absolute top-4 right-28 z-10 h-9 px-3 rounded-full bg-amber-500/90 hover:bg-amber-600 text-white text-[11px] font-black flex items-center gap-1 backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
-              >
-                🔥 {isFeaturedNow(post) ? 'Extend' : 'Boost'}
-              </button>
-            )}
-
             {/* Badges */}
             <div className="absolute top-4 left-4 flex items-center space-x-2">
               {isFeaturedNow(post) && (
@@ -277,6 +254,45 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
         {/* Scrollable Body Content */}
         <div ref={modalBodyRef} className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+          {/* Your listing: edit, boost or delete it */}
+          {isOwner && (onEditPost || onBoostPost || onDeletePost) && (
+            <div id="owner-listing-actions" className="flex flex-wrap items-center gap-2 -mt-1">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-1">Your listing</span>
+              {onEditPost && (
+                <button
+                  id="btn-edit-listing"
+                  type="button"
+                  onClick={() => onEditPost(post)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit
+                </button>
+              )}
+              {onBoostPost && (
+                <button
+                  type="button"
+                  onClick={() => onBoostPost(post)}
+                  title={isFeaturedNow(post) ? 'Extend Featured Boost' : 'Boost this listing'}
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black cursor-pointer transition-colors"
+                >
+                  🔥 {isFeaturedNow(post) ? 'Extend boost' : 'Boost'}
+                </button>
+              )}
+              {onDeletePost && (
+                <button
+                  id="btn-delete-listing"
+                  type="button"
+                  onClick={() => setIsDeleteConfirmOpen(true)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-black cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Main Title & Address */}
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-red-600 leading-tight">
