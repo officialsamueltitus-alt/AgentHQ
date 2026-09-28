@@ -87,7 +87,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
             <div className="space-y-1">
               <div className="flex items-center space-x-2">
                 <span className="text-[10px] font-extrabold tracking-widest uppercase bg-red-600/90 text-white px-2 py-0.5 rounded-md">
-                  Verified Member Role
+                  {user.verified ? 'Verified Member Role' : 'Member Role'}
                 </span>
                 <span className="text-[10px] text-slate-300 font-bold bg-white/10 px-2 py-0.5 rounded-md">
                   {currentTierInfo.badge}
@@ -126,7 +126,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
                   {currentTierInfo.title}
                 </span>
                 <span className="text-[10px] text-emerald-400 font-semibold">
-                  Verified Active Member
+                  {user.verified ? 'Verified Active Member' : 'Active Member'}
                 </span>
               </div>
             </div>
@@ -219,7 +219,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
                 {currentTierInfo.shortTitle}
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold">
-                Verified Active Agent
+                {user.verified ? 'Verified Active Agent' : 'Active Agent'}
               </span>
             </div>
           </div>

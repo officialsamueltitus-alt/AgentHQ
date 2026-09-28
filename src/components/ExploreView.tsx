@@ -93,9 +93,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   ];
 
   // Distinct verified posters across posts
+  // Everyone who has posted, Verified accounts first (only they show the ✔ tick).
   const verifiedPosters: PosterProfile[] = Array.from(
     new Map<string, PosterProfile>(posts.map((p) => [p.poster.id, p.poster])).values()
-  );
+  ).sort((a, b) => Number(b.verified) - Number(a.verified));
 
   // Filter categories with max 5 rule unless searched
   const isCategorySearching = categorySearch.trim().length > 0;
@@ -234,14 +235,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           <div>
             <div className="flex items-center space-x-2.5">
               <h2 className="text-lg sm:text-xl font-black text-red-600 tracking-tight whitespace-nowrap">
-                Verified Agents & Professional Masters
+                Agents & Professional Masters
               </h2>
               <div className="p-1.5 rounded-xl bg-red-50 text-red-600 shrink-0">
                 <Shield className="w-4 h-4" />
               </div>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Directly connect through their verified phone, WhatsApp, and social channels
+              Connect directly by phone, WhatsApp and socials — Verified accounts are listed first
             </p>
           </div>
 
@@ -254,7 +255,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 id="input-search-agents"
                 value={agentSearch}
                 onChange={(e) => setAgentSearch(e.target.value)}
-                placeholder="Search verified agents & masters..."
+                placeholder="Search agents & masters..."
                 className="w-full pl-9.5 pr-8 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-hidden focus:border-red-500 focus:ring-2 focus:ring-red-500/15 text-slate-800 placeholder:text-slate-400 transition-all shadow-2xs"
               />
               {agentSearch && (

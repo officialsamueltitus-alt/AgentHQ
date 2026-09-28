@@ -291,10 +291,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={mode === 'signup' ? 8 : undefined}
+                  maxLength={128}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
+                  placeholder={mode === 'signup' ? '8+ characters, letters and numbers' : 'Your password'}
                   className="glass-input w-full pl-10 pr-10 py-2.5 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 outline-none"
                 />
                 <button

@@ -447,10 +447,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="button"
                   onClick={() => setIsVerifiedPricingOpen(true)}
                   className="inline-flex items-center space-x-1 text-[11px] font-black glass-button-primary text-white px-2.5 py-0.5 rounded-full cursor-pointer shadow-xs active:scale-95 transition-all"
-                  title="Activate Verified Tick: #500/month or #5,520/year (-8%)"
+                  title="Activate Verified Tick: ₦500/month or ₦5,520/year (-8%)"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Get Verified Tick (#500/mo)</span>
+                  <span>Get Verified Tick (₦500/mo)</span>
                 </button>
               ) : null}
             </div>
