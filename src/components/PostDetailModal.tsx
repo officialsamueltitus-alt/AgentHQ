@@ -313,9 +313,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   >
                     {post.poster.name}
                   </h4>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300/50">
-                    Verified Agent / Pro
-                  </span>
+                  {post.poster.verified && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300/50">
+                      ✔ Verified Agent
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-500">{post.poster.headline}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
@@ -446,8 +448,9 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           <div className="p-3.5 rounded-2xl glass-card border border-white/60 flex items-center space-x-3 text-xs text-slate-600">
             <ShieldCheck className="w-6 h-6 text-red-600 shrink-0" />
             <div>
-              <span className="font-bold text-slate-900 block">AgentsHQ Verified Guarantee</span>
-              All contact links, phone numbers, and socials redirect directly to verified individuals.
+              <span className="font-bold text-slate-900 block">Stay safe</span>
+              Contact details are added by the poster. Only accounts with the ✔ Verified tick have paid for
+              verification. Inspect in person and never send money before you've seen what you're paying for.
             </div>
           </div>
         </div>

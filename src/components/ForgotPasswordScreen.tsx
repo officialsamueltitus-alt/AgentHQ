@@ -12,7 +12,7 @@ interface ForgotPasswordScreenProps {
 
 type Step = 'email' | 'code' | 'password' | 'done';
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8;
 const REDIRECT_DELAY_MS = 3000;
 
 export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ initialEmail = '', linkToken, onBackToLogin }) => {
@@ -120,8 +120,8 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ init
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    if (password.length < MIN_PASSWORD_LENGTH || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters and include a letter and a number.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -259,7 +259,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ init
                       autoFocus={i === 0}
                       value={i === 0 ? password : confirmPassword}
                       onChange={(e) => (i === 0 ? setPassword(e.target.value) : setConfirmPassword(e.target.value))}
-                      placeholder={i === 0 ? 'At least 6 characters' : 'Type it again'}
+                      placeholder={i === 0 ? '8+ characters, letters and numbers' : 'Type it again'}
                       className="glass-input w-full pl-10 pr-10 py-2.5 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 outline-none"
                     />
                     {i === 0 && (

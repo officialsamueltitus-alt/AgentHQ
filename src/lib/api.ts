@@ -383,32 +383,63 @@ export interface LiveHandlers {
   onNotification?: (notification: AppNotification) => void;
 }
 
-// Opens the server's live stream. Reconnects automatically; `onReady` fires on every
-// (re)connect so callers can re-sync anything missed while offline. Returns a closer.
+// Opens the server's live stream. Signed-in visitors first get a short-lived, stream-only
+// token (their login token never goes in a URL). Reconnects automatically; `onReady` fires
+// on every (re)connect so callers can re-sync anything missed while offline. If the stream
+// token expires, a fresh one is fetched. Returns a closer.
 export function subscribeLive(handlers: LiveHandlers): () => void {
   if (!BACKEND_URL || typeof EventSource === 'undefined') return () => {};
-  const token = getToken();
-  const url = `${BACKEND_URL}/api/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-  const source = new EventSource(url);
-  const on = <T,>(event: string, fn?: (data: T) => void) =>
-    fn &&
-    source.addEventListener(event, (e) => {
+  let source: EventSource | null = null;
+  let closed = false;
+
+  const connect = async () => {
+    let streamToken = '';
+    if (getToken()) {
+      const r = await apiCall('/api/stream-token', { body: {} }, 15000);
+      if (r.ok && typeof r.token === 'string') streamToken = r.token;
+    }
+    if (closed) return;
+    const url = `${BACKEND_URL}/api/stream${streamToken ? `?token=${encodeURIComponent(streamToken)}` : ''}`;
+    const es = new EventSource(url);
+    source = es;
+    const on = <T,>(event: string, fn?: (data: T) => void) =>
+      fn &&
+      es.addEventListener(event, (e) => {
+        try {
+          fn(JSON.parse((e as MessageEvent).data));
+        } catch {
+          // ignore malformed events
+        }
+      });
+    es.addEventListener('ready', (e) => {
       try {
-        fn(JSON.parse((e as MessageEvent).data));
+        const { signedIn } = JSON.parse((e as MessageEvent).data);
+        // Stream token expired while we're still signed in: reconnect with a fresh one.
+        if (!signedIn && streamToken && getToken()) {
+          es.close();
+          if (!closed) setTimeout(connect, 1000);
+          return;
+        }
       } catch {
-        // ignore malformed events
+        // ignore
       }
+      handlers.onReady?.();
     });
-  on('ready', handlers.onReady && (() => handlers.onReady!()));
-  on<ServerListing>('listing', handlers.onListing && ((l) => handlers.onListing!(toListingPost(l))));
-  on<{ id: string }>('listing-deleted', handlers.onListingDeleted && ((d) => handlers.onListingDeleted!(d.id)));
-  on('listing-stats', handlers.onListingStats);
-  on<PosterProfile>('profile', handlers.onProfile && ((p) => handlers.onProfile!(withAvatar(p))));
-  on<{ id: string; createdAt: number } & Omit<AppNotification, 'timestamp'>>(
-    'notification',
-    handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
-  );
-  return () => source.close();
+    on<ServerListing>('listing', handlers.onListing && ((l) => handlers.onListing!(toListingPost(l))));
+    on<{ id: string }>('listing-deleted', handlers.onListingDeleted && ((d) => handlers.onListingDeleted!(d.id)));
+    on('listing-stats', handlers.onListingStats);
+    on<PosterProfile>('profile', handlers.onProfile && ((p) => handlers.onProfile!(withAvatar(p))));
+    on<{ id: string; createdAt: number } & Omit<AppNotification, 'timestamp'>>(
+      'notification',
+      handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
+    );
+  };
+
+  connect();
+  return () => {
+    closed = true;
+    source?.close();
+  };
 }
 
 // ---------- paid features ----------

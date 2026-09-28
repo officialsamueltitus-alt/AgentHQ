@@ -38,9 +38,20 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
+  // Only allow genuine https/http links through; anything else (e.g. "javascript:…") is
+  // treated as a handle and placed inside the platform's own address.
+  const safeUrl = (value: string) => {
+    try {
+      const u = new URL(value.trim());
+      return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+    } catch {
+      return null;
+    }
+  };
+
   // Helper to format clean redirect links
   const getSocialLink = (platform: string, value: string) => {
-    const clean = value.replace('@', '').trim();
+    const clean = encodeURIComponent(value.replace(/^@/, '').trim());
     switch (platform) {
       case 'whatsapp': {
         const numOnly = value.replace(/[^0-9]/g, '');
@@ -50,19 +61,19 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
         return `https://wa.me/${numOnly}?text=${greeting}`;
       }
       case 'facebook':
-        return value.startsWith('http') ? value : `https://facebook.com/${clean}`;
+        return safeUrl(value) || `https://facebook.com/${clean}`;
       case 'x':
-        return value.startsWith('http') ? value : `https://x.com/${clean}`;
+        return safeUrl(value) || `https://x.com/${clean}`;
       case 'linkedin':
-        return value.startsWith('http') ? value : `https://linkedin.com/in/${clean}`;
+        return safeUrl(value) || `https://linkedin.com/in/${clean}`;
       case 'tiktok':
-        return value.startsWith('http') ? value : `https://tiktok.com/@${clean}`;
+        return safeUrl(value) || `https://tiktok.com/@${clean}`;
       case 'phone':
         return `tel:${value.replace(/[^0-9+]/g, '')}`;
       case 'email':
-        return `mailto:${value}?subject=${encodeURIComponent(postTitle ? `AgentsHQ Inquiry: ${postTitle}` : 'AgentsHQ Inquiry')}`;
+        return `mailto:${encodeURIComponent(value.trim())}?subject=${encodeURIComponent(postTitle ? `AgentsHQ Inquiry: ${postTitle}` : 'AgentsHQ Inquiry')}`;
       default:
-        return value;
+        return safeUrl(value) || '#';
     }
   };
 
