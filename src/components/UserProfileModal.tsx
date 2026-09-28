@@ -56,7 +56,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     >
       <div 
         id="user-profile-modal-dialog"
-        className="w-full sm:max-w-2xl md:max-w-4xl lg:max-w-5xl glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
+        className="w-full sm:max-w-2xl md:max-w-4xl lg:max-w-5xl glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Header */}

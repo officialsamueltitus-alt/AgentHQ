@@ -111,7 +111,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
     >
       <div 
         id="post-detail-card"
-        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in zoom-in-95 duration-250 relative"
+        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in zoom-in-95 duration-250 relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Delete Confirmation Overlay */}

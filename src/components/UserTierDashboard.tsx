@@ -22,6 +22,7 @@ import {
   evaluateUserEligibleTier 
 } from '../utils/tierSystem';
 import { useCurrency } from '../utils/currency';
+import { copyText } from '../lib/clipboard';
 
 interface UserTierDashboardProps {
   user: PosterProfile;
@@ -52,13 +53,11 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
 
   const handleCopyReferralCode = () => {
     if (!user.referralCode) return;
-    try {
-      navigator.clipboard?.writeText(user.referralCode);
-    } catch {
-      // ignore
-    }
-    setCodeCopied(true);
-    setTimeout(() => setCodeCopied(false), 2000);
+    copyText(user.referralCode).then((ok) => {
+      if (!ok) return;
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2000);
+    });
   };
 
   const canClaimUpgrade = targetTier !== null && progressData?.allCompleted;

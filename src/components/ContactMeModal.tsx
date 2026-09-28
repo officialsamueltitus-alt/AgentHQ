@@ -10,6 +10,7 @@ import {
   Copy,
   Check
 } from 'lucide-react';
+import { copyText } from '../lib/clipboard';
 import { PosterProfile } from '../types';
 
 interface ContactMeModalProps {
@@ -33,9 +34,11 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
 
   const copyToClipboard = (text: string, key: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+    copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    });
   };
 
   // Only allow genuine https/http links through; anything else (e.g. "javascript:…") is
@@ -159,7 +162,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
     >
       <div 
         id="contact-me-sheet"
-        className="w-full sm:max-w-md glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden flex flex-col max-h-[88vh] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
+        className="w-full sm:max-w-md glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden flex flex-col max-h-[88dvh] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -213,7 +216,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
         </div>
 
         {/* Socials List */}
-        <div className="p-5 overflow-y-auto space-y-2.5 max-h-[50vh]">
+        <div className="p-5 overflow-y-auto space-y-2.5 max-h-[50dvh]">
           {socialsList.length === 0 ? (
             <div className="text-center py-6 text-slate-400 text-sm">
               No social handles configured yet.

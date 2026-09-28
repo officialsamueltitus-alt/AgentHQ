@@ -44,6 +44,7 @@ import {
   BookingInput,
   ProfileUpdate,
 } from './lib/api';
+import { useBodyScrollLock } from './lib/scrollLock';
 
 interface AppProps {
   authUser: {
@@ -303,6 +304,12 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           if (result.ok && result.listing) setDetailModal({ isOpen: true, post: result.listing });
         }
       }
+      // Shared profile link (?profile=<id>)
+      const targetProfileId = params.get('profile');
+      if (targetProfileId && !postsLoading && /^[A-Za-z0-9_-]{1,128}$/.test(targetProfileId)) {
+        const result = await fetchProfile(targetProfileId);
+        if (result.ok && result.profile) setViewingProfile(result.profile);
+      }
       const ref = params.get('ref');
       if (ref) {
         setActiveReferral({
@@ -321,7 +328,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   // Whenever switching to another page/tab, start that page from the top
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     const viewport = document.getElementById('app-viewport-wrapper');
@@ -329,6 +336,19 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     const main = document.querySelector('main');
     if (main) main.scrollTop = 0;
   }, [activeTab]);
+
+  // Keep the feed from scrolling behind an open modal (on iPhone it otherwise scrolls/bounces underneath).
+  useBodyScrollLock(
+    contactModal.isOpen ||
+      shareModal.isOpen ||
+      detailModal.isOpen ||
+      isCreateOpen ||
+      !!viewingProfile ||
+      isNotificationSettingsOpen ||
+      isWalletModalOpen ||
+      isAiAgentsModalOpen ||
+      boostModal.isOpen
+  );
 
   // (The button flash on click is handled once, globally, in main.tsx.)
 
@@ -580,7 +600,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const handleOpenProfile = async (poster: PosterProfile) => {
     if (poster.id === currentUser.id) {
       handleSetActiveTab('profile');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       return;
     }
     setViewingProfile(poster);
@@ -623,7 +643,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser.id]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
+    <div className="min-h-dvh bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
       {/* Ambient background light orbs — absolute (not fixed) and lighter blur so they paint once
           instead of forcing the GPU to recomposite a blurred layer on every scroll frame */}
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-400/10 rounded-full blur-2xl pointer-events-none -z-10" />
@@ -632,7 +652,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       {/* Responsive App Viewport Container: Full screen width on desktop */}
       <div 
         id="app-viewport-wrapper"
-        className="w-full min-h-screen flex flex-col relative"
+        className="w-full min-h-dvh flex flex-col relative"
       >
         {/* Global Header with Red Branding & Category Strip & Desktop Nav */}
         <Header

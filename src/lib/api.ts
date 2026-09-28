@@ -395,8 +395,54 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
   if (!BACKEND_URL || typeof EventSource === 'undefined') return () => {};
   let source: EventSource | null = null;
   let closed = false;
+  let connecting = false;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryDelay = 2000;
+
+  // iOS Safari drops the connection when the tab goes to the background or the phone locks,
+  // and a stream that failed hard (CLOSED) never retries by itself. Reconnect in those cases.
+  const scheduleRetry = () => {
+    if (closed || retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      connect();
+    }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 60000);
+  };
+  const revive = () => {
+    if (closed || document.visibilityState === 'hidden') return;
+    if (!source || source.readyState === EventSource.CLOSED) {
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
+      retryDelay = 2000;
+      connect();
+    }
+  };
+  const onPageShow = (e: PageTransitionEvent) => {
+    // Back/forward cache restore: the old connection is dead even if it still says OPEN.
+    if (e.persisted) {
+      source?.close();
+      source = null;
+    }
+    revive();
+  };
+  document.addEventListener('visibilitychange', revive);
+  window.addEventListener('pageshow', onPageShow);
+  window.addEventListener('online', revive);
 
   const connect = async () => {
+    if (connecting || closed) return;
+    connecting = true;
+    source?.close();
+    source = null;
+    try {
+      await open();
+    } finally {
+      connecting = false;
+    }
+  };
+
+  const open = async () => {
     let streamToken = '';
     if (getToken()) {
       const r = await apiCall('/api/stream-token', { body: {} }, 15000);
@@ -415,7 +461,11 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
           // ignore malformed events
         }
       });
+    es.addEventListener('error', () => {
+      if (es.readyState === EventSource.CLOSED && source === es) scheduleRetry();
+    });
     es.addEventListener('ready', (e) => {
+      retryDelay = 2000;
       try {
         const { signedIn } = JSON.parse((e as MessageEvent).data);
         // Stream token expired while we're still signed in: reconnect with a fresh one.
@@ -442,6 +492,10 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
   connect();
   return () => {
     closed = true;
+    clearTimeout(retryTimer);
+    document.removeEventListener('visibilitychange', revive);
+    window.removeEventListener('pageshow', onPageShow);
+    window.removeEventListener('online', revive);
     source?.close();
   };
 }

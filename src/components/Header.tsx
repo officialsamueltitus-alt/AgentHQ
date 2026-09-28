@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       ref={headerRef}
-      className="fixed top-0 inset-x-0 z-40 glass-panel !border-t-0 !border-l-0 !border-r-0 !border-b !border-white/60 shadow-xs w-full"
+      className="fixed top-0 inset-x-0 z-40 glass-panel !border-t-0 !border-l-0 !border-r-0 !border-b !border-white/60 shadow-xs w-full pt-safe pl-safe pr-safe"
     >
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         {/* Top Brand & Navigation Line */}
@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div 
             onClick={() => {
               if (setActiveTab) setActiveTab('feed');
-              window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+              window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
               document.documentElement.scrollTop = 0;
               document.body.scrollTop = 0;
             }}
@@ -173,7 +173,7 @@ export const Header: React.FC<HeaderProps> = ({
                   id="desktop-nav-feed"
                   onClick={() => {
                     setActiveTab('feed');
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     document.documentElement.scrollTop = 0;
                     document.body.scrollTop = 0;
                   }}
@@ -192,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
                   id="desktop-nav-explore"
                   onClick={() => {
                     setActiveTab('explore');
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     document.documentElement.scrollTop = 0;
                     document.body.scrollTop = 0;
                   }}
@@ -211,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                   id="desktop-nav-pricing"
                   onClick={() => {
                     setActiveTab('pricing');
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     document.documentElement.scrollTop = 0;
                     document.body.scrollTop = 0;
                   }}
@@ -230,7 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
                   id="desktop-nav-liked"
                   onClick={() => {
                     setActiveTab('liked');
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     document.documentElement.scrollTop = 0;
                     document.body.scrollTop = 0;
                   }}
@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
                   id="desktop-nav-profile"
                   onClick={() => {
                     setActiveTab('profile');
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     document.documentElement.scrollTop = 0;
                     document.body.scrollTop = 0;
                   }}

@@ -44,6 +44,7 @@ import { WalletSection } from './WalletSection';
 import { Footer } from './Footer';
 import { initialsAvatar } from '../lib/accountStorage';
 import { LegalModal } from './LegalModal';
+import { copyText } from '../lib/clipboard';
 
 interface ProfileViewProps {
   user: PosterProfile;
@@ -119,7 +120,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const tierDef = TIER_DEFINITIONS[userTier] || TIER_DEFINITIONS[0];
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   }, [user.id]);
@@ -134,11 +135,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleShareProfile = () => {
-    const link = typeof window !== 'undefined' ? window.location.href : `https://agenthq.co/profile/${user.id}`;
-    navigator.clipboard?.writeText(link).catch(() => {});
-    setCopiedProfile(true);
-    setTimeout(() => setCopiedProfile(false), 2500);
-    showToast('Profile link copied to clipboard!');
+    const link = `${window.location.origin}${window.location.pathname}?profile=${encodeURIComponent(user.id)}`;
+    copyText(link).then((ok) => {
+      if (!ok) {
+        window.prompt('Copy your profile link:', link);
+        return;
+      }
+      setCopiedProfile(true);
+      setTimeout(() => setCopiedProfile(false), 2500);
+      showToast('Profile link copied to clipboard!');
+    });
   };
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -591,7 +597,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div 
             id="profile-sections-modal-dialog"
-            className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
+            className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[88dvh] overflow-hidden animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

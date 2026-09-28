@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../lib/theme';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import { Footer } from './Footer';
 
 interface SideMenuProps {
@@ -35,6 +36,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   prioritySupportHref,
 }) => {
   const [theme, setTheme] = useTheme();
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -52,7 +54,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       />
 
       {/* Drawer */}
-      <div className="relative w-full max-w-xs h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+      <div className="relative w-full max-w-xs h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 pt-safe pb-safe pr-safe">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
           {/* Your profile — tap to open it */}

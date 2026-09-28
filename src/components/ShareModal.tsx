@@ -8,6 +8,7 @@ import {
 import { ListingPost, PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
 import { BACKEND_URL } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 
 interface ShareModalProps {
   post: ListingPost;
@@ -47,15 +48,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const shareText = `${trustMarks ? `${trustMarks} | ` : ''}Check out this listing on AgentsHQ: "${post.title}" (${formattedPrice}${post.pricePeriod || ''}) in ${post.location}`;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    if (await copyText(shareUrl)) {
       onShared?.('copied link');
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Fallback
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+    } else {
+      // Couldn't copy (e.g. blocked by the browser): let them copy it by hand.
+      window.prompt('Copy this link:', shareUrl);
     }
   };
 
@@ -127,7 +126,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     >
       <div 
         id="share-dialog"
-        className="w-full max-w-sm sm:max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[82vh] sm:max-h-[80vh] animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="w-full max-w-sm sm:max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[82dvh] sm:max-h-[80vh] animate-in zoom-in-95 duration-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header - Fixed & Always Visible */}

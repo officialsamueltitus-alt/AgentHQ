@@ -110,7 +110,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
     >
       <div 
         id="buy-booking-dialog"
-        className="w-full max-w-lg glass-panel rounded-3xl shadow-2xl border border-white/70 flex flex-col my-auto max-h-[90vh] animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="w-full max-w-lg glass-panel rounded-3xl shadow-2xl border border-white/70 flex flex-col my-auto max-h-[90dvh] animate-in zoom-in-95 duration-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -253,6 +253,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                   <input
                     type="date"
                     required
+                    min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
                     className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"

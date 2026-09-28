@@ -21,7 +21,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type, z
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl glass-panel rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200"
+        className="w-full max-w-2xl glass-panel rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92dvh] flex flex-col animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
