@@ -1,30 +1,32 @@
-import {StrictMode} from 'react';
+import {StrictMode, lazy, Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './theme-dark.css';
 import { CurrencyProvider } from './utils/currency.tsx';
 import { AuthGate, AuthedState } from './components/AuthGate.tsx';
-import { LegalPage } from './components/LegalPage.tsx';
-import { ForgotPasswordScreen } from './components/ForgotPasswordScreen.tsx';
+const LegalPage = lazy(() => import('./components/LegalPage.tsx').then((m) => ({ default: m.LegalPage })));
+const ForgotPasswordScreen = lazy(() => import('./components/ForgotPasswordScreen.tsx').then((m) => ({ default: m.ForgotPasswordScreen })));
 import { clearLegacyLocalData } from './lib/accountStorage.ts';
 
 clearLegacyLocalData();
 
-// Global button click red light flash effect on all site pages
+// Red flash around buttons when tapped (one listener for the whole site). The class is
+// re-added on the next animation frame instead of forcing a layout, so taps stay cheap.
 if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', (e) => {
-    const target = (e.target as HTMLElement)?.closest('button, [role="button"], a.cursor-pointer, .glass-button, .glass-button-primary, .glass-button-secondary');
-    if (target && target instanceof HTMLElement) {
-      target.classList.remove('red-light-flash');
-      // Trigger DOM reflow so animation replays on every click
-      void target.offsetWidth;
-      target.classList.add('red-light-flash');
-      setTimeout(() => {
-        target.classList.remove('red-light-flash');
-      }, 550);
-    }
-  });
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      const target = (e.target as HTMLElement)?.closest('button, [role="button"], a.cursor-pointer, .glass-button, .glass-button-primary, .glass-button-secondary');
+      if (!(target instanceof HTMLElement)) return;
+      target.classList.remove('btn-clicked-flash');
+      requestAnimationFrame(() => {
+        target.classList.add('btn-clicked-flash');
+        setTimeout(() => target.classList.remove('btn-clicked-flash'), 550);
+      });
+    },
+    { passive: true }
+  );
 }
 
 function AppWithAuth({ authed }: { authed: AuthedState }) {
@@ -70,22 +72,24 @@ if (resetToken) {
 if (resetToken) {
   rootElement.render(
     <StrictMode>
+      <Suspense fallback={null}>
       <ForgotPasswordScreen
         linkToken={resetToken}
         onBackToLogin={(_email, passwordUpdated) => window.location.replace(`/?login=${passwordUpdated ? 'reset' : '1'}`)}
       />
+      </Suspense>
     </StrictMode>,
   );
 } else if (pathname === '/terms') {
   rootElement.render(
     <StrictMode>
-      <LegalPage type="terms" />
+      <Suspense fallback={null}><LegalPage type="terms" /></Suspense>
     </StrictMode>,
   );
 } else if (pathname === '/privacy-policy') {
   rootElement.render(
     <StrictMode>
-      <LegalPage type="privacy" />
+      <Suspense fallback={null}><LegalPage type="privacy" /></Suspense>
     </StrictMode>,
   );
 } else {

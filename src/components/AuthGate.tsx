@@ -1,8 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getToken, getCurrentUser, signOut, UserRecord } from '../lib/api';
-import { AuthScreen } from './AuthScreen';
-import { OtpScreen } from './OtpScreen';
+// Sign-in screens load on demand — most visitors browse the feed first.
+const AuthScreen = lazy(() => import('./AuthScreen').then((m) => ({ default: m.AuthScreen })));
+const OtpScreen = lazy(() => import('./OtpScreen').then((m) => ({ default: m.OtpScreen })));
+const screenFallback = (
+  <div className="min-h-dvh w-full flex items-center justify-center">
+    <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
+  </div>
+);
 
 export type AuthedState =
   | { isGuest: true; requireAuth: () => void }
@@ -89,12 +95,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
   if (!user) {
     if (forcedAuthMode) {
       return (
+        <Suspense fallback={screenFallback}>
         <AuthScreen
           initialMode={forcedAuthMode}
           initialNotice={authNotice}
           onAuthSuccess={handleAuthSuccess}
           onCancel={() => setForcedAuthMode(null)}
         />
+        </Suspense>
       );
     }
     return <>{children({ isGuest: true, requireAuth: () => setForcedAuthMode('login') })}</>;
@@ -105,7 +113,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
 
   if (needsOtp) {
     return (
-      <OtpScreen email={user.email} phone={user.phone} method={user.verificationMethod} onVerified={loadUser} onSignedOut={handleSignOut} />
+      <Suspense fallback={screenFallback}>
+        <OtpScreen email={user.email} phone={user.phone} method={user.verificationMethod} onVerified={loadUser} onSignedOut={handleSignOut} />
+      </Suspense>
     );
   }
 

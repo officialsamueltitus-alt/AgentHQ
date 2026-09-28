@@ -78,6 +78,8 @@ export interface ListingPost {
   type: 'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution';
   price: string;
   pricePeriod?: string; // e.g. '/month', '/cut', '/hour', 'total'
+  priceAmount?: number;   // amount in priceCurrency (listings posted with a currency)
+  priceCurrency?: string; // NGN, USD, GBP, EUR, GHS, KES, ZAR, CAD
   location: string;
   neighborhood: string;
   images: string[];
@@ -95,5 +97,7 @@ export interface ListingPost {
   categoryLabel?: string; // display name for a custom category
   badge?: string;
   availability: 'Available Now' | 'Taking Bookings' | 'Open For Inspection' | 'Immediate Hire';
-  affiliateCommission?: string; // Optional commission or bounty offered by the poster for bringing a buyer
+  affiliateCommission?: string; // Optional note about the commission (older listings: the whole description)
+  affiliateCommissionAmount?: number;   // what a promoter earns for bringing a buyer/tenant/client
+  affiliateCommissionCurrency?: 'NGN' | 'USD';
 }

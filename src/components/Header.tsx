@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { Category, CategoryItem, PosterProfile, AppNotification } from '../types';
 import { NotificationCenter } from './NotificationCenter';
-import { useCurrency, CURRENCIES, CurrencyCode } from '../utils/currency';
+import { useCurrency } from '../utils/currency';
+import { CurrencyPicker } from './CurrencyPicker';
 
 interface HeaderProps {
   searchQuery: string;
@@ -67,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const currencyDropdownRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
-  const { currency, setCurrency, activeConfig } = useCurrency();
+  const { activeConfig } = useCurrency();
 
   // Report the header's real rendered height so the page content can pad itself
   // correctly underneath it (the header is fixed, so it no longer pushes content down
@@ -82,19 +83,6 @@ export const Header: React.FC<HeaderProps> = ({
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Close currency dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(e.target as Node)) {
-        setIsCurrencyOpen(false);
-      }
-    };
-    if (isCurrencyOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isCurrencyOpen]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -305,50 +293,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isCurrencyOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              {isCurrencyOpen && (
-                <div 
-                  id="currency-dropdown-menu"
-                  className="absolute right-0 mt-1.5 w-56 sm:w-60 glass-panel rounded-2xl shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150"
-                >
-                  <div className="px-3 py-1.5 border-b border-white/60 flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-red-600">Select Currency</span>
-                    <span className="text-[10px] text-slate-500">Live Rates</span>
-                  </div>
-                  <div className="max-h-64 overflow-y-auto p-1 space-y-0.5">
-                    {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => {
-                      const item = CURRENCIES[code];
-                      const isSelected = currency === code;
-                      return (
-                        <button
-                          key={code}
-                          id={`currency-option-${code.toLowerCase()}`}
-                          type="button"
-                          onClick={() => {
-                            setCurrency(code);
-                            setIsCurrencyOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors text-left cursor-pointer ${
-                            isSelected 
-                              ? 'bg-red-500/15 text-red-700 font-black border border-red-500/20' 
-                              : 'hover:bg-white/60 text-slate-700 font-semibold'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2 min-w-0">
-                            <span className="text-base">{item.flag}</span>
-                            <div className="truncate">
-                              <span className="font-extrabold">{item.code}</span>
-                              <span className="text-slate-500 text-[11px] ml-1 truncate">({item.name})</span>
-                            </div>
-                          </div>
-                          <span className="font-mono text-xs font-black shrink-0 ml-1">
-                            {item.symbol.trim()}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <CurrencyPicker isOpen={isCurrencyOpen} onClose={() => setIsCurrencyOpen(false)} />
             </div>
 
             {/* Real-time Affiliate & Tier Notification Trigger in Glass Form */}

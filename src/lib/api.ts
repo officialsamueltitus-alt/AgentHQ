@@ -247,7 +247,11 @@ export interface NewListingInput {
   description?: string;
   features?: string[];
   availability?: ListingPost['availability'];
+  priceAmount?: number;
+  priceCurrency?: string;
   affiliateCommission?: string;
+  affiliateCommissionAmount?: number;
+  affiliateCommissionCurrency?: 'NGN' | 'USD';
 }
 
 export async function createListing(input: NewListingInput): Promise<Result<{ listing: ListingPost }>> {
