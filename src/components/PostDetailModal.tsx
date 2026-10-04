@@ -302,7 +302,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
           {/* Main Title & Address */}
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-red-600 leading-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-tight">
               {post.title}
             </h2>
             <div className="flex items-center space-x-2 text-sm text-slate-500 mt-2">

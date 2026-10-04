@@ -15,95 +15,220 @@
   }
 }
 
-/* Glass Form & Transparent System
-   Note: backdrop-filter is expensive to composite, and this app previously put it on
-   almost every button/pill/input — with a feed full of cards, that meant 100+ blurred
-   layers on screen at once, which is what was causing the lag and device heat.
-   Only the header panel and the post card itself (one blur per card, not per button
-   inside it) keep a real blur now; everything else below uses a plain solid tint. */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+/* ============================================================================
+   AgentsHQ design system — "liquid glass"
+   Inspired by iOS glass materials: translucent surfaces with real background blur, a hairline
+   light edge and a soft specular highlight, over a calm neutral canvas with faint colour glows.
+   Performance: real blur (backdrop-filter) is used only on a few always-visible chrome layers
+   (.liquid-glass header/tab bar, .glass-panel sheets). Feed cards are solid-translucent, so
+   scrolling stays smooth even on older iPhones.
+   ============================================================================ */
+:root {
+  --ink: #0b0f19;
+  --ink-2: #334155;
+  --ink-3: #64748b;
+  --hairline: rgba(15, 23, 42, 0.07);
+  --brand: #e11d2e;
+  --brand-grad: linear-gradient(135deg, #ff4d5e 0%, #e11d2e 48%, #b0102a 100%);
+  --canvas: #f4f4f7;
+  --radius-xl: 28px;
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -22px rgba(15, 23, 42, 0.28);
+  --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 20px 50px -20px rgba(15, 23, 42, 0.35);
+}
+
+/* Faint colour glows behind everything, so the glass has something to refract. Gradients only
+   (no filter/animation) and fixed, so it costs nothing while scrolling. */
+.aurora-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 30rem at 0% -5%, rgba(255, 77, 94, 0.16), transparent 60%),
+    radial-gradient(38rem 28rem at 105% 0%, rgba(124, 58, 237, 0.12), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(245, 158, 11, 0.10), transparent 60%),
+    var(--canvas);
+}
+
+/* Frosted chrome: header and floating tab bar (real blur, kept on iOS too). */
+.liquid-glass {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.05);
+  box-shadow: var(--shadow-float);
+}
+.liquid-glass::before {
+  /* specular highlight along the top edge */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 38%);
+  mix-blend-mode: soft-light;
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 60px -24px rgba(15, 23, 42, 0.3);
 }
 
 .glass-panel-subtle {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--hairline);
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-soft);
 }
 
 .glass-card-hover {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
 }
 @media (hover: none) {
   /* No hover lift on touch screens (it sticks after a tap and costs a repaint) */
   .glass-card-hover:hover { transform: none; }
 }
 .glass-card-hover:hover {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 14px 38px -4px rgba(15, 23, 42, 0.09), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
-  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 30px 60px -28px rgba(15, 23, 42, 0.4);
+  transform: translateY(-4px);
 }
 
 .glass-pill {
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--hairline);
 }
 
 .glass-button {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, color 0.2s ease;
 }
 .glass-button:hover {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(255, 255, 255, 1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 16px -8px rgba(15, 23, 42, 0.25);
 }
 
 .glass-button-primary {
-  background: rgba(220, 38, 38, 0.96);
-  border: 1px solid rgba(254, 202, 202, 0.45);
-  box-shadow: 0 4px 16px -2px rgba(220, 38, 38, 0.32);
+  background: var(--brand-grad);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 10px 24px -10px rgba(225, 29, 46, 0.65);
   color: white;
-  transition: all 0.2s ease;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, filter 0.2s ease;
 }
 .glass-button-primary:hover {
-  background: rgba(220, 38, 38, 0.98);
-  box-shadow: 0 6px 22px -2px rgba(220, 38, 38, 0.45);
-  border-color: rgba(254, 202, 202, 0.7);
+  filter: brightness(1.05);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 14px 30px -10px rgba(225, 29, 46, 0.75);
 }
 
+/* Premium dark pill button (secondary CTA) */
+.btn-ink {
+  background: linear-gradient(180deg, #1f2937 0%, #0b0f19 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 24px -12px rgba(2, 6, 23, 0.7);
+}
+.btn-ink:hover { filter: brightness(1.15); }
+
 .glass-button-secondary {
-  background: rgba(241, 245, 249, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid var(--hairline);
   transition: all 0.2s ease;
 }
 .glass-button-secondary:hover {
-  background: rgba(241, 245, 249, 0.85);
-  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(241, 245, 249, 1);
 }
 
 .glass-input {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  transition: all 0.2s ease;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .glass-input:focus {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: rgba(239, 68, 68, 0.5);
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+  background: #fff;
+  border-color: rgba(225, 29, 46, 0.45);
+  box-shadow: 0 0 0 4px rgba(225, 29, 46, 0.1);
 }
+
+/* iOS-style segmented control (display is set with a utility class, so `hidden md:flex` works) */
+.segmented {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.12);
+}
+.segmented > button {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+.segmented > button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+}
+
+/* Big display type with a subtle ink→brand gradient */
+.display-gradient {
+  background: linear-gradient(120deg, #0b0f19 10%, #3b0a14 45%, #e11d2e 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted chip that sits on top of photos */
+.photo-chip {
+  background: rgba(255, 255, 255, 0.86);
+  color: #0b0f19;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45);
+}
+.photo-chip-dark {
+  background: rgba(10, 12, 20, 0.55);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Entrance animation for feed cards (transform/opacity only — GPU friendly) */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: riseIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise-in { animation: none; }
+}
+
+/* Dark mode for the new surfaces */
+html.dark .aurora-canvas {
+  background:
+    radial-gradient(42rem 30rem at 0% -5%, rgba(255, 77, 94, 0.14), transparent 60%),
+    radial-gradient(38rem 28rem at 105% 0%, rgba(124, 58, 237, 0.16), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(245, 158, 11, 0.06), transparent 60%),
+    #070b14;
+}
+html.dark .liquid-glass {
+  background: linear-gradient(180deg, rgba(23, 30, 48, 0.78), rgba(12, 17, 30, 0.62));
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+}
+html.dark .liquid-glass::before { opacity: 0.25; }
+html.dark .segmented { background: rgba(118, 118, 128, 0.24); }
+html.dark .segmented > button { color: #cbd5e1; }
+html.dark .segmented > button[aria-pressed='true'] { background: #334155; color: #fff; }
+html.dark .display-gradient { background: linear-gradient(120deg, #ffffff 10%, #fecdd3 55%, #ff4d5e 95%); -webkit-background-clip: text; background-clip: text; }
+html.dark .photo-chip { background: rgba(15, 23, 42, 0.8); color: #f1f5f9; border-color: rgba(255, 255, 255, 0.12); }
 
 html, body {
   /* `clip` stops sideways overflow without turning <body> into a scroll container, which on
@@ -130,10 +255,10 @@ html {
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--canvas);
+  color: var(--ink);
   min-height: 100vh;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
@@ -232,7 +357,8 @@ p, li, h1, h2, h3, h4, h5, h6, dd, blockquote {
 /* Dark mode lives in theme-dark.css (toggled from the side menu). */
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 /* Global Button Click Red Light Flash Effect */
@@ -293,3 +419,25 @@ a[role="button"]:active,
   content-visibility: auto;
   contain-intrinsic-size: auto 560px;
 }
+
+html.dark .dark-tab-thumb { background: rgba(51, 65, 85, 0.95); }
+
+/* Dark mode for the redesign's translucent surfaces */
+html.dark {
+  --hairline: rgba(255, 255, 255, 0.08);
+  --canvas: #070b14;
+  --ink: #f1f5f9;
+}
+html.dark .bg-white\/70,
+html.dark .bg-white\/80 { background-color: rgba(23, 31, 49, 0.78); }
+html.dark .bg-slate-900\/\[0\.045\],
+html.dark .bg-slate-900\/\[0\.05\],
+html.dark .bg-slate-900\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.07); }
+html.dark #feed-hero {
+  background: linear-gradient(160deg, rgba(23, 31, 49, 0.85), rgba(12, 17, 30, 0.85));
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -40px rgba(0, 0, 0, 0.8);
+}
+html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
+html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }
+html.dark .btn-ink .text-red-300 { color: #e11d2e; }

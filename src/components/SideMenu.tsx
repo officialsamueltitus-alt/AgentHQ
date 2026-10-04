@@ -57,7 +57,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       />
 
       {/* Drawer */}
-      <div className="relative w-full max-w-xs h-full bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 pt-safe pb-safe pr-safe">
+      <div className="relative w-[calc(100%-1rem)] max-w-xs my-2 mr-2 h-[calc(100%-1rem)] glass-panel rounded-[28px] overflow-hidden flex flex-col animate-in slide-in-from-right duration-300 pt-safe pb-safe">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
           {/* Your profile — tap to open it */}

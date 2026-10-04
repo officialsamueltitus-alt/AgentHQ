@@ -677,11 +677,9 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser.id]);
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-slate-100 via-rose-50/20 to-slate-100 flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
-      {/* Ambient background light orbs — absolute (not fixed) and lighter blur so they paint once
-          instead of forcing the GPU to recomposite a blurred layer on every scroll frame */}
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-400/10 rounded-full blur-2xl pointer-events-none -z-10" />
-      <div className="absolute bottom-1/4 left-10 w-80 h-80 bg-rose-400/10 rounded-full blur-2xl pointer-events-none -z-10" />
+    <div className="min-h-dvh flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
+      {/* Calm canvas with faint colour glows (fixed, gradients only, so it's free while scrolling) */}
+      <div className="aurora-canvas" aria-hidden="true" />
 
       {/* Responsive App Viewport Container: Full screen width on desktop */}
       <div 
@@ -714,39 +712,100 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
         {/* Main Content Area: Responsive container up to max-w-7xl on desktop */}
         <main
-          className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-24 md:pb-12"
+          className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-32 md:pb-14"
           style={{ paddingTop: headerHeight ? headerHeight + 20 : undefined }}
         >
           {/* Active Tab Routing */}
           {activeTab === 'feed' && (
             <div id="feed-view-container" className="space-y-5">
-              {/* Secondary Sub-filters Bar (Translucent Glass Form) */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-panel p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs">
-                <div className="flex items-center space-x-2 text-xs sm:text-sm text-slate-600 font-medium">
-                  <TrendingUp className="w-4 h-4 text-red-600 shrink-0" />
-                  <span className="font-black text-slate-900">{filteredPosts.length}</span>
-                  <span>live {filteredPosts.length === 1 ? 'listing' : 'listings'}</span>
-                  {selectedCategory !== 'all' && (
-                    <span className="text-xs glass-pill text-red-700 font-bold px-2 py-0.5 rounded-lg border border-red-200/60">
-                      Category: {selectedCategory}
+              {/* Hero */}
+              {selectedCategory === 'all' && !searchQuery && (
+                <section id="feed-hero" className="relative overflow-hidden rounded-[32px] px-5 py-7 sm:px-10 sm:py-12 bg-white/70 border border-white/80 shadow-[0_0_0_1px_rgba(15,23,42,0.05),0_30px_70px_-40px_rgba(15,23,42,0.45)]">
+                  <div aria-hidden="true" className="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.28),transparent_65%)]" />
+                  <div aria-hidden="true" className="absolute -bottom-28 left-1/3 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.16),transparent_65%)]" />
+                  {/* Floating escrow receipt (decorative, desktop) */}
+                  <div aria-hidden="true" className="hidden lg:block absolute right-10 top-1/2 -translate-y-1/2 w-[320px]">
+                    <div className="liquid-glass rounded-[26px] p-5 rotate-[-4deg] translate-x-6">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">AgentsHQ Escrow · example</span>
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">HELD</span>
+                      </div>
+                      <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">
+                        100.00 <span className="text-violet-600">USDC</span>
+                      </p>
+                      <p className="text-xs text-slate-500">Released when you confirm delivery</p>
+                      <div className="mt-4 space-y-2">
+                        {['Payment secured on-chain', 'Seller marked as sent', 'Awaiting your confirmation'].map((t, i) => (
+                          <div key={t} className="flex items-center gap-2 text-[12px] font-semibold text-slate-700">
+                            <span className={`w-4 h-4 rounded-full ${i < 2 ? 'bg-emerald-500' : 'bg-white border-2 border-slate-300'}`} />
+                            {t}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="absolute -bottom-10 -left-6 liquid-glass rounded-2xl px-4 py-3 rotate-[3deg] flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full bg-[var(--brand)] text-white text-xs font-black flex items-center justify-center">✓</span>
+                      <span>
+                        <span className="block text-[12px] font-black text-slate-900">Verified agent</span>
+                        <span className="block text-[10px] text-slate-500">Checked profile & reviews</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative max-w-3xl">
+                    <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-slate-900/[0.06] text-[11px] font-black text-slate-700 tracking-tight">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]" />
+                      {filteredPosts.length} live {filteredPosts.length === 1 ? 'listing' : 'listings'} right now
                     </span>
-                  )}
-                </div>
+                    <h1 className="mt-4 text-[34px] leading-[1.02] sm:text-6xl font-black tracking-[-0.035em] display-gradient">
+                      Find it. Book it.
+                      <br />
+                      Pay with protection.
+                    </h1>
+                    <p className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+                      Homes, shops, barbers and services from verified agents, with every crypto payment held in AgentsHQ escrow until you confirm delivery.
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                      <button type="button" onClick={() => document.getElementById('feed-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-ink h-11 px-5 rounded-full text-sm font-black cursor-pointer">
+                        Browse listings
+                      </button>
+                      <button type="button" onClick={handleOpenCreatePost} className="h-11 px-5 rounded-full text-sm font-black text-slate-900 bg-white border border-[var(--hairline)] shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                        List for free
+                      </button>
+                    </div>
+                    <ul className="mt-6 grid grid-cols-3 gap-2 sm:gap-3 max-w-xl">
+                      {[
+                        { k: 'Escrow-protected', v: 'Paid out only on delivery' },
+                        { k: 'Verified agents', v: 'Checked profiles & reviews' },
+                        { k: 'On-chain receipts', v: 'Solana & Hive records' },
+                      ].map((t) => (
+                        <li key={t.k} className="rounded-2xl bg-white/80 border border-[var(--hairline)] px-3 py-2.5">
+                          <p className="text-[11px] sm:text-xs font-black text-slate-900 leading-tight">{t.k}</p>
+                          <p className="text-[10px] sm:text-[11px] text-slate-500 leading-snug mt-0.5">{t.v}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </section>
+              )}
 
-                {/* Type Filter Pills in Glass Form */}
-                <div className="flex items-center space-x-1.5 glass-panel-subtle p-1 rounded-xl sm:rounded-2xl overflow-x-auto no-scrollbar">
-                  {['all', 'Let', 'Rent', 'Hire', 'Solution'].map((item) => (
+              {/* Results bar + type filter (iOS segmented control) */}
+              <div id="feed-grid" className="scroll-mt-40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div className="flex items-baseline gap-2">
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+                    {selectedCategory === 'all' ? (searchQuery ? 'Search results' : 'Fresh on AgentsHQ') : allCategories.find((c) => c.id === selectedCategory)?.label || 'Listings'}
+                  </h2>
+                  <span className="text-sm font-semibold text-slate-500">{filteredPosts.length}</span>
+                </div>
+                <div className="segmented flex self-start overflow-x-auto no-scrollbar max-w-full" role="group" aria-label="Listing type">
+                  {['all', 'Let', 'Rent', 'Hire', 'Buy', 'Solution'].map((item) => (
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={typeFilter.toLowerCase() === item.toLowerCase()}
                       onClick={() => setTypeFilter(item)}
-                      className={`px-3 py-1.5 rounded-lg sm:rounded-xl text-xs font-bold capitalize transition-all cursor-pointer whitespace-nowrap ${
-                        typeFilter.toLowerCase() === item.toLowerCase()
-                          ? 'glass-button-primary shadow-xs'
-                          : 'glass-button text-slate-600 hover:text-red-600'
-                      }`}
+                      className="capitalize whitespace-nowrap cursor-pointer"
                     >
-                      {item}
+                      {item === 'all' ? 'All' : item}
                     </button>
                   ))}
                 </div>
@@ -812,9 +871,10 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {withFreshTimes(filteredPosts).map((post) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                  {withFreshTimes(filteredPosts).map((post, i) => (
                     <PostCard
+                      index={i}
                       key={post.id}
                       post={post}
                       hasLiked={Boolean(post.isLiked)}
