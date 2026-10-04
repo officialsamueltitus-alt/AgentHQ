@@ -44,7 +44,7 @@ export function clearToken() {
   }
 }
 
-async function apiCall(
+export async function apiCall(
   path: string,
   options: { method?: string; body?: Record<string, unknown> | unknown; auth?: boolean } = {},
   timeoutMs = 30000
@@ -191,7 +191,7 @@ export async function requestWithdrawal(): Promise<{ ok: boolean; paused?: boole
 
 // ============================= MARKETPLACE =============================
 
-type Result<T> = { ok: boolean; error?: string } & Partial<T>;
+export type Result<T> = { ok: boolean; error?: string } & Partial<T>;
 
 // Server listing → the shape the UI components use.
 interface ServerListing extends Omit<ListingPost, 'createdAt'> {
@@ -493,6 +493,14 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
       'notification',
       handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
     );
+    // Solana order updates (payment confirmed, shipped, …) — any open order view listens for this.
+    es.addEventListener('sol-order', (e) => {
+      try {
+        window.dispatchEvent(new CustomEvent('agentshq-sol-order', { detail: JSON.parse((e as MessageEvent).data) }));
+      } catch {
+        // ignore malformed events
+      }
+    });
   };
 
   connect();

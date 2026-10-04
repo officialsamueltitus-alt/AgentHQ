@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Wallet, ArrowDownCircle, ArrowUpCircle, PauseCircle, Loader2, RefreshCw } from 'lucide-react';
 import { getWallet, requestWithdrawal, WalletTransaction } from '../lib/api';
+import { SolanaPayoutCard } from './solana/SolanaPayoutCard';
+import { SolanaOrders } from './solana/SolanaOrders';
 
 // Wallet balances are real Naira tracked on the backend — always shown in ₦, never
 // converted to the user's selected display currency (that conversion is only meant for
@@ -75,6 +77,10 @@ export const WalletSection: React.FC = () => {
           {error}
         </div>
       )}
+
+      {/* Solana Pay: receive payments on-chain, and track Solana orders */}
+      <SolanaPayoutCard />
+      <SolanaOrders />
 
       {/* Withdraw */}
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">

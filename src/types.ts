@@ -53,6 +53,8 @@ export interface PosterProfile {
   emailVerified?: boolean;        // True once the OTP verification step is completed
   listingsCount?: number;
   joinedAt?: number | null;
+  acceptsSolana?: boolean;        // seller has a Solana Pay payout wallet
+  solanaWalletVerified?: boolean; // seller proved they own that wallet (signed a message)
 }
 
 export interface AppNotification {
@@ -100,4 +102,7 @@ export interface ListingPost {
   affiliateCommission?: string; // Optional note about the commission (older listings: the whole description)
   affiliateCommissionAmount?: number;   // what a promoter earns for bringing a buyer/tenant/client
   affiliateCommissionCurrency?: 'NGN' | 'USD';
+  // Solana registry record: this listing's fingerprint anchored on-chain.
+  chain?: { signature: string; hash: string; at: number; cluster?: string };
+  chainSalesCount?: number;
 }
