@@ -17,15 +17,18 @@ export interface SolOrderEvent {
   anchorExplorer?: string | null;
 }
 
+// Orders from both chains share this shape (Hive orders set chain: 'hive' and a memo).
 export interface SolOrder {
   id: string;
+  chain?: 'solana' | 'hive';
+  memo?: string;
   role: 'buyer' | 'seller';
   listingId: string;
   listingTitle: string;
   listingImage: string;
   buyerName: string;
   sellerName: string;
-  token: SolToken;
+  token: string;
   amount: string;
   usd: number;
   priceLabel: string;
@@ -52,14 +55,16 @@ export interface SolQuote {
   available: boolean;
   reason?: string;
   usd?: number;
-  tokens?: Partial<Record<SolToken, { amount: string; solUsd?: number }>>;
+  tokens?: Partial<Record<string, { amount: string; solUsd?: number; hiveUsd?: number }>>;
   seller?: { name: string; ownershipVerified: boolean; wallet: string };
   cluster?: string;
 }
 
 export interface ChainRecord {
-  cluster: string;
-  registryAddress: string | null;
+  chain?: 'hive';
+  cluster?: string;
+  registryAddress?: string | null;
+  registryAccount?: string | null;
   registered: boolean;
   status: string | null;
   hash: string;
@@ -88,7 +93,7 @@ export const submitOwnershipSignature = (signature: string): Promise<Result<{ pa
   apiCall('/api/me/solana/payout/verify-ownership', { body: { signature } });
 
 export const getSolQuote = (listingId: string): Promise<Result<SolQuote>> => apiCall(`/api/solana/quote/${id(listingId)}`, { method: 'GET' });
-export const createSolOrder = (listingId: string, token: SolToken): Promise<Result<{ order: SolOrder; qr: string }>> =>
+export const createSolOrder = (listingId: string, token: string): Promise<Result<{ order: SolOrder; qr: string }>> =>
   apiCall('/api/solana/orders', { body: { listingId, token } });
 export const getSolOrder = (orderId: string): Promise<Result<{ order: SolOrder; qr: string | null }>> =>
   apiCall(`/api/solana/orders/${id(orderId)}`, { method: 'GET' });

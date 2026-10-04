@@ -15,10 +15,17 @@ export const SolanaMark: React.FC<{ className?: string }> = ({ className = 'w-4 
   </svg>
 );
 
+// The Hive mark (red hexagon "H"-style logo), inline.
+export const HiveMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <path fill="#E31337" d="M20.7 3 27.9 15.6 20.7 28h-3.3l7.2-12.4L17.4 3h3.3zm-6.9 0 2.6 4.5-9.6 16.6-2.6-4.5L13.8 3zm2.5 9.2 2.6 4.5-6.6 11.3H7.1l9.2-15.8z" />
+  </svg>
+);
+
 // Status chip shared by the pay screen and order list.
 export const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Awaiting payment', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  confirming: { label: 'Confirming on Solana', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+  confirming: { label: 'Confirming on-chain', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
   paid: { label: 'Paid', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   shipped: { label: 'Sent', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   delivered: { label: 'Delivered', cls: 'bg-emerald-600 text-white border-emerald-600' },

@@ -34,7 +34,7 @@ import { ShareModal } from './ShareModal';
 import { BuyBookingModal } from './BuyBookingModal';
 import { SolanaPayModal } from './solana/SolanaPayModal';
 import { ChainRecordPanel } from './solana/ChainRecordPanel';
-import { SolanaMark } from './solana/SolanaMark';
+import { SolanaMark, HiveMark } from './solana/SolanaMark';
 
 interface PostDetailModalProps {
   post: ListingPost | null;
@@ -86,6 +86,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [isSolanaPayOpen, setIsSolanaPayOpen] = useState(false);
+  const [isHivePayOpen, setIsHivePayOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const modalBodyRef = useRef<HTMLDivElement>(null);
@@ -99,6 +100,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       setIsShareOpen(false);
       setIsBuyModalOpen(false);
       setIsSolanaPayOpen(false);
+      setIsHivePayOpen(false);
       setIsDeleteConfirmOpen(false);
       setIsLightboxOpen(false);
       if (modalBodyRef.current) {
@@ -421,6 +423,27 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </button>
           )}
 
+          {/* Hive: pay the seller directly in HBD or HIVE */}
+          {post.poster.acceptsHive && !isOwner && (
+            <button
+              id="btn-pay-with-hive"
+              type="button"
+              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsHivePayOpen(true); }}
+              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-[radial-gradient(130%_160%_at_0%_0%,#5c0a1d_0%,#0f172a_60%,#1e1b4b_100%)] text-white text-left shadow-lg hover:shadow-xl transition-shadow cursor-pointer active:scale-[0.99]"
+            >
+              <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                <HiveMark className="w-5 h-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-black">Pay with Hive</span>
+                <span className="block text-[11px] text-white/70">HBD or HIVE, straight to the seller · final on-chain</span>
+              </span>
+              {post.poster.hiveAccountVerified && (
+                <span className="text-[10px] font-black text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 px-2 py-1 rounded-full shrink-0">Verified account</span>
+              )}
+            </button>
+          )}
+
           {/* On-chain registry record */}
           <ChainRecordPanel post={post} />
 
@@ -579,6 +602,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       )}
 
       {isSolanaPayOpen && <SolanaPayModal post={post} onClose={() => setIsSolanaPayOpen(false)} />}
+      {isHivePayOpen && <SolanaPayModal chain="hive" post={post} onClose={() => setIsHivePayOpen(false)} />}
 
       {isBuyModalOpen && (
         <BuyBookingModal

@@ -3,6 +3,7 @@ import { Wallet, ArrowDownCircle, ArrowUpCircle, PauseCircle, Loader2, RefreshCw
 import { getWallet, requestWithdrawal, WalletTransaction } from '../lib/api';
 import { SolanaPayoutCard } from './solana/SolanaPayoutCard';
 import { SolanaOrders } from './solana/SolanaOrders';
+import { HivePayoutCard } from './solana/HivePayoutCard';
 
 // Wallet balances are real Naira tracked on the backend — always shown in ₦, never
 // converted to the user's selected display currency (that conversion is only meant for
@@ -78,8 +79,9 @@ export const WalletSection: React.FC = () => {
         </div>
       )}
 
-      {/* Solana Pay: receive payments on-chain, and track Solana orders */}
+      {/* Crypto payments: receive on Solana and/or Hive, and track those orders */}
       <SolanaPayoutCard />
+      <HivePayoutCard />
       <SolanaOrders />
 
       {/* Withdraw */}

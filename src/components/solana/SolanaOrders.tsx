@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, ExternalLink, ChevronDown, Truck, PackageCheck, Link2, RefreshCw } from 'lucide-react';
 import { SolOrder, listSolOrders, markSolOrderShipped, confirmSolOrderReceived, cancelSolOrder, onSolOrderUpdate } from '../../lib/solana';
-import { OrderStatusChip, SolanaMark } from './SolanaMark';
+import { OrderStatusChip, SolanaMark, HiveMark } from './SolanaMark';
+import { listHiveOrders, markHiveOrderShipped, confirmHiveOrderReceived, cancelHiveOrder } from '../../lib/hive';
 import { SolanaPayModal } from './SolanaPayModal';
 
 const STEPS: { type: string; label: string }[] = [
   { type: 'created', label: 'Order placed' },
-  { type: 'paid', label: 'Paid on Solana' },
+  { type: 'paid', label: 'Paid on-chain' },
   { type: 'shipped', label: 'Sent by seller' },
   { type: 'delivered', label: 'Received by buyer' },
 ];
@@ -21,13 +22,19 @@ export const SolanaOrders: React.FC = () => {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const [resume, setResume] = useState<string | null>(null);
+  const [resume, setResume] = useState<{ id: string; chain: 'solana' | 'hive' } | null>(null);
 
+  // Solana and Hive orders, newest first.
   const load = async () => {
-    const r = await listSolOrders();
-    if (r.ok) setOrders(r.orders || []);
-    else setError(r.error || 'Could not load your orders.');
+    const [sol, hv] = await Promise.all([listSolOrders(), listHiveOrders()]);
+    if (!sol.ok && !hv.ok) {
+      setError(sol.error || hv.error || 'Could not load your orders.');
+      return;
+    }
+    const all = [...(sol.orders || []).map((o) => ({ ...o, chain: 'solana' as const })), ...(hv.orders || []).map((o) => ({ ...o, chain: 'hive' as const }))];
+    setOrders(all.sort((a, b) => b.createdAt - a.createdAt));
   };
+  const isHive = (o: SolOrder) => o.chain === 'hive';
   useEffect(() => {
     load();
     return onSolOrderUpdate((o) => setOrders((prev) => (prev ? (prev.some((p) => p.id === o.id) ? prev.map((p) => (p.id === o.id ? { ...p, ...o } : p)) : [o, ...prev]) : prev)));
@@ -38,7 +45,7 @@ export const SolanaOrders: React.FC = () => {
     setError('');
     const r = await fn();
     setBusy(null);
-    if (r.ok && r.order) setOrders((prev) => prev && prev.map((p) => (p.id === id ? r.order! : p)));
+    if (r.ok && r.order) setOrders((prev) => prev && prev.map((p) => (p.id === id ? { ...r.order!, chain: p.chain } : p)));
     else setError(r.error || 'That did not work. Please try again.');
   };
 
@@ -49,7 +56,8 @@ export const SolanaOrders: React.FC = () => {
       <div className="px-4 py-3 flex items-center justify-between border-b border-slate-100">
         <div className="flex items-center gap-2">
           <SolanaMark className="w-4 h-4" />
-          <p className="text-sm font-black text-slate-900">Solana orders</p>
+          <HiveMark className="w-4 h-4 -ml-1" />
+          <p className="text-sm font-black text-slate-900">Crypto orders</p>
         </div>
         <button type="button" onClick={load} aria-label="Refresh" className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center cursor-pointer">
           <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -72,7 +80,7 @@ export const SolanaOrders: React.FC = () => {
       <div className="p-4 space-y-2.5">
         {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
         {!orders && <div className="h-14 rounded-xl bg-slate-100 animate-pulse" />}
-        {orders && !shown.length && <p className="text-xs text-slate-500 text-center py-4">No Solana orders yet.</p>}
+        {orders && !shown.length && <p className="text-xs text-slate-500 text-center py-4">No crypto orders yet.</p>}
 
         {shown.map((o) => {
           const expanded = open === o.id;
@@ -90,8 +98,12 @@ export const SolanaOrders: React.FC = () => {
                   <span className="block text-[11px] text-slate-500 truncate">
                     {o.role === 'buyer' ? `From ${o.sellerName}` : `To ${o.buyerName}`} · {o.amount} {o.token}
                   </span>
-                  <span className="block mt-1">
+                  <span className="flex items-center gap-1.5 mt-1">
                     <OrderStatusChip status={o.status} />
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                      {isHive(o) ? <HiveMark className="w-3 h-3" /> : <SolanaMark className="w-3 h-3" />}
+                      {isHive(o) ? 'Hive' : 'Solana'}
+                    </span>
                   </span>
                 </span>
                 <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ${expanded ? 'rotate-180' : ''}`} />
@@ -141,7 +153,7 @@ export const SolanaOrders: React.FC = () => {
                       />
                       <button
                         type="button"
-                        onClick={() => act(o.id, () => markSolOrderShipped(o.id, note)).then(() => setNote(''))}
+                        onClick={() => act(o.id, () => (isHive(o) ? markHiveOrderShipped(o.id, note) : markSolOrderShipped(o.id, note))).then(() => setNote(''))}
                         disabled={busy === o.id}
                         className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer disabled:opacity-60"
                       >
@@ -152,7 +164,7 @@ export const SolanaOrders: React.FC = () => {
                   {o.role === 'buyer' && (o.status === 'paid' || o.status === 'shipped') && (
                     <button
                       type="button"
-                      onClick={() => act(o.id, () => confirmSolOrderReceived(o.id))}
+                      onClick={() => act(o.id, () => (isHive(o) ? confirmHiveOrderReceived(o.id) : confirmSolOrderReceived(o.id)))}
                       disabled={busy === o.id}
                       className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer disabled:opacity-60"
                     >
@@ -161,11 +173,11 @@ export const SolanaOrders: React.FC = () => {
                   )}
                   {o.role === 'buyer' && (o.status === 'pending' || o.status === 'confirming') && (
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => setResume(o.id)} className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer">
+                      <button type="button" onClick={() => setResume({ id: o.id, chain: isHive(o) ? 'hive' : 'solana' })} className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer">
                         {o.status === 'confirming' ? 'View payment' : 'Continue payment'}
                       </button>
                       {o.status === 'pending' && (
-                        <button type="button" onClick={() => act(o.id, () => cancelSolOrder(o.id))} className="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+                        <button type="button" onClick={() => act(o.id, () => (isHive(o) ? cancelHiveOrder(o.id) : cancelSolOrder(o.id)))} className="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
                           Cancel
                         </button>
                       )}
@@ -180,7 +192,8 @@ export const SolanaOrders: React.FC = () => {
 
       {resume && (
         <SolanaPayModal
-          orderId={resume}
+          chain={resume.chain}
+          orderId={resume.id}
           onClose={() => {
             setResume(null);
             load();
