@@ -1,0 +1,128 @@
+// AgentsHQ escrow, site side. Every crypto payment goes into the AgentsHQ escrow (Solana or
+// Hive) and is held until an admin releases it to the seller or refunds the buyer. Buyers and
+// sellers can confirm delivery, open disputes and message — but never cancel or move funds.
+
+import { apiCall, Result } from './api';
+import { SolQuote } from './solana';
+
+export type Chain = 'solana' | 'hive';
+export type EscrowStatus =
+  | 'awaiting_payment'
+  | 'confirming'
+  | 'held'
+  | 'disputed'
+  | 'releasing'
+  | 'released'
+  | 'refunding'
+  | 'refunded'
+  | 'payout_failed'
+  | 'expired'
+  | 'cancelled';
+
+export interface EscrowEvent {
+  type: string;
+  at: number;
+  note?: string;
+  by?: string;
+  signature?: string;
+  explorer?: string | null;
+  anchor?: string;
+  anchorExplorer?: string | null;
+}
+
+export interface DisputeMessage {
+  from: 'buyer' | 'seller' | 'admin';
+  name: string;
+  text: string;
+  at: number;
+}
+
+export interface EscrowOrder {
+  id: string;
+  chain: Chain;
+  role: 'buyer' | 'seller' | 'admin';
+  listingId: string;
+  listingTitle: string;
+  listingImage: string;
+  buyerName: string;
+  sellerName: string;
+  token: string;
+  amount: string;
+  usd: number;
+  priceLabel: string;
+  escrowTo: string;
+  recipient: string;
+  memo?: string;
+  payUrl?: string | null;
+  status: EscrowStatus;
+  createdAt: number;
+  quoteExpiresAt: number;
+  paidAt: number | null;
+  signature: string | null;
+  explorer: string | null;
+  buyerConfirmation: { status: 'received' | 'not_received'; at: number; note?: string } | null;
+  sellerConfirmation: { status: 'sent' | 'delivered'; at: number; note?: string } | null;
+  dispute: { openedBy: 'buyer' | 'seller'; reason: string; at: number; messages: DisputeMessage[] } | null;
+  resolution: { action: string; by: string; reason?: string; at: number } | null;
+  payout: { action: 'release' | 'refund'; status: string; txId: string | null; explorer: string | null; at: number } | null;
+  events: EscrowEvent[];
+  // admin-only
+  buyerUid?: string;
+  sellerUid?: string;
+  sellerPayout?: { to: string; display: string; ownershipVerified: boolean; updatedAt: number } | null;
+  payer?: string | null;
+  paidAmount?: string | null;
+  approvals?: { action: string; adminUid: string; name: string; reason?: string; at: number }[];
+  needsDualApproval?: boolean;
+  releaseAvailableAt?: number | null;
+}
+
+export interface EscrowConfig {
+  chains: Record<Chain, { enabled: boolean; tokens: string[]; escrow: { display: string; explorer: string } | null; cluster?: string }>;
+  isAdmin: boolean;
+  dualApprovalUsd: number;
+}
+
+const id = (v: string) => encodeURIComponent(v);
+type OrderResult = Promise<Result<{ order: EscrowOrder }>>;
+
+export const getEscrowConfig = (): Promise<Result<EscrowConfig>> => apiCall('/api/escrow/config', { method: 'GET' });
+export const getEscrowQuote = (chain: Chain, listingId: string): Promise<Result<SolQuote & { escrow?: boolean }>> =>
+  apiCall(`/api/escrow/quote/${id(listingId)}?chain=${chain}`, { method: 'GET' });
+export const createEscrowOrder = (chain: Chain, listingId: string, token: string): Promise<Result<{ order: EscrowOrder; qr: string }>> =>
+  apiCall('/api/escrow/orders', { body: { chain, listingId, token } });
+export const getEscrowOrder = (orderId: string): Promise<Result<{ order: EscrowOrder; qr: string | null }>> => apiCall(`/api/escrow/orders/${id(orderId)}`, { method: 'GET' });
+export const checkEscrowOrder = (orderId: string): OrderResult => apiCall(`/api/escrow/orders/${id(orderId)}/check`, { body: {} });
+export const listEscrowOrders = (): Promise<Result<{ orders: EscrowOrder[] }>> => apiCall('/api/escrow/orders', { method: 'GET' });
+export const confirmEscrowOrder = (orderId: string, action: 'received' | 'not_received' | 'sent' | 'delivered', note = ''): OrderResult =>
+  apiCall(`/api/escrow/orders/${id(orderId)}/confirm`, { body: { action, note } });
+export const openEscrowDispute = (orderId: string, reason: string, message: string): OrderResult =>
+  apiCall(`/api/escrow/orders/${id(orderId)}/dispute`, { body: { reason, message } });
+export const sendEscrowMessage = (orderId: string, text: string): OrderResult => apiCall(`/api/escrow/orders/${id(orderId)}/messages`, { body: { text } });
+
+// ---------- admin ----------
+export const adminListEscrow = (status = 'open'): Promise<Result<{ orders: EscrowOrder[] }>> => apiCall(`/api/admin/escrow/orders?status=${id(status)}`, { method: 'GET' });
+export const adminEscrowOverview = (): Promise<
+  Result<{ balances: Record<string, Record<string, string> | null>; counts: Record<string, number>; dualApprovalUsd: number; admins: number }>
+> => apiCall('/api/admin/escrow/overview', { method: 'GET' });
+export const adminEscrowAudit = (): Promise<Result<{ entries: { id: string; at: number; action: string; adminEmail?: string; orderId?: string; detail?: string; txId?: string }[] }>> =>
+  apiCall('/api/admin/escrow/audit', { method: 'GET' });
+export const adminRequestCode = (orderId: string, action: 'release' | 'refund' | 'cancel'): Promise<Result<{ sentTo: string }>> =>
+  apiCall(`/api/admin/escrow/orders/${id(orderId)}/code`, { body: { action } });
+export const adminApprove = (orderId: string, action: 'release' | 'refund' | 'cancel', code: string, reason: string): Promise<Result<{ order: EscrowOrder; pendingSecondApproval?: boolean; note?: string }>> =>
+  apiCall(`/api/admin/escrow/orders/${id(orderId)}/approve`, { body: { action, code, reason } });
+export const adminMessage = (orderId: string, text: string): OrderResult => apiCall(`/api/admin/escrow/orders/${id(orderId)}/messages`, { body: { text } });
+
+export const STATUS_LABEL: Record<EscrowStatus, string> = {
+  awaiting_payment: 'Awaiting payment',
+  confirming: 'Confirming on-chain',
+  held: 'Held in escrow',
+  disputed: 'In dispute',
+  releasing: 'Releasing to seller',
+  released: 'Completed',
+  refunding: 'Refunding buyer',
+  refunded: 'Refunded',
+  payout_failed: 'Payout needs retry',
+  expired: 'Expired',
+  cancelled: 'Cancelled',
+};

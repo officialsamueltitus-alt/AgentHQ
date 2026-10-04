@@ -92,20 +92,6 @@ export const getOwnershipChallenge = (): Promise<Result<{ message: string; addre
 export const submitOwnershipSignature = (signature: string): Promise<Result<{ payout: SolPayout }>> =>
   apiCall('/api/me/solana/payout/verify-ownership', { body: { signature } });
 
-export const getSolQuote = (listingId: string): Promise<Result<SolQuote>> => apiCall(`/api/solana/quote/${id(listingId)}`, { method: 'GET' });
-export const createSolOrder = (listingId: string, token: string): Promise<Result<{ order: SolOrder; qr: string }>> =>
-  apiCall('/api/solana/orders', { body: { listingId, token } });
-export const getSolOrder = (orderId: string): Promise<Result<{ order: SolOrder; qr: string | null }>> =>
-  apiCall(`/api/solana/orders/${id(orderId)}`, { method: 'GET' });
-export const checkSolOrder = (orderId: string): Promise<Result<{ order: SolOrder }>> =>
-  apiCall(`/api/solana/orders/${id(orderId)}/check`, { body: {} });
-export const cancelSolOrder = (orderId: string): Promise<Result<{ order: SolOrder }>> =>
-  apiCall(`/api/solana/orders/${id(orderId)}/cancel`, { body: {} });
-export const markSolOrderShipped = (orderId: string, note: string): Promise<Result<{ order: SolOrder }>> =>
-  apiCall(`/api/solana/orders/${id(orderId)}/ship`, { body: { note } });
-export const confirmSolOrderReceived = (orderId: string): Promise<Result<{ order: SolOrder }>> =>
-  apiCall(`/api/solana/orders/${id(orderId)}/received`, { body: {} });
-export const listSolOrders = (): Promise<Result<{ orders: SolOrder[] }>> => apiCall('/api/solana/orders', { method: 'GET' });
 export const getChainRecord = (listingId: string, deep = false): Promise<Result<ChainRecord>> =>
   apiCall(`/api/chain/listings/${id(listingId)}${deep ? '?deep=1' : ''}`, { method: 'GET', auth: false });
 

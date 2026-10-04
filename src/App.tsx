@@ -46,6 +46,7 @@ import {
   ProfileUpdate,
 } from './lib/api';
 import { useBodyScrollLock } from './lib/scrollLock';
+import { getEscrowConfig } from './lib/escrow';
 
 interface AppProps {
   authUser: {
@@ -75,6 +76,7 @@ const PricingView = lazy(() => import('./components/PricingView').then((m) => ({
 const NotificationSettingsModal = lazy(() => import('./components/NotificationSettingsModal').then((m) => ({ default: m.NotificationSettingsModal })));
 const AiAgentsModal = lazy(() => import('./components/AiAgentsModal').then((m) => ({ default: m.AiAgentsModal })));
 const WalletModal = lazy(() => import('./components/WalletModal').then((m) => ({ default: m.WalletModal })));
+const AdminEscrowConsole = lazy(() => import('./components/solana/AdminEscrowConsole').then((m) => ({ default: m.AdminEscrowConsole })));
 const UserProfileModal = lazy(() => import('./components/UserProfileModal').then((m) => ({ default: m.UserProfileModal })));
 const BoostListingModal = lazy(() => import('./components/BoostListingModal').then((m) => ({ default: m.BoostListingModal })));
 
@@ -228,6 +230,16 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isAiAgentsModalOpen, setIsAiAgentsModalOpen] = useState(false);
+  // Escrow admins (the server decides; this only shows the menu entry).
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
+  useEffect(() => {
+    if (isGuest) {
+      setIsAdmin(false);
+      return;
+    }
+    getEscrowConfig().then((r) => setIsAdmin(Boolean(r.ok && r.isAdmin)));
+  }, [isGuest, authUser?.uid]);
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(authUser?.emailNotifications !== false);
 
   const handleToggleEmailNotifications = (enabled: boolean) => {
@@ -982,6 +994,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onSignOut={onSignOut}
         onRequireAuth={onRequireAuth}
         prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}
+        onOpenAdmin={isAdmin ? () => setIsAdminConsoleOpen(true) : undefined}
       />
 
       {isNotificationSettingsOpen && (
@@ -994,6 +1007,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       )}
 
       {isWalletModalOpen && <WalletModal isOpen onClose={() => setIsWalletModalOpen(false)} />}
+      {isAdminConsoleOpen && <AdminEscrowConsole onClose={() => setIsAdminConsoleOpen(false)} />}
 
       {isAiAgentsModalOpen && <AiAgentsModal isOpen onClose={() => setIsAiAgentsModalOpen(false)} />}
 

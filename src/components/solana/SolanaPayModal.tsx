@@ -4,20 +4,10 @@ import { X, ShieldCheck, Loader2, Copy, Check, ExternalLink, Wallet, Clock, Aler
 import { ListingPost } from '../../types';
 import { useBodyScrollLock } from '../../lib/scrollLock';
 import { copyText } from '../../lib/clipboard';
-import {
-  SolOrder,
-  SolQuote,
-  getSolQuote,
-  createSolOrder,
-  getSolOrder,
-  checkSolOrder,
-  cancelSolOrder,
-  onSolOrderUpdate,
-  shortAddress,
-  isMobileDevice,
-} from '../../lib/solana';
+import { SolQuote, onSolOrderUpdate, shortAddress, isMobileDevice } from '../../lib/solana';
 import { SolanaMark, HiveMark, OrderStatusChip } from './SolanaMark';
-import { getHiveQuote, createHiveOrder, getHiveOrder, checkHiveOrder, cancelHiveOrder, getKeychain, keychainTransfer } from '../../lib/hive';
+import { getKeychain, keychainTransfer } from '../../lib/hive';
+import { EscrowOrder, getEscrowQuote, createEscrowOrder, getEscrowOrder, checkEscrowOrder, getEscrowConfig } from '../../lib/escrow';
 import { parsePrice, formatMoney } from '../../utils/currency';
 
 interface Props {
@@ -27,7 +17,7 @@ interface Props {
   post?: ListingPost;
   orderId?: string;
   onClose: () => void;
-  onPaid?: (order: SolOrder) => void;
+  onPaid?: (order: EscrowOrder) => void;
 }
 
 // Everything that differs between the two networks.
@@ -38,11 +28,6 @@ const CHAINS = {
     explorerName: 'Solscan',
     tokens: ['USDC', 'SOL'],
     Mark: SolanaMark,
-    getQuote: getSolQuote,
-    createOrder: createSolOrder,
-    getOrder: getSolOrder,
-    checkOrder: checkSolOrder,
-    cancelOrder: cancelSolOrder,
     describe: (t: string, opt?: { solUsd?: number; hiveUsd?: number }) =>
       t === 'USDC' ? 'Digital dollar · price never moves' : opt?.solUsd ? `1 SOL ≈ $${opt.solUsd.toFixed(2)}` : 'Unavailable right now',
     wallets: 'Phantom, Solflare, Backpack or any Solana Pay wallet',
@@ -53,11 +38,6 @@ const CHAINS = {
     explorerName: 'HiveHub',
     tokens: ['HBD', 'HIVE'],
     Mark: HiveMark,
-    getQuote: getHiveQuote,
-    createOrder: createHiveOrder,
-    getOrder: getHiveOrder,
-    checkOrder: checkHiveOrder,
-    cancelOrder: cancelHiveOrder,
     describe: (t: string, opt?: { solUsd?: number; hiveUsd?: number }) =>
       t === 'HBD' ? 'Hive Backed Dollar · ≈ $1 each' : opt?.hiveUsd ? `1 HIVE ≈ $${opt.hiveUsd.toFixed(3)}` : 'Unavailable right now',
     wallets: 'your phone (opens HiveSigner)',
@@ -86,26 +66,30 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   const [token, setToken] = useState<string>(C.tokens[0]);
   const [keychainBusy, setKeychainBusy] = useState(false);
   const hasKeychain = useMemo(() => isHive && Boolean(getKeychain()), [isHive]);
-  const [order, setOrder] = useState<SolOrder | null>(null);
+  const [order, setOrder] = useState<EscrowOrder | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const mobile = useMemo(isMobileDevice, []);
+  const [cluster, setCluster] = useState<string | undefined>();
+  useEffect(() => {
+    getEscrowConfig().then((r) => r.ok && r.chains && setCluster(r.chains.solana?.cluster));
+  }, []);
 
   // Load the quote (new payment) or the existing order (resume).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (orderId) {
-        const r = await C.getOrder(orderId);
+        const r = await getEscrowOrder(orderId);
         if (cancelled) return;
         if (r.ok && r.order) {
           setOrder(r.order);
           setQr(r.qr || null);
         } else setError(r.error || 'Could not load this payment.');
       } else if (post) {
-        const r = await C.getQuote(post.id);
+        const r = await getEscrowQuote(chain, post.id);
         if (cancelled) return;
         if (r.ok) {
           setQuote(r as SolQuote);
@@ -116,7 +100,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
     return () => {
       cancelled = true;
     };
-  }, [orderId, post, C]);
+  }, [orderId, post, chain, C]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -125,9 +109,9 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   }, [onClose]);
 
   const applyOrder = useCallback(
-    (next: SolOrder) => {
+    (next: EscrowOrder) => {
       setOrder((prev) => {
-        if (prev && prev.status !== 'paid' && next.status === 'paid') onPaid?.(next);
+        if (prev && prev.status !== 'held' && next.status === 'held') onPaid?.(next);
         return { ...next, payUrl: next.payUrl ?? prev?.payUrl ?? null };
       });
     },
@@ -135,14 +119,14 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   );
 
   // While waiting: ask the server to look on-chain every few seconds, and listen for pushes.
-  const waiting = order && (order.status === 'pending' || order.status === 'confirming');
+  const waiting = order && (order.status === 'awaiting_payment' || order.status === 'confirming');
   useEffect(() => {
     if (!order || !waiting) return;
     const t = setInterval(async () => {
-      const r = await C.checkOrder(order.id);
+      const r = await checkEscrowOrder(order.id);
       if (r.ok && r.order) applyOrder(r.order);
     }, 4000);
-    const off = onSolOrderUpdate((o) => o.id === order.id && applyOrder(o));
+    const off = onSolOrderUpdate((o) => o.id === order.id && applyOrder(o as unknown as EscrowOrder));
     return () => {
       clearInterval(t);
       off();
@@ -150,13 +134,13 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   }, [order?.id, waiting, applyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const countdown = useCountdown(order && waiting ? order.quoteExpiresAt : null);
-  const quoteExpired = Boolean(countdown && countdown.left === 0 && order?.status === 'pending');
+  const quoteExpired = Boolean(countdown && countdown.left === 0 && order?.status === 'awaiting_payment');
 
   const start = async () => {
     if (!post) return;
     setBusy(true);
     setError('');
-    const r = await C.createOrder(post.id, token);
+    const r = await createEscrowOrder(chain, post.id, token);
     setBusy(false);
     if (r.ok && r.order) {
       setOrder(r.order);
@@ -165,11 +149,11 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   };
 
   const newQuote = async () => {
-    if (order && order.status === 'pending') await C.cancelOrder(order.id);
+    // (Unpaid requests simply expire; nobody but an admin can cancel an order.)
     setOrder(null);
     setQr(null);
     if (post) {
-      const r = await C.getQuote(post.id);
+      const r = await getEscrowQuote(chain, post.id);
       if (r.ok) setQuote(r as SolQuote);
     } else onClose();
   };
@@ -182,7 +166,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
   };
 
   const title = order?.listingTitle || post?.title || '';
-  const paid = order && ['paid', 'shipped', 'delivered'].includes(order.status);
+  const paid = order && !['awaiting_payment', 'confirming', 'expired', 'cancelled'].includes(order.status);
 
   return createPortal(
     <div
@@ -210,7 +194,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               </span>
               <div className="min-w-0">
                 <h3 id="solana-pay-title" className="text-base font-black leading-tight">
-                  {paid ? 'Payment confirmed' : C.title}
+                  {paid ? 'Payment secured in escrow' : C.title}
                 </h3>
                 <p className="text-[11px] text-white/70 truncate">{title}</p>
               </div>
@@ -219,7 +203,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               <X className="w-4 h-4" />
             </button>
           </div>
-          {(quote?.cluster || order?.cluster) === 'devnet' && (
+          {!isHive && cluster === 'devnet' && (
             <p className="mt-3 text-[10px] font-bold text-amber-200 bg-amber-500/15 border border-amber-300/30 rounded-lg px-2 py-1">
               Test network (devnet): use devnet tokens only.
             </p>
@@ -294,9 +278,9 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               {quote.seller && (
                 <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid directly to</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Held by AgentsHQ Escrow for</p>
                     <p className="text-sm font-black text-slate-900 truncate">{quote.seller.name}</p>
-                    <p className="text-[11px] font-mono text-slate-500">{quote.seller.wallet}</p>
+                    <p className="text-[11px] text-slate-500">Released only after delivery is confirmed</p>
                   </div>
                   {quote.seller.ownershipVerified ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-full shrink-0">
@@ -311,11 +295,14 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               <ul className="space-y-1.5 text-[11px] text-slate-600">
                 <li className="flex gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  Your payment goes straight from your wallet to the seller. AgentsHQ never holds your money and will never ask for your seed phrase.
+                  <span>
+                    <strong className="text-slate-800">Buyer protection:</strong> your payment goes into the AgentsHQ escrow, not to the seller. It's released only after you confirm delivery and an
+                    AgentsHQ admin approves, or refunded if something goes wrong.
+                  </span>
                 </li>
                 <li className="flex gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  The amount is locked for 20 minutes and checked on the blockchain before the seller is told it's paid.
+                  You can report a problem or open a dispute at any time. AgentsHQ will never ask for your seed phrase or private keys.
                 </li>
               </ul>
 
@@ -337,7 +324,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
             <>
               <div className="flex items-center justify-between">
                 <OrderStatusChip status={order.status} />
-                {countdown && order.status === 'pending' && (
+                {countdown && order.status === 'awaiting_payment' && (
                   <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${countdown.left < 120000 ? 'text-red-600' : 'text-slate-500'}`}>
                     <Clock className="w-3.5 h-3.5" /> Price locked {countdown.text}
                   </span>
@@ -413,7 +400,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
 
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-slate-500">To ({order.sellerName})</span>
+                  <span className="text-[11px] font-bold text-slate-500">To AgentsHQ Escrow</span>
                   <button type="button" onClick={() => copy(order.recipient, 'to')} className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-800 cursor-pointer">
                     {shortAddress(order.recipient)} {copied === 'to' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-400" />}
                   </button>
@@ -438,11 +425,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                 {order.status === 'confirming' ? `Payment seen, waiting for ${C.network} to make it final…` : 'Waiting for your payment…'}
               </div>
 
-              {order.status === 'pending' && !quoteExpired && (
-                <button type="button" onClick={newQuote} className="w-full text-[11px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer">
-                  Cancel this payment request
-                </button>
-              )}
+              <p className="text-[10px] text-center text-slate-400">Funds are held in escrow for {order.sellerName} until delivery is confirmed.</p>
             </>
           )}
 
@@ -454,16 +437,19 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               </div>
               <div>
                 <p className="text-xl font-black text-slate-900">
-                  {order.amount} {order.token} paid
+                  {order.amount} {order.token} secured
                 </p>
-                <p className="text-xs text-slate-500 mt-1">Confirmed on {C.network}. {order.sellerName} has been notified.</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Confirmed on {C.network} and held safely in AgentsHQ escrow. {order.sellerName} has been told to deliver. The money is released to them only after you confirm
+                  delivery and an admin approves.
+                </p>
               </div>
               {order.explorer && (
                 <a href={order.explorer} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-black text-violet-700 hover:underline">
                   View transaction on {C.explorerName} <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
-              <p className="text-[11px] text-slate-500">Track delivery under Wallet → Crypto orders.</p>
+              <p className="text-[11px] text-slate-500">Track it, confirm delivery or report a problem under Wallet → Escrow orders.</p>
               <button type="button" onClick={onClose} className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black cursor-pointer">
                 Done
               </button>

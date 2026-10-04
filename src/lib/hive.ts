@@ -24,14 +24,6 @@ export const getHiveChallenge = (): Promise<Result<{ message: string; account: s
 export const submitHiveSignature = (signature: string): Promise<Result<{ payout: HivePayout }>> =>
   apiCall('/api/me/hive/payout/verify-ownership', { body: { signature } });
 
-export const getHiveQuote = (listingId: string): Promise<Result<SolQuote>> => apiCall(`/api/hive/quote/${id(listingId)}`, { method: 'GET' });
-export const createHiveOrder = (listingId: string, token: string): Promise<Result<{ order: SolOrder; qr: string }>> => apiCall('/api/hive/orders', { body: { listingId, token } });
-export const getHiveOrder = (orderId: string): Promise<Result<{ order: SolOrder; qr: string | null }>> => apiCall(`/api/hive/orders/${id(orderId)}`, { method: 'GET' });
-export const checkHiveOrder = (orderId: string): Promise<Result<{ order: SolOrder }>> => apiCall(`/api/hive/orders/${id(orderId)}/check`, { body: {} });
-export const cancelHiveOrder = (orderId: string): Promise<Result<{ order: SolOrder }>> => apiCall(`/api/hive/orders/${id(orderId)}/cancel`, { body: {} });
-export const markHiveOrderShipped = (orderId: string, note: string): Promise<Result<{ order: SolOrder }>> => apiCall(`/api/hive/orders/${id(orderId)}/ship`, { body: { note } });
-export const confirmHiveOrderReceived = (orderId: string): Promise<Result<{ order: SolOrder }>> => apiCall(`/api/hive/orders/${id(orderId)}/received`, { body: {} });
-export const listHiveOrders = (): Promise<Result<{ orders: SolOrder[] }>> => apiCall('/api/hive/orders', { method: 'GET' });
 export const getHiveChainRecord = (listingId: string, deep = false): Promise<Result<ChainRecord>> =>
   apiCall(`/api/chain/hive/listings/${id(listingId)}${deep ? '?deep=1' : ''}`, { method: 'GET', auth: false });
 

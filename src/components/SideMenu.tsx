@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset, Sun, Moon } from 'lucide-react';
+import { X, Bell, Wallet, Bot, LogOut, ChevronRight, UserCircle2, Headset, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { useTheme } from '../lib/theme';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { Footer } from './Footer';
@@ -19,6 +19,8 @@ interface SideMenuProps {
   onRequireAuth: () => void;
   // Verified accounts only: link to priority WhatsApp/email support.
   prioritySupportHref?: string;
+  // AgentsHQ admins only: opens the escrow admin console.
+  onOpenAdmin?: () => void;
 }
 
 export const SideMenu: React.FC<SideMenuProps> = ({
@@ -34,6 +36,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   onSignOut,
   onRequireAuth,
   prioritySupportHref,
+  onOpenAdmin,
 }) => {
   const [theme, setTheme] = useTheme();
   useBodyScrollLock(isOpen);
@@ -174,6 +177,21 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
+
+              {onOpenAdmin && (
+                <button
+                  id="menu-escrow-admin"
+                  type="button"
+                  onClick={() => go(onOpenAdmin)}
+                  className="w-full flex items-center justify-between px-3 py-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center space-x-3">
+                    <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                    <span className="text-sm font-bold">Escrow admin</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-white/60" />
+                </button>
+              )}
 
               <button
                 type="button"
