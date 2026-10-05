@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import { useSiteSettings, AnnouncementBar, MaintenanceScreen } from './components/SiteStatus';
 import {
   Search,
   TrendingUp,
@@ -232,6 +233,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isAiAgentsModalOpen, setIsAiAgentsModalOpen] = useState(false);
   // Escrow admins (the server decides; this only shows the menu entry).
   const [isAdmin, setIsAdmin] = useState(false);
+  const siteSettings = useSiteSettings();
   const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
   useEffect(() => {
     if (isGuest) {
@@ -680,6 +682,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     <div className="min-h-dvh flex flex-col selection:bg-red-500 selection:text-white w-full relative overflow-x-hidden">
       {/* Calm canvas with faint colour glows (fixed, gradients only, so it's free while scrolling) */}
       <div className="aurora-canvas" aria-hidden="true" />
+      {siteSettings?.maintenance && !isAdmin && <MaintenanceScreen message={siteSettings.maintenanceMessage} />}
 
       {/* Responsive App Viewport Container: Full screen width on desktop */}
       <div 
@@ -715,6 +718,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-32 md:pb-14"
           style={{ paddingTop: headerHeight ? headerHeight + 20 : undefined }}
         >
+          <AnnouncementBar settings={siteSettings} />
           {/* Active Tab Routing */}
           {activeTab === 'feed' && (
             <div id="feed-view-container" className="space-y-5">

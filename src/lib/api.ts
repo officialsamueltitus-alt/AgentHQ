@@ -20,7 +20,15 @@ export interface UserRecord {
   profile?: PosterProfile;
 }
 
+// The /admin panel runs on its own page and swaps in its admin session token here, so shared
+// API helpers (e.g. the escrow console) authenticate as the admin there — never in the main app.
+let tokenOverride: string | null = null;
+export function setApiTokenOverride(token: string | null) {
+  tokenOverride = token;
+}
+
 export function getToken(): string | null {
+  if (tokenOverride) return tokenOverride;
   try {
     return localStorage.getItem(TOKEN_KEY);
   } catch {
@@ -493,6 +501,14 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
       'notification',
       handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
     );
+    // Owner changed the site settings (maintenance, announcement) from /admin.
+    es.addEventListener('site-settings', (e) => {
+      try {
+        window.dispatchEvent(new CustomEvent('agentshq-site-settings', { detail: JSON.parse((e as MessageEvent).data) }));
+      } catch {
+        // ignore malformed events
+      }
+    });
     // Solana order updates (payment confirmed, shipped, …) — any open order view listens for this.
     es.addEventListener('sol-order', (e) => {
       try {
