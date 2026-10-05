@@ -16,7 +16,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm my-auto bg-white rounded-3xl shadow-2xl p-5 sm:p-6"
+        className="w-full max-w-md my-auto bg-white rounded-3xl shadow-2xl p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">

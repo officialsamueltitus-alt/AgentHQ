@@ -1,13 +1,5 @@
 import React from 'react';
-import { 
-  Home, 
-  Compass, 
-  ShieldCheck, 
-  Heart, 
-  Bookmark, 
-  User, 
-  Plus
-} from 'lucide-react';
+import { Home, Compass, ShieldCheck, Bookmark } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
@@ -16,87 +8,67 @@ interface BottomNavProps {
   likedCount: number;
 }
 
-export const BottomNav: React.FC<BottomNavProps> = ({
-  activeTab,
-  setActiveTab,
-  onOpenCreate,
-  likedCount,
-}) => {
-  const handleTabClick = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
+type Tab = 'feed' | 'explore' | 'pricing' | 'liked';
+const TABS: { id: Tab; label: string; Icon: typeof Home }[] = [
+  { id: 'feed', label: 'Feed', Icon: Home },
+  { id: 'explore', label: 'Explore', Icon: Compass },
+  { id: 'pricing', label: 'Pricing', Icon: ShieldCheck },
+  { id: 'liked', label: 'Saved', Icon: Bookmark },
+];
+
+// Floating "liquid glass" tab bar (iOS style): inset from the edges, above the home indicator,
+// with a highlight that slides to the active tab.
+export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, likedCount }) => {
+  const handleTabClick = (tab: Tab) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   };
+  const activeIndex = TABS.findIndex((t) => t.id === activeTab);
 
   return (
-    <nav 
+    <nav
       id="bottom-navigation-bar"
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel !border-b-0 !border-l-0 !border-r-0 !border-t !border-white/60 shadow-lg pb-safe"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pointer-events-none"
     >
-      <div className="w-full max-w-md sm:max-w-lg mx-auto px-2 py-1.5 flex items-center justify-between">
-        {/* Feed Tab */}
-        <button
-          id="nav-tab-feed"
-          type="button"
-          onClick={() => handleTabClick('feed')}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[44px] rounded-xl transition-all cursor-pointer ${
-            activeTab === 'feed' ? 'text-red-600 font-bold scale-105 glass-pill shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Home className={`w-5 h-5 ${activeTab === 'feed' ? 'stroke-[2.5]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 font-semibold">Feed</span>
-        </button>
-
-        {/* Explore / Categories */}
-        <button
-          id="nav-tab-explore"
-          type="button"
-          onClick={() => handleTabClick('explore')}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[44px] rounded-xl transition-all cursor-pointer ${
-            activeTab === 'explore' ? 'text-red-600 font-bold scale-105 glass-pill shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Compass className={`w-5 h-5 ${activeTab === 'explore' ? 'stroke-[2.5]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 font-semibold">Explore</span>
-        </button>
-
-        {/* Pricing Tab */}
-        <button
-          id="nav-tab-pricing"
-          type="button"
-          onClick={() => handleTabClick('pricing')}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[44px] rounded-xl transition-all cursor-pointer ${
-            activeTab === 'pricing' ? 'text-red-600 font-bold scale-105 glass-pill shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <ShieldCheck className={`w-5 h-5 ${activeTab === 'pricing' ? 'stroke-[2.5]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 font-semibold">Pricing</span>
-        </button>
-
-        {/* Saved / Bookmarks */}
-        <button
-          id="nav-tab-liked"
-          type="button"
-          onClick={() => handleTabClick('liked')}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[44px] relative rounded-xl transition-all cursor-pointer ${
-            activeTab === 'liked' ? 'text-amber-600 font-bold scale-105 glass-pill shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <div className="relative">
-            <Bookmark className={`w-5 h-5 ${activeTab === 'liked' ? 'fill-amber-500 stroke-[2.5]' : 'stroke-2'}`} />
-            {likedCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-white text-[8px] font-black flex items-center justify-center shadow-2xs">
-                {likedCount}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] mt-0.5 font-semibold">Saved</span>
-        </button>
-
+      <div className="liquid-glass pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5">
+        <div className="relative grid grid-cols-4">
+          {activeIndex >= 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,0.45)] transition-transform duration-500 ease-[cubic-bezier(0.22,1.2,0.36,1)] dark-tab-thumb"
+              style={{ width: '25%', transform: `translateX(${activeIndex * 100}%)` }}
+            />
+          )}
+          {TABS.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                id={`nav-tab-${id}`}
+                type="button"
+                onClick={() => handleTabClick(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[50px] rounded-full transition-colors cursor-pointer ${
+                  active ? (id === 'liked' ? 'text-amber-600' : 'text-[var(--brand)]') : 'text-slate-500'
+                }`}
+              >
+                <span className="relative">
+                  <Icon className={`w-[21px] h-[21px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'} ${id === 'liked' && active ? 'fill-amber-500' : ''}`} />
+                  {id === 'liked' && likedCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-white text-[8px] font-black flex items-center justify-center ring-2 ring-white">
+                      {likedCount}
+                    </span>
+                  )}
+                </span>
+                <span className={`text-[10px] tracking-tight ${active ? 'font-black' : 'font-semibold'}`}>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
 };
-

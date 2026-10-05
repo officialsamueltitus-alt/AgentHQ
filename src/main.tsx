@@ -7,6 +7,7 @@ import { CurrencyProvider } from './utils/currency.tsx';
 import { AuthGate, AuthedState } from './components/AuthGate.tsx';
 const LegalPage = lazy(() => import('./components/LegalPage.tsx').then((m) => ({ default: m.LegalPage })));
 const ForgotPasswordScreen = lazy(() => import('./components/ForgotPasswordScreen.tsx').then((m) => ({ default: m.ForgotPasswordScreen })));
+const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
 import { clearLegacyLocalData } from './lib/accountStorage.ts';
 
 clearLegacyLocalData();
@@ -84,6 +85,13 @@ if (resetToken) {
   rootElement.render(
     <StrictMode>
       <Suspense fallback={null}><LegalPage type="terms" /></Suspense>
+    </StrictMode>,
+  );
+} else if (pathname === '/admin') {
+  // Owner control panel: its own password and session, separate from user accounts.
+  rootElement.render(
+    <StrictMode>
+      <Suspense fallback={null}><AdminApp /></Suspense>
     </StrictMode>,
   );
 } else if (pathname === '/privacy-policy') {

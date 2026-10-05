@@ -20,7 +20,15 @@ export interface UserRecord {
   profile?: PosterProfile;
 }
 
+// The /admin panel runs on its own page and swaps in its admin session token here, so shared
+// API helpers (e.g. the escrow console) authenticate as the admin there — never in the main app.
+let tokenOverride: string | null = null;
+export function setApiTokenOverride(token: string | null) {
+  tokenOverride = token;
+}
+
 export function getToken(): string | null {
+  if (tokenOverride) return tokenOverride;
   try {
     return localStorage.getItem(TOKEN_KEY);
   } catch {
@@ -44,7 +52,7 @@ export function clearToken() {
   }
 }
 
-async function apiCall(
+export async function apiCall(
   path: string,
   options: { method?: string; body?: Record<string, unknown> | unknown; auth?: boolean } = {},
   timeoutMs = 30000
@@ -176,12 +184,14 @@ export interface WalletTransaction {
   id: string;
   type: 'credit' | 'debit';
   amount: number;
+  /** 'USD' for the $5 listing credits; older credits are 'NGN'. */
+  currency?: 'USD' | 'NGN';
   reason: string;
   postTitle?: string;
   createdAt: number;
 }
 
-export async function getWallet(): Promise<{ ok: boolean; balance?: number; transactions?: WalletTransaction[]; error?: string }> {
+export async function getWallet(): Promise<{ ok: boolean; usdBalance?: number; balance?: number; transactions?: WalletTransaction[]; error?: string }> {
   return apiCall('/api/wallet', { method: 'GET' });
 }
 
@@ -191,7 +201,7 @@ export async function requestWithdrawal(): Promise<{ ok: boolean; paused?: boole
 
 // ============================= MARKETPLACE =============================
 
-type Result<T> = { ok: boolean; error?: string } & Partial<T>;
+export type Result<T> = { ok: boolean; error?: string } & Partial<T>;
 
 // Server listing → the shape the UI components use.
 interface ServerListing extends Omit<ListingPost, 'createdAt'> {
@@ -493,6 +503,22 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
       'notification',
       handlers.onNotification && ((n) => handlers.onNotification!(toNotification(n)))
     );
+    // Owner changed the site settings (maintenance, announcement) from /admin.
+    es.addEventListener('site-settings', (e) => {
+      try {
+        window.dispatchEvent(new CustomEvent('agentshq-site-settings', { detail: JSON.parse((e as MessageEvent).data) }));
+      } catch {
+        // ignore malformed events
+      }
+    });
+    // Solana order updates (payment confirmed, shipped, …) — any open order view listens for this.
+    es.addEventListener('sol-order', (e) => {
+      try {
+        window.dispatchEvent(new CustomEvent('agentshq-sol-order', { detail: JSON.parse((e as MessageEvent).data) }));
+      } catch {
+        // ignore malformed events
+      }
+    });
   };
 
   connect();

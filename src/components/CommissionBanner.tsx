@@ -18,11 +18,13 @@ export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 
 
   if (variant === 'detail') {
     return (
-      <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-400/60">
+      <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/12 to-emerald-500/[0.03] border border-emerald-500/25">
         <div className="flex items-start gap-2.5">
-          <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <span className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
+          </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-wider text-amber-800">Affiliate commission</p>
+            <p className="text-[11px] font-black uppercase tracking-wider text-emerald-800">Referral commission</p>
             {earn ? (
               <p className="text-xl font-black text-emerald-700 leading-tight">
                 Earn {earn}
@@ -31,7 +33,7 @@ export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 
             ) : (
               <p className="text-base font-black text-emerald-700">{note}</p>
             )}
-            <p className="text-xs text-amber-900 mt-1">
+            <p className="text-xs text-emerald-900/70 mt-1">
               Paid by the poster to anyone who brings a paying buyer, tenant or client for this listing.
               {earn && note ? ` ${note}.` : ''}
             </p>
@@ -42,22 +44,22 @@ export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 
   }
 
   return (
-    <div className="mb-2.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between gap-2 shadow-2xs">
-      <div className="flex items-center gap-1.5 min-w-0">
-        <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+    <div className="px-3 py-2 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/[0.06] to-transparent border border-emerald-500/20 flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-[0_6px_14px_-6px_rgba(16,185,129,0.8)]">
+          <Sparkles className="w-3.5 h-3.5" />
+        </span>
         <div className="min-w-0 leading-tight">
-          <span className="block text-sm font-black text-emerald-700 truncate">
+          <span className="block text-[13px] font-black text-emerald-800 truncate">
             {earn ? `Earn ${earn}` : note}
-            {equivalent && <span className="text-[11px] font-bold text-emerald-800/80"> ≈ {equivalent}</span>}
+            {equivalent && <span className="text-[11px] font-bold text-emerald-700/70"> ≈ {equivalent}</span>}
           </span>
-          <span className="block text-[10px] font-bold text-amber-800 truncate">
-            Affiliate commission{earn && note ? ` · ${note}` : ''}
+          <span className="block text-[10px] font-semibold text-emerald-900/60 truncate">
+            Referral commission{earn && note ? ` · ${note}` : ''}
           </span>
         </div>
       </div>
-      <span className="text-[10px] font-black uppercase text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded-md shrink-0">
-        Earn Bounty
-      </span>
+      <span className="text-[10px] font-black text-emerald-800 bg-white/80 border border-emerald-500/20 px-2 py-0.5 rounded-full shrink-0">Refer & earn</span>
     </div>
   );
 };

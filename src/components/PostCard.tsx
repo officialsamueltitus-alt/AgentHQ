@@ -30,6 +30,8 @@ interface PostCardProps {
   onOpenShare: (post: ListingPost) => void;
   onOpenDetail: (post: ListingPost) => void;
   onOpenProfile: (poster: PosterProfile) => void;
+  // Position in the feed (for a gentle staggered entrance on first paint).
+  index?: number;
 }
 
 export const PostCard: React.FC<PostCardProps> = ({
@@ -41,6 +43,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   onOpenShare,
   onOpenDetail,
   onOpenProfile,
+  index = 0,
 }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [likeAnimating, setLikeAnimating] = useState(false);
@@ -90,152 +93,65 @@ export const PostCard: React.FC<PostCardProps> = ({
     }
   };
 
+  const typeLabel = (post.categoryLabel || post.category).replace(new RegExp(`^${post.type}\\s+`, 'i'), '');
+  const stop = (fn: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
+
   return (
     <article
       id={`post-card-${post.id}`}
-      className={`feed-card glass-card glass-card-hover rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col group ${
-        isFeaturedNow(post) ? 'featured-glow' : ''
-      }`}
+      style={{ animationDelay: `${Math.min(index, 6) * 60}ms` }}
+      className={`feed-card rise-in glass-card glass-card-hover rounded-[28px] overflow-hidden flex flex-col group p-2 ${isFeaturedNow(post) ? 'featured-glow' : ''}`}
     >
-      {/* Poster Information Header */}
-      <div className="p-3.5 sm:p-4 pb-2.5 flex items-center justify-between gap-2 border-b border-white/40">
-        <div className="flex items-center space-x-2.5 min-w-0">
-          {/* Profile Picture (Tap opens profile) */}
-          <div 
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenProfile(post.poster);
-            }}
-            className="relative cursor-pointer shrink-0 group/avatar"
-            title={`View ${post.poster.name}'s Profile`}
-          >
-            <img
-              src={post.poster.avatar}
-              alt={post.poster.name}
-              className="w-11 h-11 rounded-full object-cover ring-2 ring-red-500/30 group-hover/avatar:ring-red-600 transition-all active:scale-95"
-            />
-            {post.poster.verified && (
-              <div className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full p-0.5 shadow-xs">
-                <CheckCircle className="w-3.5 h-3.5 text-red-600 fill-red-600 text-white" />
-              </div>
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex items-center space-x-1.5">
-              <h4 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenProfile(post.poster);
-                }}
-                className="font-bold text-sm text-slate-900 hover:text-red-600 cursor-pointer transition-colors truncate"
-              >
-                {post.poster.name}
-              </h4>
-              {/* User Rating Badge */}
-              <span 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenProfile(post.poster);
-                }}
-                className="inline-flex items-center space-x-0.5 text-amber-500 hover:text-amber-600 font-black text-[11px] cursor-pointer shrink-0"
-              >
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span>{post.poster.rating.toFixed(1)}</span>
-              </span>
-
-              {/* Poster Role Badge (external users only see user role, not earnings or activity breakdown) */}
-              <span 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenProfile(post.poster);
-                }}
-                className={`inline-flex items-center space-x-0.5 font-bold text-[10px] px-1.5 py-0.5 rounded cursor-pointer shrink-0 transition-colors ${
-                  post.poster.tier === 2 
-                    ? 'text-amber-800 bg-amber-500/15 border border-amber-300/80 hover:bg-amber-500/25'
-                    : post.poster.tier === 1
-                    ? 'text-indigo-700 bg-indigo-500/15 border border-indigo-200/80 hover:bg-indigo-500/25'
-                    : 'text-slate-700 bg-slate-200/50 border border-slate-300/60 hover:bg-slate-200/70'
-                }`}
-                title={`Role: ${tierDef.title}`}
-              >
-                <Award className="w-2.5 h-2.5 text-current" />
-                <span>{tierDef.badge}</span>
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 truncate">{post.poster.headline}</p>
-            <div className="flex items-center space-x-1.5 text-[10px] text-slate-400 mt-0.5">
-              <span>{post.createdAt}</span>
-              <span>•</span>
-              <span className="flex items-center text-slate-500 truncate">
-                <MapPin className="w-3 h-3 text-red-500 mr-0.5 inline shrink-0" />
-                {post.neighborhood}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Contact Me Header Trigger in Glass Form */}
-        <button
-          id={`btn-contact-quick-${post.id}`}
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenContact(post);
-          }}
-          className="glass-button px-2.5 sm:px-3 py-1.5 rounded-full text-red-600 text-xs font-bold transition-colors flex items-center space-x-1 shrink-0 cursor-pointer"
-          title="Contact poster"
-        >
-          <MessageCircle className="w-3.5 h-3.5" />
-          <span className="hidden xs:inline">Contact</span>
-        </button>
-      </div>
-
-      {/* Image Gallery Showcase */}
-      <div 
-        className="relative w-full aspect-[16/10] bg-slate-900 overflow-hidden cursor-pointer select-none"
-        onClick={() => onOpenDetail(post)}
-      >
+      {/* Photo */}
+      <div className="relative w-full aspect-[4/3] rounded-[22px] bg-slate-200 overflow-hidden cursor-pointer select-none" onClick={() => onOpenDetail(post)}>
         <img
           src={post.images[currentImageIndex]}
           alt={post.title}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
+          className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
           loading="lazy"
           decoding="async"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10 pointer-events-none" />
 
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
-
-        {/* Top Floating Badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2 pointer-events-none">
+          <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
             {isFeaturedNow(post) && (
-              <span className="featured-badge-glow text-[10px] font-black tracking-wider px-2 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white border border-amber-200 shadow-sm shrink-0">
-                🔥 FEATURED
+              <span className="featured-badge-glow text-[10px] font-black tracking-wide px-2.5 h-7 inline-flex items-center rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white">
+                Featured
               </span>
             )}
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm glass-pill truncate ${getCategoryBadgeClass(post.category)}`}>
-              {post.type}: {(post.categoryLabel || post.category).replace(new RegExp(`^${post.type}\\s+`, 'i'), '').toUpperCase()}
+            <span className="photo-chip text-[11px] font-bold h-7 px-2.5 inline-flex items-center rounded-full max-w-full">
+              <span className="truncate">
+                {post.type} · <span className="capitalize">{typeLabel}</span>
+              </span>
             </span>
           </div>
+          <button
+            id={`btn-bookmark-${post.id}`}
+            type="button"
+            onClick={handleBookmarkClick}
+            className={`pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${post.isBookmarked ? 'bg-amber-400 text-white shadow-lg' : 'photo-chip text-slate-800'}`}
+            title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+            aria-label={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+          >
+            <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-white' : ''}`} />
+          </button>
+        </div>
 
-          <span className="text-xs font-bold text-white bg-slate-950/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 shadow-sm flex items-center space-x-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-            <span>{post.availability}</span>
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none">
+          <div className="photo-chip rounded-2xl px-3 py-1.5 flex items-baseline gap-1 max-w-[75%]">
+            <span className="text-[17px] font-black tracking-tight truncate">{price.text}</span>
+            {post.pricePeriod && <span className="text-[11px] font-semibold text-slate-500">{post.pricePeriod}</span>}
+          </div>
+          <span className="photo-chip-dark text-[10px] font-bold h-6 px-2 inline-flex items-center gap-1 rounded-full shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            {post.availability}
           </span>
         </div>
 
-        {/* Bottom Floating Price Tag inside Image in Glass Form */}
-        <div className="absolute bottom-3 left-3 pointer-events-none">
-          <div className="glass-panel px-3 py-1.5 rounded-xl shadow-md border border-white/70 flex items-baseline space-x-1">
-            <span className="text-lg font-black text-slate-950 tracking-tight">{price.text}</span>
-            <span className="text-xs font-medium text-slate-600">{post.pricePeriod}</span>
-            {price.original && <span className="text-[10px] font-bold text-slate-500 ml-1">({price.original})</span>}
-          </div>
-        </div>
-
-        {/* Image Controls (if multiple) in Glass Form */}
         {post.images.length > 1 && (
           <>
             <button
@@ -243,147 +159,112 @@ export const PostCard: React.FC<PostCardProps> = ({
               type="button"
               onClick={prevImage}
               aria-label="Previous image"
-              className="glass-button absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-slate-800 flex items-center justify-center shadow-md opacity-85 hover:opacity-100 transition-opacity"
+              className="photo-chip absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-90 transition-opacity"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               id={`btn-next-img-${post.id}`}
               type="button"
               onClick={nextImage}
               aria-label="Next image"
-              className="glass-button absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-slate-800 flex items-center justify-center shadow-md opacity-85 hover:opacity-100 transition-opacity"
+              className="photo-chip absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-90 transition-opacity"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
-
-            {/* Dots */}
-            <div className="absolute bottom-3 right-3 flex items-center space-x-1.5 bg-black/40 backdrop-blur-xs px-2 py-1 rounded-full pointer-events-none">
+            <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex items-center gap-1 pointer-events-none">
               {post.images.map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`w-1.5 h-1.5 rounded-full transition-all ${
-                    idx === currentImageIndex ? 'bg-white w-3' : 'bg-white/50'
-                  }`}
-                />
+                <span key={idx} className={`h-1.5 rounded-full transition-all ${idx === currentImageIndex ? 'bg-white w-4' : 'bg-white/60 w-1.5'}`} />
               ))}
             </div>
           </>
         )}
       </div>
 
-      {/* Card Content */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+      {/* Body */}
+      <div className="px-2.5 pt-3 pb-1.5 flex-1 flex flex-col">
         <div onClick={() => onOpenDetail(post)} className="cursor-pointer">
-          {/* Poster's Optional Affiliate Commission Badge - Clearly shown on feed */}
-          <CommissionBanner post={post} />
-
-          {/* Post Title in Sleek Red */}
-          <h3 className="text-lg font-extrabold text-red-600 hover:text-red-700 transition-colors tracking-tight leading-snug line-clamp-2">
-            {post.title}
-          </h3>
-
-          {/* Location details */}
-          <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1 font-medium">
-            <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
-            <span className="truncate">{post.location}</span>
-          </div>
-
-          {/* Description */}
-          <p className="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">
-            {isExpandedDesc ? post.description : `${post.description.slice(0, 130)}...`}
-            {post.description.length > 130 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsExpandedDesc(!isExpandedDesc);
-                }}
-                className="ml-1 text-red-600 font-bold hover:underline"
-              >
-                {isExpandedDesc ? 'Show less' : 'Read more'}
-              </button>
-            )}
+          <h3 className="text-[17px] font-black text-slate-950 tracking-tight leading-snug line-clamp-2">{post.title}</h3>
+          <p className="flex items-center gap-1 text-[13px] text-slate-500 mt-1 font-medium truncate">
+            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="truncate">{[post.neighborhood, post.location].filter(Boolean).join(', ')}</span>
           </p>
-
-          {/* Feature Chips in Glass Form */}
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {post.features.slice(0, 4).map((feature, i) => (
-              <span
-                key={i}
-                className="text-[11px] font-medium glass-pill text-slate-700 px-2 py-0.5 rounded-lg border border-white/80"
-              >
-                {feature}
-              </span>
-            ))}
+          {post.description && (
+            <p className="text-[13px] text-slate-600 mt-2 leading-relaxed">
+              {isExpandedDesc || post.description.length <= 110 ? post.description : `${post.description.slice(0, 110)}…`}
+              {post.description.length > 110 && (
+                <button type="button" onClick={stop(() => setIsExpandedDesc(!isExpandedDesc))} className="ml-1 text-slate-900 font-bold hover:underline">
+                  {isExpandedDesc ? 'Less' : 'More'}
+                </button>
+              )}
+            </p>
+          )}
+          {post.features.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {post.features.slice(0, 3).map((feature, i) => (
+                <span key={i} className="text-[11px] font-semibold text-slate-600 bg-slate-900/[0.045] px-2 py-0.5 rounded-full">
+                  {feature}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="mt-3">
+            <CommissionBanner post={post} />
           </div>
         </div>
 
-        {/* Sleek Action Bar: Like, Share & Contact Me in Glass Form */}
-        <div className="mt-5 pt-3.5 border-t border-white/60 flex items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0">
-            {/* Like Button — just tells the poster someone liked it; nothing is saved here */}
+        {/* Poster + actions */}
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 border-t border-[var(--hairline)]">
+          <button type="button" onClick={stop(() => onOpenProfile(post.poster))} className="flex items-center gap-2 min-w-0 cursor-pointer group/poster" title={`View ${post.poster.name}'s profile`}>
+            <span className="relative shrink-0">
+              <img src={post.poster.avatar} alt={post.poster.name} className="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm" />
+              {post.poster.verified && (
+                <span className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full">
+                  <CheckCircle className="w-3.5 h-3.5 text-[var(--brand)] fill-[var(--brand)] stroke-white" />
+                </span>
+              )}
+            </span>
+            <span className="min-w-0 text-left">
+              <span className="block text-[12px] font-bold text-slate-900 truncate group-hover/poster:underline">{post.poster.name}</span>
+              <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                <span>{post.poster.rating.toFixed(1)}</span>
+                <span className="truncate">· {post.createdAt}</span>
+              </span>
+            </span>
+          </button>
+
+          <div className="flex items-center gap-1 shrink-0">
             <button
               id={`btn-like-${post.id}`}
               type="button"
               onClick={handleLikeClick}
-              className={`glass-button flex items-center space-x-1 sm:space-x-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-                hasLiked || likeAnimating
-                  ? '!bg-red-500/15 !text-red-600 !border-red-400/40 shadow-xs'
-                  : 'text-slate-600 hover:text-red-600'
-              }`}
+              className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-bold transition-colors cursor-pointer ${hasLiked || likeAnimating ? 'text-[var(--brand)] bg-red-500/10' : 'text-slate-500 hover:bg-slate-900/5'}`}
               title={hasLiked ? 'You liked this listing' : 'Like this listing'}
             >
-              <Heart
-                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 ${
-                  hasLiked || likeAnimating ? 'fill-red-600 text-red-600' : ''
-                } ${likeAnimating ? 'scale-135' : 'scale-100'}`}
-              />
+              <Heart className={`w-4 h-4 transition-transform duration-300 ${hasLiked || likeAnimating ? 'fill-[var(--brand)]' : ''} ${likeAnimating ? 'scale-135' : 'scale-100'}`} />
               <span>{post.likesCount}</span>
             </button>
-
-            {/* Bookmark Button — saves privately to your own Saved tab */}
-            <button
-              id={`btn-bookmark-${post.id}`}
-              type="button"
-              onClick={handleBookmarkClick}
-              className={`glass-button flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl transition-all ${
-                post.isBookmarked ? '!bg-amber-500/15 text-amber-600 !border-amber-400/40 shadow-xs' : 'text-slate-600 hover:text-amber-600'
-              }`}
-              title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
-            >
-              <Bookmark className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${post.isBookmarked ? 'fill-amber-500 text-amber-600' : ''}`} />
-            </button>
-
-            {/* Sleek Share Button in Glass Form */}
             <button
               id={`btn-share-post-${post.id}`}
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenShare(post);
-              }}
-              className="glass-button flex items-center space-x-1 sm:space-x-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
-              title="Share listing and copy link"
+              onClick={stop(() => onOpenShare(post))}
+              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:bg-slate-900/5 cursor-pointer"
+              title="Share listing"
+              aria-label="Share listing"
             >
-              <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 hover:text-red-600 transition-colors" />
-              <span className="hidden xs:inline">Share</span>
+              <Share2 className="w-4 h-4" />
+            </button>
+            <button
+              id={`btn-contact-me-${post.id}`}
+              type="button"
+              onClick={stop(() => onOpenContact(post))}
+              className="btn-ink h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-xs font-black cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              Contact
             </button>
           </div>
-
-          {/* Primary "Contact Me" Popout Trigger in Glass Form */}
-          <button
-            id={`btn-contact-me-${post.id}`}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenContact(post);
-            }}
-            className="glass-button-primary inline-flex items-center justify-center space-x-1 sm:space-x-1.5 px-3 sm:px-4 py-2 rounded-xl text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer shrink-0"
-          >
-            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>Contact Me</span>
-          </button>
         </div>
       </div>
     </article>
