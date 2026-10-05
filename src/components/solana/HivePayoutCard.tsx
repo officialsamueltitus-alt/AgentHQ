@@ -95,7 +95,7 @@ export const HivePayoutCard: React.FC = () => {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-black leading-tight">Hive payments</p>
-          <p className="text-[10px] text-white/70">Get paid in HBD or HIVE, straight to your Hive account</p>
+          <p className="text-[10px] text-white/70">Get paid in HBD or HIVE through AgentsHQ escrow</p>
         </div>
       </div>
 
@@ -162,7 +162,7 @@ export const HivePayoutCard: React.FC = () => {
           <>
             {!payout && (
               <ul className="space-y-1 text-[11px] text-slate-600">
-                <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Buyers pay you directly. AgentsHQ never holds your funds or keys.</li>
+                <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Buyers pay into AgentsHQ escrow. Once the order is confirmed and an admin approves it, the payment is sent to this account.</li>
                 <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Payments count only once they're irreversible on Hive.</li>
               </ul>
             )}

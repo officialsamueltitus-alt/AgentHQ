@@ -123,7 +123,7 @@ export const SolanaPayoutCard: React.FC = () => {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-black leading-tight">Solana Pay</p>
-          <p className="text-[10px] text-white/70">Get paid in USDC or SOL, straight to your wallet</p>
+          <p className="text-[10px] text-white/70">Get paid in USDC or SOL through AgentsHQ escrow</p>
         </div>
         {cluster === 'devnet' && <span className="ml-auto text-[9px] font-black uppercase bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded">Devnet</span>}
       </div>
@@ -215,7 +215,7 @@ export const SolanaPayoutCard: React.FC = () => {
           <>
             {!payout && (
               <ul className="space-y-1 text-[11px] text-slate-600">
-                <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Buyers pay you directly. AgentsHQ never holds your money or keys.</li>
+                <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Buyers pay into AgentsHQ escrow. Once the order is confirmed and an admin approves it, the payment is sent to this wallet.</li>
                 <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Every payment is checked on-chain before you're told it's paid.</li>
               </ul>
             )}

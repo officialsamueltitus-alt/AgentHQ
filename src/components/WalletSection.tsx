@@ -5,13 +5,17 @@ import { SolanaPayoutCard } from './solana/SolanaPayoutCard';
 import { SolanaOrders } from './solana/SolanaOrders';
 import { HivePayoutCard } from './solana/HivePayoutCard';
 
-// Wallet balances are real Naira tracked on the backend — always shown in ₦, never
-// converted to the user's selected display currency (that conversion is only meant for
-// browsing listing prices, not actual account money).
+// Wallet balances are real money tracked on the backend, shown in the currency they were
+// credited in and never converted to the user's display currency (that conversion is only
+// for browsing listing prices). Listing credits are $5 each; older credits were in ₦.
 const formatNaira = (amount: number) => `₦${amount.toLocaleString('en-NG')}`;
+const formatUsd = (amount: number) =>
+  `$${amount.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const formatTx = (tx: WalletTransaction) => (tx.currency === 'USD' ? formatUsd(tx.amount) : formatNaira(tx.amount));
 
 export const WalletSection: React.FC = () => {
-  const [balance, setBalance] = useState<number | null>(null);
+  const [usdBalance, setUsdBalance] = useState<number | null>(null);
+  const [nairaBalance, setNairaBalance] = useState(0);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,7 +26,8 @@ export const WalletSection: React.FC = () => {
     setError('');
     const result = await getWallet();
     if (result.ok) {
-      setBalance(result.balance ?? 0);
+      setUsdBalance(result.usdBalance ?? 0);
+      setNairaBalance(result.balance ?? 0);
       setTransactions(result.transactions || []);
     } else {
       setError(result.error || 'Could not load your wallet.');
@@ -66,10 +71,13 @@ export const WalletSection: React.FC = () => {
             <div className="h-9 w-32 rounded-lg bg-white/15 animate-pulse" />
           ) : (
             <span className="text-3xl sm:text-4xl font-black tracking-tight">
-              {balance !== null ? formatNaira(balance) : '—'}
+              {usdBalance !== null ? formatUsd(usdBalance) : '—'}
             </span>
           )}
-          <p className="text-[11px] text-emerald-100 mt-1">Available balance</p>
+          <p className="text-[11px] text-emerald-100 mt-1">
+            Available balance · $5 for every listing you publish
+            {!loading && nairaBalance > 0 && <span className="block mt-0.5">+ {formatNaira(nairaBalance)} from earlier listing credits</span>}
+          </p>
         </div>
       </div>
 
@@ -128,7 +136,7 @@ export const WalletSection: React.FC = () => {
           </div>
         ) : transactions.length === 0 ? (
           <p className="text-xs text-slate-500 text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
-            No transactions yet. Publish a listing to earn your first ₦50!
+            No transactions yet. Publish a listing to earn your first $5!
           </p>
         ) : (
           <div className="space-y-2">
@@ -160,7 +168,7 @@ export const WalletSection: React.FC = () => {
                   className={`text-xs font-black shrink-0 ${tx.type === 'credit' ? 'text-emerald-600' : 'text-red-600'}`}
                 >
                   {tx.type === 'credit' ? '+' : '-'}
-                  {formatNaira(tx.amount)}
+                  {formatTx(tx)}
                 </span>
               </div>
             ))}

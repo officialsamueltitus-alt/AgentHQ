@@ -184,12 +184,14 @@ export interface WalletTransaction {
   id: string;
   type: 'credit' | 'debit';
   amount: number;
+  /** 'USD' for the $5 listing credits; older credits are 'NGN'. */
+  currency?: 'USD' | 'NGN';
   reason: string;
   postTitle?: string;
   createdAt: number;
 }
 
-export async function getWallet(): Promise<{ ok: boolean; balance?: number; transactions?: WalletTransaction[]; error?: string }> {
+export async function getWallet(): Promise<{ ok: boolean; usdBalance?: number; balance?: number; transactions?: WalletTransaction[]; error?: string }> {
   return apiCall('/api/wallet', { method: 'GET' });
 }
 
