@@ -90,6 +90,10 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const modalBodyRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  // Scrolling the details folds the photo into a small thumbnail docked at the top-right;
+  // scrolling back to the top (or tapping the thumbnail) restores it.
+  const [heroFolded, setHeroFolded] = useState(false);
   const { formatPrice, describePrice } = useCurrency();
   const isOwner = !!currentUser && currentUser.id === post?.poster.id;
 
@@ -103,6 +107,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       setIsHivePayOpen(false);
       setIsDeleteConfirmOpen(false);
       setIsLightboxOpen(false);
+      setHeroFolded(false);
       if (modalBodyRef.current) {
         modalBodyRef.current.scrollTop = 0;
       }
@@ -110,6 +115,51 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       if (backdrop) backdrop.scrollTop = 0;
     }
   }, [isOpen, post?.id]);
+
+  // Folding grows the details panel, which can clamp its scroll position back to 0. Ignore
+  // that for the length of the fold animation so it isn't mistaken for scrolling back up.
+  const foldedAtRef = useRef(0);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const handleBodyScroll = () => {
+    const body = modalBodyRef.current;
+    if (!body) return;
+    const top = body.scrollTop;
+    if (!heroFolded) {
+      if (top > 24) {
+        foldedAtRef.current = Date.now();
+        setHeroFolded(true);
+      }
+    } else if (top <= 2 && Date.now() - foldedAtRef.current > 450) {
+      setHeroFolded(false);
+    }
+  };
+
+  // When the details fit without scrolling once the photo is folded, there's no scroll to
+  // return to the top with, so an upward wheel or a downward swipe at the top unfolds it.
+  const atTopAndSettled = () =>
+    heroFolded && (modalBodyRef.current?.scrollTop || 0) <= 2 && Date.now() - foldedAtRef.current > 450;
+  const handleBodyWheel = (e: React.WheelEvent) => {
+    if (e.deltaY < 0 && atTopAndSettled()) setHeroFolded(false);
+  };
+  const handleBodyTouchStart = (e: React.TouchEvent) => {
+    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+  };
+  const handleBodyTouchMove = (e: React.TouchEvent) => {
+    const start = touchStartYRef.current;
+    const y = e.touches[0]?.clientY;
+    if (start != null && y != null && y - start > 36 && atTopAndSettled()) {
+      touchStartYRef.current = null;
+      setHeroFolded(false);
+    }
+  };
+
+  const unfoldHero = () => {
+    // Jump (not smooth-scroll) to the top: a smooth scroll fires scroll events on the way
+    // up that would fold the photo again.
+    if (modalBodyRef.current) modalBodyRef.current.scrollTop = 0;
+    setHeroFolded(false);
+  };
 
   if (!isOpen || !post) return null;
 
@@ -160,8 +210,51 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
         )}
 
-        {/* Top Floating Close Bar */}
-        <div className="relative">
+        {/* Folded photo: a slim bar with the title and a tiny thumbnail docked on the right */}
+        <div
+          id="detail-folded-bar"
+          aria-hidden={!heroFolded}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${heroFolded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="flex items-center gap-3 px-4 sm:px-5 py-2.5 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-slate-950 truncate">{post.title}</p>
+                <p className="text-xs font-bold text-slate-500 truncate">
+                  {describePrice(post.price).text} {post.pricePeriod}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                tabIndex={heroFolded ? 0 : -1}
+                className="w-9 h-9 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
+              >
+                <CloseIcon className="w-4.5 h-4.5" />
+              </button>
+              <button
+                id="btn-unfold-photo"
+                type="button"
+                onClick={unfoldHero}
+                aria-label="Show photo"
+                title="Show photo"
+                tabIndex={heroFolded ? 0 : -1}
+                className="relative w-16 h-12 sm:w-20 sm:h-14 shrink-0 rounded-xl overflow-hidden ring-2 ring-white shadow-lg cursor-pointer active:scale-95 transition-transform"
+              >
+                <img src={post.images[activeImageIndex]} alt="" className="w-full h-full object-cover" />
+                <span className="absolute inset-0 bg-black/15" />
+                <Maximize2 className="absolute bottom-1 right-1 w-3 h-3 text-white drop-shadow" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Full-size photo (folds away while the details are scrolled) */}
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${heroFolded ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+        >
+        <div ref={heroRef} id="detail-hero" className="relative min-h-0 overflow-hidden">
           <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-black">
             <img
               src={post.images[activeImageIndex]}
@@ -259,8 +352,16 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           )}
         </div>
 
+        </div>
+
         {/* Scrollable Body Content */}
-        <div ref={modalBodyRef} className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <div
+          ref={modalBodyRef}
+          onScroll={handleBodyScroll}
+          onWheel={handleBodyWheel}
+          onTouchStart={handleBodyTouchStart}
+          onTouchMove={handleBodyTouchMove}
+          className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-6 flex-1">
           {/* Your listing: edit, boost or delete it */}
           {isOwner && (onEditPost || onBoostPost || onDeletePost) && (
             <div id="owner-listing-actions" className="flex flex-wrap items-center gap-2 -mt-1">

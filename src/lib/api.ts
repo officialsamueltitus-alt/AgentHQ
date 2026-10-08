@@ -294,6 +294,7 @@ export interface BookingInput {
   bookingType: string;
   notes: string;
   referralCode?: string;
+  referrerUid?: string;
 }
 
 export const bookListing = (id: string, booking: BookingInput): Promise<Result<{ reference: string }>> =>

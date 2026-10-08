@@ -4,6 +4,7 @@
 
 import { apiCall, Result } from './api';
 import { SolQuote } from './solana';
+import { getStoredReferral } from './referrals';
 
 export type Chain = 'solana' | 'hive';
 export type EscrowStatus =
@@ -66,6 +67,8 @@ export interface EscrowOrder {
   resolution: { action: string; by: string; reason?: string; at: number } | null;
   payout: { action: 'release' | 'refund'; status: string; txId: string | null; explorer: string | null; at: number } | null;
   events: EscrowEvent[];
+  /** Referral commission locked at purchase (buyers only see the referrer's name). */
+  referral?: EscrowReferral | null;
   // admin-only
   buyerUid?: string;
   sellerUid?: string;
@@ -75,6 +78,23 @@ export interface EscrowOrder {
   approvals?: { action: string; adminUid: string; name: string; reason?: string; at: number }[];
   needsDualApproval?: boolean;
   releaseAvailableAt?: number | null;
+}
+
+export type ReferralStatus = 'pending' | 'paid' | 'no_wallet' | 'forfeited' | 'too_small' | 'refunded';
+export interface EscrowReferral {
+  name: string;
+  commissionLabel?: string;
+  amount?: string;
+  token?: string;
+  status?: ReferralStatus;
+  note?: string | null;
+  txId?: string | null;
+  explorer?: string | null;
+  // admin-only
+  uid?: string;
+  code?: string;
+  to?: string | null;
+  display?: string | null;
 }
 
 export interface EscrowConfig {
@@ -89,8 +109,12 @@ type OrderResult = Promise<Result<{ order: EscrowOrder }>>;
 export const getEscrowConfig = (): Promise<Result<EscrowConfig>> => apiCall('/api/escrow/config', { method: 'GET' });
 export const getEscrowQuote = (chain: Chain, listingId: string): Promise<Result<SolQuote & { escrow?: boolean }>> =>
   apiCall(`/api/escrow/quote/${id(listingId)}?chain=${chain}`, { method: 'GET' });
-export const createEscrowOrder = (chain: Chain, listingId: string, token: string): Promise<Result<{ order: EscrowOrder; qr: string }>> =>
-  apiCall('/api/escrow/orders', { body: { chain, listingId, token } });
+// The referral link this buyer last opened for the listing (if any) goes with the order, so
+// the commission is locked to exactly that referrer.
+export const createEscrowOrder = (chain: Chain, listingId: string, token: string): Promise<Result<{ order: EscrowOrder; qr: string }>> => {
+  const ref = getStoredReferral(listingId);
+  return apiCall('/api/escrow/orders', { body: { chain, listingId, token, ...(ref ? { ref: ref.code, refUid: ref.userId } : {}) } });
+};
 export const getEscrowOrder = (orderId: string): Promise<Result<{ order: EscrowOrder; qr: string | null }>> => apiCall(`/api/escrow/orders/${id(orderId)}`, { method: 'GET' });
 export const checkEscrowOrder = (orderId: string): OrderResult => apiCall(`/api/escrow/orders/${id(orderId)}/check`, { body: {} });
 export const listEscrowOrders = (): Promise<Result<{ orders: EscrowOrder[] }>> => apiCall('/api/escrow/orders', { method: 'GET' });
