@@ -3,9 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
+    // Production builds ship no source maps and no console/debugger statements (including
+    // from libraries), so the browser's dev tools don't expose source code or internal logs.
+    build: { sourcemap: false },
+    esbuild: mode === 'production' ? { drop: ['console', 'debugger'], legalComments: 'none' } : undefined,
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -140,6 +140,32 @@ export const SolanaOrders: React.FC = () => {
                     </div>
                   )}
 
+                  {o.referral && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                      {o.role === 'buyer' ? (
+                        <span>Referred by <strong>{o.referral.name}</strong>.</span>
+                      ) : (
+                        <span>
+                          Referred by <strong>{o.referral.name}</strong> · commission {o.referral.commissionLabel} ({o.referral.amount} {o.referral.token}) ·{' '}
+                          {o.referral.status === 'paid' ? (
+                            <>
+                              paid automatically from this sale
+                              {o.referral.explorer && (
+                                <a href={o.referral.explorer} target="_blank" rel="noopener noreferrer" className="ml-1 font-bold underline">
+                                  tx
+                                </a>
+                              )}
+                            </>
+                          ) : o.referral.status === 'pending' ? (
+                            'paid to them automatically when the sale is released (deducted from your payout)'
+                          ) : (
+                            o.referral.note || 'not payable, so it stays with you'
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <ol className="relative ml-2 border-l-2 border-slate-100 space-y-2.5 pt-1">
                     {STEPS.map((s) => {
                       const evs = o.events.filter((e) => s.types.includes(e.type));

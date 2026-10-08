@@ -121,3 +121,6 @@ export const adminGetSettings = () => call<{ settings: SiteSettings }>('/api/adm
 export const adminSaveSettings = (s: Partial<SiteSettings>) => call<{ settings: SiteSettings }>('/api/admin/settings', 'PUT', s);
 export const adminBroadcast = (title: string, message: string) => call<{ sent: number }>('/api/admin/broadcast', 'POST', { title, message });
 export const adminAudit = () => call<{ entries: { id: string; source: string; action: string; at: number; [k: string]: unknown }[] }>('/api/admin/audit');
+
+export const adminSystemHealth = () =>
+  call<{ ready: boolean; config: Record<string, boolean>; missing: string[]; siteUrl: string | null; email: { provider: string; smtp: string } }>('/api/admin/system/health');

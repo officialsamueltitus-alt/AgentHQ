@@ -80,7 +80,10 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
 
   const flowOrder = flow && orders ? orders.find((o) => o.id === flow.orderId) : null;
   const destination = (o: EscrowOrder, action: Action) =>
-    action === 'release' ? `${o.amount} ${o.token} → seller ${o.sellerName} (${o.sellerPayout?.display || '—'})` : action === 'refund' ? `${o.paidAmount || o.amount} ${o.token} → buyer ${o.buyerName} (${o.payer || '—'})` : 'Close this unpaid order (no money moves)';
+    action === 'release'
+      ? o.referral && o.referral.status === 'pending'
+        ? `${o.amount} ${o.token} total: seller ${o.sellerName} (${o.sellerPayout?.display || '—'}) gets ${Number((Number(o.amount) - Number(o.referral.amount || 0)).toFixed(9)).toString()} ${o.token}, referrer ${o.referral.name} (${o.referral.display || '—'}) gets ${o.referral.amount} ${o.token} commission, in one transaction`
+        : `${o.amount} ${o.token} → seller ${o.sellerName} (${o.sellerPayout?.display || '—'})` : action === 'refund' ? `${o.paidAmount || o.amount} ${o.token} → buyer ${o.buyerName} (${o.payer || '—'})` : 'Close this unpaid order (no money moves)';
 
   return createPortal(
     <div className="fixed inset-0 z-[140] flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-950/70" role="dialog" aria-modal="true" aria-label="Escrow admin">
@@ -213,6 +216,17 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                           <dd className="font-mono text-slate-700 break-all">
                             {o.sellerPayout?.to || '—'} {o.sellerPayout?.ownershipVerified ? '✓ verified' : '(email-confirmed)'}
                           </dd>
+                          {o.referral && (
+                            <>
+                              <dt className="text-slate-400 font-bold">Referral</dt>
+                              <dd className="text-slate-800">
+                                {o.referral.name} ({o.referral.code}) · {o.referral.commissionLabel} = {o.referral.amount} {o.referral.token} ·{' '}
+                                <span className="font-bold">{o.referral.status}</span>
+                                {o.referral.to && <span className="block font-mono text-slate-600 break-all">{o.referral.to}</span>}
+                                {o.referral.note && <span className="block text-slate-500">{o.referral.note}</span>}
+                              </dd>
+                            </>
+                          )}
                           <dt className="text-slate-400 font-bold">Buyer says</dt>
                           <dd className="text-slate-800">{o.buyerConfirmation ? `${o.buyerConfirmation.status.replace('_', ' ')} · ${when(o.buyerConfirmation.at)}` : 'nothing yet'}</dd>
                           <dt className="text-slate-400 font-bold">Seller says</dt>
@@ -229,7 +243,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
 
                         {cooldown && canMoney && (
                           <p className="flex items-start gap-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Seller changed their payout address recently. Release unlocks {when(o.releaseAvailableAt)}.
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> The seller or referrer changed their payout address recently. Release unlocks {when(o.releaseAvailableAt)}.
                           </p>
                         )}
 

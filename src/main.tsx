@@ -12,6 +12,35 @@ import { clearLegacyLocalData } from './lib/accountStorage.ts';
 
 clearLegacyLocalData();
 
+// Production: nothing is printed to the browser console — not by the app, nor by any library.
+if (import.meta.env.PROD) {
+  const noop = () => {};
+  for (const m of ['log', 'info', 'debug', 'warn', 'error', 'trace', 'table', 'dir', 'dirxml', 'group', 'groupCollapsed', 'groupEnd', 'time', 'timeEnd', 'timeLog', 'count', 'assert'] as const) {
+    try {
+      (console as unknown as Record<string, unknown>)[m] = noop;
+    } catch {
+      // some browsers make console read-only; nothing else to do
+    }
+  }
+}
+
+// Never run inside another site's frame (clickjacking: a hidden AgentsHQ page under someone
+// else's buttons). Static hosts can't always send X-Frame-Options, so the page checks itself.
+const framed = (() => {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+})();
+if (framed) {
+  try {
+    window.top!.location.href = window.location.href;
+  } catch {
+    // cross-origin parent won't let us navigate it; we just don't render below
+  }
+}
+
 // Red flash around buttons when tapped (one listener for the whole site). The class is
 // re-added on the next animation frame instead of forcing a layout, so taps stay cheap.
 if (typeof document !== 'undefined') {
@@ -62,6 +91,7 @@ function AppWithAuth({ authed }: { authed: AuthedState }) {
 const pathname = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
 
 const rootElement = createRoot(document.getElementById('root')!);
+if (framed) throw new Error('AgentsHQ cannot be displayed inside another site.');
 
 // "Reset my password" link from the email: /?reset=<token>. The token is removed from
 // the address bar right away so it isn't left in browser history.

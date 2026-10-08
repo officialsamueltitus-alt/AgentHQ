@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { ChainIdCard } from './solana/ChainIdCard';
 import { 
   User, 
   MapPin, 
@@ -494,6 +495,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
+          {/* Public Solana ID: always visible, so anyone can check this person's track record */}
+          <div className="mt-5">
+            <ChainIdCard uid={user.id} solanaId={user.solanaId} name={user.businessName || user.name} own={isOwner} />
+          </div>
+
           {/* ========================================================================= */}
           {/* THE MASTER BUTTON: ALL PROFILE SECTIONS UNIFIED INTO ONE INTERACTIVE BUTTON */}
           {/* ========================================================================= */}
@@ -728,6 +734,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {/* SECTION 2: LISTINGS */}
               {activeSectionTab === 'listings' && (
                 <div className="space-y-4">
+
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div>
                       <h4 className="text-sm font-black text-slate-900">

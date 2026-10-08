@@ -4,6 +4,7 @@ import { getWallet, requestWithdrawal, WalletTransaction } from '../lib/api';
 import { SolanaPayoutCard } from './solana/SolanaPayoutCard';
 import { SolanaOrders } from './solana/SolanaOrders';
 import { HivePayoutCard } from './solana/HivePayoutCard';
+import { ReferralCommissions } from './solana/ReferralCommissions';
 
 // Wallet balances are real money tracked on the backend, shown in the currency they were
 // credited in and never converted to the user's display currency (that conversion is only
@@ -91,6 +92,7 @@ export const WalletSection: React.FC = () => {
       <SolanaPayoutCard />
       <HivePayoutCard />
       <SolanaOrders />
+      <ReferralCommissions />
 
       {/* Withdraw */}
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">

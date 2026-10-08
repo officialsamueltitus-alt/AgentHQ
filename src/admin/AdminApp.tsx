@@ -53,6 +53,7 @@ import {
   adminSaveSettings,
   adminBroadcast,
   adminAudit,
+  adminSystemHealth,
 } from '../lib/adminApi';
 import { AdminEscrowConsole } from '../components/solana/AdminEscrowConsole';
 
@@ -869,6 +870,44 @@ const AuditSection: React.FC = () => {
   );
 };
 
+// Server setup report (which settings are configured). Admin-only: the public /health
+// endpoint only says whether the server is up.
+const SetupChecks: React.FC = () => {
+  const [h, setH] = useState<Awaited<ReturnType<typeof adminSystemHealth>> | null>(null);
+  useEffect(() => {
+    adminSystemHealth().then(setH);
+  }, []);
+  return (
+    <Card title="Server setup checks" className="lg:col-span-2">
+      {!h ? (
+        <div className="h-16 rounded-2xl bg-slate-200/60 animate-pulse" />
+      ) : !h.ok ? (
+        <Err msg={h.error || 'Could not load the setup report.'} />
+      ) : (
+        <div id="admin-setup-checks" className="space-y-2">
+          <p className={`text-sm font-black ${h.ready ? 'text-emerald-700' : 'text-amber-700'}`}>
+            {h.ready ? 'All required settings are in place.' : 'Some required settings are missing.'}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(h.config || {}).map(([k, v]) => (
+              <span key={k} className={`px-2 py-0.5 rounded-full border text-[11px] font-bold ${v ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+                {v ? '✓' : '•'} {k}
+              </span>
+            ))}
+          </div>
+          {!!h.missing?.length && (
+            <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-5">
+              {h.missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};
+
 const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }) => {
   const [me, setMe] = useState<Awaited<ReturnType<typeof adminMe>> | null>(null);
   useEffect(() => {
@@ -898,6 +937,7 @@ const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }
           Forgotten passwords are reset with a code sent to the recovery email. Every sign-in and password change is emailed there too, and too many wrong passwords lock the panel for 15 minutes.
         </p>
       </Card>
+      <SetupChecks />
     </div>
   );
 };

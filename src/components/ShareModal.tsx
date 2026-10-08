@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X as CloseIcon, 
   Copy, 
   Check, 
-  Share2
+  Share2,
+  AlertTriangle,
+  Wallet,
+  ShieldCheck,
+  Loader2
 } from 'lucide-react';
+import { getMySolana } from '../lib/solana';
 import { ListingPost, PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
 import { BACKEND_URL } from '../lib/api';
@@ -31,10 +36,34 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [copied, setCopied] = useState(false);
   const { formatPrice } = useCurrency();
 
+  // Referral commissions are paid automatically to the referrer's Solana wallet when the
+  // escrow releases the sale. Someone sharing a commission listing without a Solana payout
+  // address is told first: the commission for any sale from their link would be lost.
+  const isOwner = !!currentUser && currentUser.id === post.poster.id;
+  const hasCommission = Number(post.affiliateCommissionAmount) > 0;
+  const isAffiliateLink = !!currentUser?.referralCode && hasCommission && !isOwner;
+  const [walletState, setWalletState] = useState<'checking' | 'missing' | 'ready' | 'unknown'>('checking');
+  const [acknowledged, setAcknowledged] = useState(false);
+  useEffect(() => {
+    if (!isOpen || !isAffiliateLink) return;
+    let alive = true;
+    setWalletState('checking');
+    setAcknowledged(false);
+    getMySolana().then((r) => {
+      if (!alive) return;
+      if (!r.ok) setWalletState('unknown');
+      else setWalletState(r.payout && r.payout.address ? 'ready' : 'missing');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, isAffiliateLink, post.id]);
+  const gateLink = isAffiliateLink && (walletState === 'checking' || (walletState === 'missing' && !acknowledged));
+
   if (!isOpen) return null;
 
   const referralParams = currentUser?.referralCode
-    ? `&ref=${encodeURIComponent(currentUser.referralCode)}&refName=${encodeURIComponent(currentUser.name)}&refUserId=${encodeURIComponent(currentUser.id)}`
+    ? `&ref=${encodeURIComponent(currentUser.referralCode)}&refUserId=${encodeURIComponent(currentUser.id)}`
     : '';
 
   // Shared links go through the backend's preview page so WhatsApp, X and Facebook show
@@ -176,6 +205,57 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             </div>
           </div>
 
+          {isAffiliateLink && walletState === 'checking' && (
+            <div className="flex items-center justify-center gap-2 py-6 text-xs font-bold text-slate-500">
+              <Loader2 className="w-4 h-4 animate-spin" /> Checking your payout wallet…
+            </div>
+          )}
+
+          {isAffiliateLink && walletState === 'missing' && !acknowledged && (
+            <div id="affiliate-wallet-warning" className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-black text-amber-900">Add your Solana address first</p>
+                  <p className="text-xs text-amber-900/90 mt-1 leading-relaxed">
+                    This is your affiliate link. Commissions are paid <strong>automatically</strong> to your Solana wallet when a
+                    buyer you referred pays and AgentsHQ releases the sale. You must first add your Solana address in{' '}
+                    <strong>Wallet</strong> for auto payments, <strong>else the commission will be lost.</strong>
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  id="btn-add-solana-for-commission"
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    window.dispatchEvent(new CustomEvent('agentshq-open-wallet'));
+                  }}
+                  className="w-full sm:flex-1 shrink-0 inline-flex items-center justify-center gap-1.5 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer"
+                >
+                  <Wallet className="w-4 h-4" /> Add Solana address
+                </button>
+                <button
+                  id="btn-share-without-wallet"
+                  type="button"
+                  onClick={() => setAcknowledged(true)}
+                  className="w-full sm:flex-1 shrink-0 h-10 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer"
+                >
+                  I understand, show the link
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isAffiliateLink && walletState === 'ready' && (
+            <p className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              Your affiliate link. If someone buys through it, your commission is sent automatically to your Solana wallet.
+            </p>
+          )}
+
+          {!gateLink && (<>
           {/* Link Copy Box */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -258,6 +338,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <span>More Share Options...</span>
             </button>
           )}
+          </>)}
         </div>
 
         {/* Footer - Fixed & Always Visible */}

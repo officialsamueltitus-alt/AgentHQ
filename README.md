@@ -31,4 +31,4 @@ npm run dev
 | `VITE_SUPPORT_WHATSAPP` | optional | support WhatsApp number for Verified accounts' Priority Support |
 
 On the backend, set `ALLOWED_ORIGINS` (and `APP_URL`) to this site's address, then check
-`https://<backend>/health` — `"ready": true` means it's fully configured.
+`https://<backend>/health` — `"ready": true` means it's fully configured (details: /admin → Password & security → Server setup checks).

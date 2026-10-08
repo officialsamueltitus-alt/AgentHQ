@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import { rememberReferral, trackReferral, lookupReferrer, syncReferrals } from './lib/referrals';
 import { useSiteSettings, AnnouncementBar, MaintenanceScreen } from './components/SiteStatus';
 import {
   Search,
@@ -201,6 +202,12 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     });
   }, [loadListings, loadNotifications, applyProfile]);
 
+  // Signed in: hand any referral links opened while signed out to the server, so the
+  // commission still goes to the right person.
+  useEffect(() => {
+    if (authUser) syncReferrals();
+  }, [authUser]);
+
   const [activeReferral, setActiveReferral] = useState<{
     code: string;
     name: string;
@@ -230,6 +237,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  // "Add Solana address" from the affiliate-link warning opens the wallet.
+  useEffect(() => {
+    const open = () => {
+      if (isGuest) return onRequireAuth();
+      setIsWalletModalOpen(true);
+    };
+    window.addEventListener('agentshq-open-wallet', open);
+    return () => window.removeEventListener('agentshq-open-wallet', open);
+  }, [isGuest, onRequireAuth]);
   const [isAiAgentsModalOpen, setIsAiAgentsModalOpen] = useState(false);
   // Escrow admins (the server decides; this only shows the menu entry).
   const [isAdmin, setIsAdmin] = useState(false);
@@ -339,11 +355,15 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       }
       const ref = params.get('ref');
       if (ref) {
-        setActiveReferral({
-          code: ref,
-          name: params.get('refName') || 'Affiliate Partner',
-          userId: params.get('refUserId') || undefined,
-        });
+        // Remember exactly whose link this is (for this listing), and show the referrer's real
+        // name from their account — never the name written in the link, which anyone can edit.
+        const refUserId = params.get('refUserId') || undefined;
+        const stored = targetPostId ? rememberReferral(targetPostId, ref, refUserId) : null;
+        if (stored && targetPostId) trackReferral(targetPostId);
+        const looked = await lookupReferrer(ref, refUserId);
+        if (looked.ok && looked.referrer) {
+          setActiveReferral({ code: looked.referrer.code, name: looked.referrer.name, userId: refUserId });
+        }
       }
     };
 
@@ -521,6 +541,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       bookingType: booking?.bookingType || '',
       notes: booking?.notes || '',
       referralCode: referrer?.code,
+      referrerUid: referrer?.userId,
     });
     return result.ok ? { ok: true, reference: result.reference } : { ok: false, error: result.error || 'Could not place this booking.' };
   };
