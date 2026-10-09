@@ -4,15 +4,12 @@ import { X, ShieldCheck, Loader2, Copy, Check, ExternalLink, Wallet, Clock, Aler
 import { ListingPost } from '../../types';
 import { useBodyScrollLock } from '../../lib/scrollLock';
 import { copyText } from '../../lib/clipboard';
-import { SolQuote, onSolOrderUpdate, shortAddress, isMobileDevice } from '../../lib/solana';
-import { SolanaMark, HiveMark, OrderStatusChip } from './SolanaMark';
-import { getKeychain, keychainTransfer } from '../../lib/hive';
-import { EscrowOrder, getEscrowQuote, createEscrowOrder, getEscrowOrder, checkEscrowOrder, getEscrowConfig } from '../../lib/escrow';
+import { HiveMark, OrderStatusChip } from './HiveMark';
+import { EscrowQuote, getKeychain, keychainTransfer, isMobileDevice } from '../../lib/hive';
+import { EscrowOrder, getEscrowQuote, createEscrowOrder, getEscrowOrder, checkEscrowOrder, onEscrowOrderUpdate } from '../../lib/escrow';
 import { parsePrice, formatMoney } from '../../utils/currency';
 
 interface Props {
-  // Which network to pay on (default Solana).
-  chain?: 'solana' | 'hive';
   // Either start from a listing (new payment) or resume an existing order.
   post?: ListingPost;
   orderId?: string;
@@ -20,29 +17,9 @@ interface Props {
   onPaid?: (order: EscrowOrder) => void;
 }
 
-// Everything that differs between the two networks.
-const CHAINS = {
-  solana: {
-    title: 'Pay with Solana Pay',
-    network: 'Solana',
-    explorerName: 'Solscan',
-    tokens: ['USDC', 'SOL'],
-    Mark: SolanaMark,
-    describe: (t: string, opt?: { solUsd?: number; hiveUsd?: number }) =>
-      t === 'USDC' ? 'Digital dollar · price never moves' : opt?.solUsd ? `1 SOL ≈ $${opt.solUsd.toFixed(2)}` : 'Unavailable right now',
-    wallets: 'Phantom, Solflare, Backpack or any Solana Pay wallet',
-  },
-  hive: {
-    title: 'Pay with Hive',
-    network: 'Hive',
-    explorerName: 'HiveHub',
-    tokens: ['HBD', 'HIVE'],
-    Mark: HiveMark,
-    describe: (t: string, opt?: { solUsd?: number; hiveUsd?: number }) =>
-      t === 'HBD' ? 'Hive Backed Dollar · ≈ $1 each' : opt?.hiveUsd ? `1 HIVE ≈ $${opt.hiveUsd.toFixed(3)}` : 'Unavailable right now',
-    wallets: 'your phone (opens HiveSigner)',
-  },
-} as const;
+const TOKENS = ['HBD', 'HIVE'] as const;
+const describe = (t: string, opt?: { hiveUsd?: number; rate?: number }) =>
+  t === 'HBD' ? 'Hive Backed Dollar · ≈ $1 each' : opt?.hiveUsd || opt?.rate ? `1 HIVE ≈ $${(opt.hiveUsd || opt.rate || 0).toFixed(3)}` : 'Unavailable right now';
 
 const svgToDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
@@ -58,24 +35,19 @@ function useCountdown(until: number | null) {
   return { left, text: `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` };
 }
 
-export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderId, onClose, onPaid }) => {
+// Pay with Hive (HBD or HIVE) into the AgentsHQ escrow account.
+export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }) => {
   useBodyScrollLock(true);
-  const C = CHAINS[chain];
-  const isHive = chain === 'hive';
-  const [quote, setQuote] = useState<SolQuote | null>(null);
-  const [token, setToken] = useState<string>(C.tokens[0]);
+  const [quote, setQuote] = useState<EscrowQuote | null>(null);
+  const [token, setToken] = useState<string>(TOKENS[0]);
   const [keychainBusy, setKeychainBusy] = useState(false);
-  const hasKeychain = useMemo(() => isHive && Boolean(getKeychain()), [isHive]);
+  const hasKeychain = useMemo(() => Boolean(getKeychain()), []);
   const [order, setOrder] = useState<EscrowOrder | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const mobile = useMemo(isMobileDevice, []);
-  const [cluster, setCluster] = useState<string | undefined>();
-  useEffect(() => {
-    getEscrowConfig().then((r) => r.ok && r.chains && setCluster(r.chains.solana?.cluster));
-  }, []);
 
   // Load the quote (new payment) or the existing order (resume).
   useEffect(() => {
@@ -89,18 +61,18 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
           setQr(r.qr || null);
         } else setError(r.error || 'Could not load this payment.');
       } else if (post) {
-        const r = await getEscrowQuote(chain, post.id);
+        const r = await getEscrowQuote('hive', post.id);
         if (cancelled) return;
         if (r.ok) {
-          setQuote(r as SolQuote);
-          if (r.tokens && !r.tokens[C.tokens[0]] && r.tokens[C.tokens[1]]) setToken(C.tokens[1]);
+          setQuote(r as EscrowQuote);
+          if (r.tokens && !r.tokens[TOKENS[0]] && r.tokens[TOKENS[1]]) setToken(TOKENS[1]);
         } else setError(r.error || 'Could not load payment options.');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [orderId, post, chain, C]);
+  }, [orderId, post]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -126,7 +98,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
       const r = await checkEscrowOrder(order.id);
       if (r.ok && r.order) applyOrder(r.order);
     }, 4000);
-    const off = onSolOrderUpdate((o) => o.id === order.id && applyOrder(o as unknown as EscrowOrder));
+    const off = onEscrowOrderUpdate((o) => o.id === order.id && applyOrder(o));
     return () => {
       clearInterval(t);
       off();
@@ -140,7 +112,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
     if (!post) return;
     setBusy(true);
     setError('');
-    const r = await createEscrowOrder(chain, post.id, token);
+    const r = await createEscrowOrder('hive', post.id, token);
     setBusy(false);
     if (r.ok && r.order) {
       setOrder(r.order);
@@ -153,8 +125,8 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
     setOrder(null);
     setQr(null);
     if (post) {
-      const r = await getEscrowQuote(chain, post.id);
-      if (r.ok) setQuote(r as SolQuote);
+      const r = await getEscrowQuote('hive', post.id);
+      if (r.ok) setQuote(r as EscrowQuote);
     } else onClose();
   };
 
@@ -174,27 +146,23 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="solana-pay-title"
+      aria-labelledby="hive-pay-title"
     >
       <div
-        id="solana-pay-modal"
+        id="hive-pay-modal"
         className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div
-          className={`relative px-5 pt-5 pb-4 text-white ${
-            isHive ? 'bg-[radial-gradient(120%_140%_at_0%_0%,#5c0a1d_0%,#0f172a_60%,#1e1b4b_100%)]' : 'bg-[radial-gradient(120%_140%_at_0%_0%,#2b1055_0%,#0f172a_55%,#052e2b_100%)]'
-          }`}
-        >
+        <div className="relative px-5 pt-5 pb-4 text-white bg-[radial-gradient(120%_140%_at_0%_0%,#5c0a1d_0%,#0f172a_60%,#1e1b4b_100%)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                <C.Mark className="w-5 h-5" />
+                <HiveMark className="w-5 h-5" />
               </span>
               <div className="min-w-0">
-                <h3 id="solana-pay-title" className="text-base font-black leading-tight">
-                  {paid ? 'Payment secured in escrow' : C.title}
+                <h3 id="hive-pay-title" className="text-base font-black leading-tight">
+                  {paid ? 'Payment secured in escrow' : 'Pay with Hive'}
                 </h3>
                 <p className="text-[11px] text-white/70 truncate">{title}</p>
               </div>
@@ -203,11 +171,6 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               <X className="w-4 h-4" />
             </button>
           </div>
-          {!isHive && cluster === 'devnet' && (
-            <p className="mt-3 text-[10px] font-bold text-amber-200 bg-amber-500/15 border border-amber-300/30 rounded-lg px-2 py-1">
-              Test network (devnet): use devnet tokens only.
-            </p>
-          )}
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
@@ -221,7 +184,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
           {/* ---------- choose token ---------- */}
           {!order && !error && !quote && (
             <div className="py-10 flex flex-col items-center text-slate-500 text-xs font-semibold gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-violet-600" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#E31337]" />
               Getting the live price…
             </div>
           )}
@@ -246,29 +209,29 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               </div>
 
               <div role="radiogroup" aria-label="Pay with" className="grid grid-cols-2 gap-2.5">
-                {C.tokens.map((t) => {
+                {TOKENS.map((t) => {
                   const opt = quote.tokens![t];
                   const selected = token === t;
                   return (
                     <button
                       key={t}
-                      id={`sol-token-${t.toLowerCase()}`}
+                      id={`hive-token-${t.toLowerCase()}`}
                       type="button"
                       role="radio"
                       aria-checked={selected}
                       disabled={!opt}
                       onClick={() => setToken(t)}
                       className={`text-left p-3.5 rounded-2xl border-2 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                        selected ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'
+                        selected ? 'border-[#E31337] bg-rose-50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
                       <span className="flex items-center justify-between">
                         <span className="text-sm font-black text-slate-900">{t}</span>
-                        {selected && <CheckCircle2 className="w-4 h-4 text-violet-600" />}
+                        {selected && <CheckCircle2 className="w-4 h-4 text-[#E31337]" />}
                       </span>
                       <span className="block text-base font-black text-slate-900 mt-1 break-all">{opt ? `${opt.amount}` : '—'}</span>
                       <span className="block text-[10px] text-slate-500 mt-0.5">
-                        {C.describe(t, opt)}
+                        {describe(t, opt)}
                       </span>
                     </button>
                   );
@@ -307,13 +270,13 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
               </ul>
 
               <button
-                id="btn-sol-continue"
+                id="btn-hive-continue"
                 type="button"
                 onClick={start}
                 disabled={busy || !quote.tokens[token]}
                 className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black shadow-lg transition-colors cursor-pointer disabled:opacity-60"
               >
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <C.Mark className="w-4 h-4" />}
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <HiveMark className="w-4 h-4 [&_path]:fill-white" />}
                 {busy ? 'Preparing…' : `Pay ${quote.tokens[token]?.amount || ''} ${token}`}
               </button>
             </>
@@ -335,7 +298,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Send exactly</p>
                 <button type="button" onClick={() => copy(order.amount, 'amount')} className="inline-flex items-center gap-2 cursor-pointer group" title="Copy amount">
                   <span className="text-3xl font-black text-slate-900 tracking-tight">
-                    {order.amount} <span className={isHive ? 'text-[#E31337]' : 'text-violet-600'}>{order.token}</span>
+                    {order.amount} <span className="text-[#E31337]">{order.token}</span>
                   </span>
                   {copied === 'amount' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-slate-400 group-hover:text-slate-700" />}
                 </button>
@@ -352,7 +315,7 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                 </div>
               ) : (
                 <>
-                  {isHive && hasKeychain && order.memo && (
+                  {hasKeychain && order.memo && (
                     <button
                       id="btn-hive-keychain"
                       type="button"
@@ -377,21 +340,22 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                     <a
                       id="btn-open-wallet"
                       href={order.payUrl}
-                      {...(isHive ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={`w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-black shadow-lg transition-colors ${
                         mobile ? 'bg-slate-900 hover:bg-slate-800 text-white' : 'bg-white border-2 border-slate-900 text-slate-900 hover:bg-slate-50'
                       }`}
                     >
-                      <Wallet className="w-4 h-4" /> {isHive ? 'Pay with HiveSigner' : 'Open in wallet app'}
+                      <Wallet className="w-4 h-4" /> Pay with HiveSigner
                     </a>
                   )}
                   {qr && (
                     <div className="flex flex-col items-center gap-2">
                       <div className="p-3 rounded-3xl bg-white border border-slate-200 shadow-sm">
-                        <img id="sol-pay-qr" src={svgToDataUrl(qr)} alt="Solana Pay QR code" className="w-52 h-52 sm:w-56 sm:h-56" />
+                        <img id="hive-pay-qr" src={svgToDataUrl(qr)} alt="HiveSigner QR code" className="w-52 h-52 sm:w-56 sm:h-56" />
                       </div>
                       <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                        <Smartphone className="w-3.5 h-3.5" /> Scan with {C.wallets}
+                        <Smartphone className="w-3.5 h-3.5" /> Scan with your phone (opens HiveSigner)
                       </p>
                     </div>
                   )}
@@ -402,10 +366,10 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-slate-500">To AgentsHQ Escrow</span>
                   <button type="button" onClick={() => copy(order.recipient, 'to')} className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-800 cursor-pointer">
-                    {shortAddress(order.recipient)} {copied === 'to' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-400" />}
+                    @{order.recipient} {copied === 'to' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-400" />}
                   </button>
                 </div>
-                {isHive && order.memo && (
+                {order.memo && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-slate-500">Memo (required)</span>
                     <button type="button" onClick={() => copy(order.memo!, 'memo')} className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-800 cursor-pointer">
@@ -414,15 +378,13 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                   </div>
                 )}
                 <p className="text-[10px] text-slate-500">
-                  {isHive
-                    ? 'Sending by hand? Use exactly this amount, account and memo: the memo is how your payment is matched to this order.'
-                    : "Pay from this screen (QR or button) so the payment carries its tracking reference. Sending manually to the address won't be matched automatically."}
+                  Sending by hand? Use exactly this amount, account and memo: the memo is how your payment is matched to this order.
                 </p>
               </div>
 
               <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600" aria-live="polite">
-                <Loader2 className="w-4 h-4 animate-spin text-violet-600" />
-                {order.status === 'confirming' ? `Payment seen, waiting for ${C.network} to make it final…` : 'Waiting for your payment…'}
+                <Loader2 className="w-4 h-4 animate-spin text-[#E31337]" />
+                {order.status === 'confirming' ? 'Payment seen, waiting for Hive to make it final…' : 'Waiting for your payment…'}
               </div>
 
               <p className="text-[10px] text-center text-slate-400">Funds are held in escrow for {order.sellerName} until delivery is confirmed.</p>
@@ -440,13 +402,13 @@ export const SolanaPayModal: React.FC<Props> = ({ chain = 'solana', post, orderI
                   {order.amount} {order.token} secured
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Confirmed on {C.network} and held safely in AgentsHQ escrow. {order.sellerName} has been told to deliver. The money is released to them only after you confirm
+                  Confirmed on Hive and held safely in AgentsHQ escrow. {order.sellerName} has been told to deliver. The money is released to them only after you confirm
                   delivery and an admin approves.
                 </p>
               </div>
               {order.explorer && (
-                <a href={order.explorer} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-black text-violet-700 hover:underline">
-                  View transaction on {C.explorerName} <ExternalLink className="w-3.5 h-3.5" />
+                <a href={order.explorer} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-black text-[#E31337] hover:underline">
+                  View transaction on HiveHub <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
               <p className="text-[11px] text-slate-500">Track it, confirm delivery or report a problem under Wallet → Escrow orders.</p>

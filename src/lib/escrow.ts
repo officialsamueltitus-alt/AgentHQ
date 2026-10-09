@@ -1,12 +1,12 @@
-// AgentsHQ escrow, site side. Every crypto payment goes into the AgentsHQ escrow (Solana or
-// Hive) and is held until an admin releases it to the seller or refunds the buyer. Buyers and
+// AgentsHQ escrow, site side. Every payment goes into the AgentsHQ Hive escrow account
+// and is held until an admin releases it to the seller or refunds the buyer. Buyers and
 // sellers can confirm delivery, open disputes and message — but never cancel or move funds.
 
 import { apiCall, Result } from './api';
-import { SolQuote } from './solana';
+import { EscrowQuote } from './hive';
 import { getStoredReferral } from './referrals';
 
-export type Chain = 'solana' | 'hive';
+export type Chain = 'hive';
 export type EscrowStatus =
   | 'awaiting_payment'
   | 'confirming'
@@ -69,6 +69,9 @@ export interface EscrowOrder {
   events: EscrowEvent[];
   /** Referral commission locked at purchase (buyers only see the referrer's name). */
   referral?: EscrowReferral | null;
+  /** $1 AgentsHQ fee per sale, taken from the seller's proceeds (sellers and admins only). */
+  platformFee?: { usd: number; amount: string; token: string; status: 'pending' | 'paid' | 'kept_in_escrow' | 'not_charged'; to?: string | null } | null;
+  sellerReceives?: string | null;
   // admin-only
   buyerUid?: string;
   sellerUid?: string;
@@ -107,7 +110,7 @@ const id = (v: string) => encodeURIComponent(v);
 type OrderResult = Promise<Result<{ order: EscrowOrder }>>;
 
 export const getEscrowConfig = (): Promise<Result<EscrowConfig>> => apiCall('/api/escrow/config', { method: 'GET' });
-export const getEscrowQuote = (chain: Chain, listingId: string): Promise<Result<SolQuote & { escrow?: boolean }>> =>
+export const getEscrowQuote = (chain: Chain, listingId: string): Promise<Result<EscrowQuote & { escrow?: boolean }>> =>
   apiCall(`/api/escrow/quote/${id(listingId)}?chain=${chain}`, { method: 'GET' });
 // The referral link this buyer last opened for the listing (if any) goes with the order, so
 // the commission is locked to exactly that referrer.
@@ -150,3 +153,10 @@ export const STATUS_LABEL: Record<EscrowStatus, string> = {
   expired: 'Expired',
   cancelled: 'Cancelled',
 };
+
+// Live order updates pushed over the event stream (payment confirmed, shipped, released…).
+export function onEscrowOrderUpdate(fn: (order: EscrowOrder) => void): () => void {
+  const handler = (e: Event) => fn((e as CustomEvent<EscrowOrder>).detail);
+  window.addEventListener('agentshq-escrow-order', handler);
+  return () => window.removeEventListener('agentshq-escrow-order', handler);
+}

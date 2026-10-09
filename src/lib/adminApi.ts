@@ -53,7 +53,6 @@ export interface AdminUser {
   rating: number;
   reviewCount: number;
   avatar: string;
-  solanaPayout: string | null;
   hivePayout: string | null;
   moderation: {
     status: 'active' | 'banned' | 'suspended' | 'frozen' | 'blocked';
@@ -92,6 +91,7 @@ export interface SiteSettings {
   signupsOpen: boolean;
   postingOpen: boolean;
   cryptoPayments: boolean;
+  banners?: { title: string; text: string; tone: 'hive' | 'emerald' | 'ink' | 'amber' | 'sky' }[];
 }
 
 export const adminStatus = () => call<{ firstRun: boolean; recoveryEmail: string | null }>('/api/admin/panel/status');
@@ -124,3 +124,18 @@ export const adminAudit = () => call<{ entries: { id: string; source: string; ac
 
 export const adminSystemHealth = () =>
   call<{ ready: boolean; config: Record<string, boolean>; missing: string[]; siteUrl: string | null; email: { provider: string; smtp: string } }>('/api/admin/system/health');
+
+// $1-per-sale platform fee: where it's sent (a Hive account) and totals so far.
+export interface PlatformFee {
+  feeUsd: number;
+  account: string | null;
+  explorer: string | null;
+  setAt: number | null;
+  setBy: string | null;
+  sales: number;
+  collected: Record<string, string>;
+  keptInEscrow: Record<string, string>;
+}
+export const adminGetPlatformFee = () => call<PlatformFee>('/api/admin/platform-fee');
+export const adminPlatformFeeCode = (account: string) => call<{ sentTo: string }>('/api/admin/platform-fee/code', 'POST', { account });
+export const adminSetPlatformFee = (account: string, code: string) => call<{ account: string | null }>('/api/admin/platform-fee', 'PUT', { account, code });

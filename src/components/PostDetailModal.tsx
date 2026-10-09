@@ -32,9 +32,9 @@ import { TIER_DEFINITIONS } from '../utils/tierSystem';
 import { ContactMeModal } from './ContactMeModal';
 import { ShareModal } from './ShareModal';
 import { BuyBookingModal } from './BuyBookingModal';
-import { SolanaPayModal } from './solana/SolanaPayModal';
-import { ChainRecordPanel } from './solana/ChainRecordPanel';
-import { SolanaMark, HiveMark } from './solana/SolanaMark';
+import { HivePayModal } from './hive/HivePayModal';
+import { ChainRecordPanel } from './hive/ChainRecordPanel';
+import { HiveMark } from './hive/HiveMark';
 
 interface PostDetailModalProps {
   post: ListingPost | null;
@@ -85,7 +85,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
-  const [isSolanaPayOpen, setIsSolanaPayOpen] = useState(false);
   const [isHivePayOpen, setIsHivePayOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -103,7 +102,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       setIsContactOpen(false);
       setIsShareOpen(false);
       setIsBuyModalOpen(false);
-      setIsSolanaPayOpen(false);
       setIsHivePayOpen(false);
       setIsDeleteConfirmOpen(false);
       setIsLightboxOpen(false);
@@ -503,28 +501,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Solana Pay: pay the seller directly on-chain */}
-          {post.poster.acceptsSolana && !isOwner && (
-            <button
-              id="btn-pay-with-solana"
-              type="button"
-              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsSolanaPayOpen(true); }}
-              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-[radial-gradient(130%_160%_at_0%_0%,#2b1055_0%,#0f172a_60%,#052e2b_100%)] text-white text-left shadow-lg hover:shadow-xl transition-shadow cursor-pointer active:scale-[0.99]"
-            >
-              <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                <SolanaMark className="w-5 h-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-black">Pay with Solana Pay</span>
-                <span className="block text-[11px] text-white/70">USDC or SOL, straight to the seller · confirmed on-chain</span>
-              </span>
-              {post.poster.solanaWalletVerified && (
-                <span className="text-[10px] font-black text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 px-2 py-1 rounded-full shrink-0">Verified wallet</span>
-              )}
-            </button>
-          )}
-
-          {/* Hive: pay the seller directly in HBD or HIVE */}
+          {/* Hive: pay in HBD or HIVE into AgentsHQ escrow */}
           {post.poster.acceptsHive && !isOwner && (
             <button
               id="btn-pay-with-hive"
@@ -537,7 +514,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-black">Pay with Hive</span>
-                <span className="block text-[11px] text-white/70">HBD or HIVE, straight to the seller · final on-chain</span>
+                <span className="block text-[11px] text-white/70">HBD or HIVE · held in AgentsHQ escrow until delivery</span>
               </span>
               {post.poster.hiveAccountVerified && (
                 <span className="text-[10px] font-black text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 px-2 py-1 rounded-full shrink-0">Verified account</span>
@@ -702,8 +679,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         />
       )}
 
-      {isSolanaPayOpen && <SolanaPayModal post={post} onClose={() => setIsSolanaPayOpen(false)} />}
-      {isHivePayOpen && <SolanaPayModal chain="hive" post={post} onClose={() => setIsHivePayOpen(false)} />}
+      {isHivePayOpen && <HivePayModal post={post} onClose={() => setIsHivePayOpen(false)} />}
 
       {isBuyModalOpen && (
         <BuyBookingModal

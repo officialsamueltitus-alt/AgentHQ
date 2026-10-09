@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, ExternalLink, ChevronDown, Truck, PackageCheck, PackageX, Link2, RefreshCw, ShieldAlert, Send, ShieldCheck, Lock } from 'lucide-react';
-import { onSolOrderUpdate } from '../../lib/solana';
-import { EscrowOrder, listEscrowOrders, confirmEscrowOrder, openEscrowDispute, sendEscrowMessage } from '../../lib/escrow';
-import { OrderStatusChip, SolanaMark, HiveMark } from './SolanaMark';
-import { SolanaPayModal } from './SolanaPayModal';
+import { EscrowOrder, listEscrowOrders, confirmEscrowOrder, openEscrowDispute, sendEscrowMessage, onEscrowOrderUpdate } from '../../lib/escrow';
+import { OrderStatusChip, HiveMark } from './HiveMark';
+import { HivePayModal } from './HivePayModal';
 
 const STEPS: { types: string[]; label: string }[] = [
   { types: ['created'], label: 'Order placed' },
@@ -25,8 +24,8 @@ const EVENT_LABEL: Record<string, string> = {
 
 const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-// Purchases and sales paid in crypto, held in AgentsHQ escrow until an admin releases them.
-export const SolanaOrders: React.FC = () => {
+// Purchases and sales paid in Hive, held in AgentsHQ escrow until an admin releases them.
+export const EscrowOrders: React.FC = () => {
   const [orders, setOrders] = useState<EscrowOrder[] | null>(null);
   const [tab, setTab] = useState<'all' | 'buyer' | 'seller'>('all');
   const [open, setOpen] = useState<string | null>(null);
@@ -46,8 +45,7 @@ export const SolanaOrders: React.FC = () => {
   };
   useEffect(() => {
     load();
-    return onSolOrderUpdate((o) => {
-      const next = o as unknown as EscrowOrder;
+    return onEscrowOrderUpdate((next) => {
       setOrders((prev) => (prev ? (prev.some((p) => p.id === next.id) ? prev.map((p) => (p.id === next.id ? { ...p, ...next } : p)) : [next, ...prev]) : prev));
     });
   }, []);
@@ -68,7 +66,7 @@ export const SolanaOrders: React.FC = () => {
   const shown = (orders || []).filter((o) => tab === 'all' || o.role === tab);
 
   return (
-    <div id="solana-orders" className="rounded-[28px] border border-white/70 bg-white/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] overflow-hidden">
+    <div id="escrow-orders" className="rounded-[28px] border border-white/70 bg-white/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] overflow-hidden">
       <div className="px-4 py-3 flex items-center justify-between border-b border-slate-100">
         <div className="flex items-center gap-2">
           <span className="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center">
@@ -108,7 +106,7 @@ export const SolanaOrders: React.FC = () => {
           const active = ['held', 'disputed'].includes(o.status);
           const extra = o.events.filter((e) => EVENT_LABEL[e.type]);
           return (
-            <div key={o.id} className="sol-order rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <div key={o.id} className="escrow-order rounded-2xl border border-slate-200 bg-white overflow-hidden">
               <button type="button" onClick={() => setOpen(expanded ? null : o.id)} className="w-full flex items-center gap-3 p-3 text-left cursor-pointer hover:bg-slate-50">
                 {o.listingImage ? <img src={o.listingImage} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" decoding="async" /> : <span className="w-11 h-11 rounded-xl bg-slate-100 shrink-0" />}
                 <span className="min-w-0 flex-1">
@@ -119,8 +117,8 @@ export const SolanaOrders: React.FC = () => {
                   <span className="flex items-center gap-1.5 mt-1">
                     <OrderStatusChip status={o.status} />
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                      {o.chain === 'hive' ? <HiveMark className="w-3 h-3" /> : <SolanaMark className="w-3 h-3" />}
-                      {o.chain === 'hive' ? 'Hive' : 'Solana'}
+                      <HiveMark className="w-3 h-3" />
+                      Hive
                     </span>
                   </span>
                 </span>
@@ -137,6 +135,17 @@ export const SolanaOrders: React.FC = () => {
                           ? 'Your money is held safely by AgentsHQ. It goes to the seller only after you confirm delivery and an admin approves, or back to you if there is a problem.'
                           : 'The buyer has paid and the money is held by AgentsHQ. Deliver the item, mark it sent, and the admin releases it to you once the buyer confirms.'}
                       </span>
+                    </div>
+                  )}
+
+                  {o.role === 'seller' && o.platformFee && (
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                      AgentsHQ fee: <strong>${o.platformFee.usd}</strong> ({o.platformFee.amount} {o.platformFee.token}) per sale
+                      {o.sellerReceives && (
+                        <>
+                          {' '}· you receive <strong>{o.sellerReceives} {o.token}</strong> when it's released
+                        </>
+                      )}
                     </div>
                   )}
 
@@ -363,8 +372,7 @@ export const SolanaOrders: React.FC = () => {
       </div>
 
       {resume && (
-        <SolanaPayModal
-          chain={resume.chain}
+        <HivePayModal
           orderId={resume.id}
           onClose={() => {
             setResume(null);

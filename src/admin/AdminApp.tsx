@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Menu,
+  Coins,
 } from 'lucide-react';
 import {
   AdminUser,
@@ -54,8 +55,11 @@ import {
   adminBroadcast,
   adminAudit,
   adminSystemHealth,
+  adminGetPlatformFee,
+  adminPlatformFeeCode,
+  adminSetPlatformFee,
 } from '../lib/adminApi';
-import { AdminEscrowConsole } from '../components/solana/AdminEscrowConsole';
+import { AdminEscrowConsole } from '../components/hive/AdminEscrowConsole';
 
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const STATUS_STYLE: Record<string, string> = {
@@ -489,7 +493,6 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                   ['Email verified', u.emailVerified ? 'Yes' : 'No'],
                   ['Joined', when(u.createdAt)],
                   ['Rating', `${u.rating.toFixed(1)} (${u.reviewCount})`],
-                  ['Solana payout', u.solanaPayout || '—'],
                   ['Hive payout', u.hivePayout ? `@${u.hivePayout}` : '—'],
                   ['Account ID', u.id],
                 ].map(([k, v]) => (
@@ -765,6 +768,175 @@ const ListingsSection: React.FC = () => {
   );
 };
 
+// The three rotating update banners at the top of the homepage.
+const BANNER_TONES = ['hive', 'emerald', 'ink', 'amber', 'sky'] as const;
+type Banner = NonNullable<SiteSettings['banners']>[number];
+const BannersEditor: React.FC<{ value: Banner[]; onSave: (b: Banner[]) => Promise<void> }> = ({ value, onSave }) => {
+  const blank: Banner = { title: '', text: '', tone: 'ink' };
+  const [list, setList] = useState<Banner[]>(() => [0, 1, 2].map((i) => ({ ...blank, ...(value[i] || {}) })));
+  const [busy, setBusy] = useState(false);
+  const set = (i: number, patch: Partial<Banner>) => setList((prev) => prev.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  return (
+    <Card title="Homepage update banners" className="lg:col-span-2">
+      <p className="text-xs text-slate-500 mb-3">Three banners rotate at the top of the homepage, moving on their own. Leave a banner empty to hide it.</p>
+      <div className="grid md:grid-cols-3 gap-3">
+        {list.map((b, i) => (
+          <div key={i} className="space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Banner {i + 1}</p>
+            <input id={`admin-banner-title-${i}`} value={b.title} maxLength={70} onChange={(e) => set(i, { title: e.target.value })} placeholder="Title" className="w-full glass-input rounded-xl px-3 py-2 text-sm font-bold" />
+            <textarea id={`admin-banner-text-${i}`} value={b.text} maxLength={180} rows={3} onChange={(e) => set(i, { text: e.target.value })} placeholder="Short message" className="w-full glass-input rounded-xl p-2.5 text-xs" />
+            <div className="flex flex-wrap gap-1">
+              {BANNER_TONES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={b.tone === t}
+                  onClick={() => set(i, { tone: t })}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black capitalize cursor-pointer ${b.tone === t ? 'btn-ink' : 'bg-white border border-slate-200 text-slate-600'}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <button
+        id="admin-save-banners"
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await onSave(list);
+          setBusy(false);
+        }}
+        className="mt-3 h-10 px-5 rounded-xl btn-ink text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+      >
+        {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save banners
+      </button>
+    </Card>
+  );
+};
+
+// Where the $1 per-sale platform fee is sent. Changing it needs a code emailed to the admin.
+const PlatformFeeCard: React.FC = () => {
+  const [fee, setFee] = useState<Awaited<ReturnType<typeof adminGetPlatformFee>> | null>(null);
+  const [account, setAccount] = useState('');
+  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const load = () => adminGetPlatformFee().then(setFee);
+  useEffect(() => {
+    load();
+  }, []);
+  const name = account.trim().replace(/^@/, '').toLowerCase();
+  const totals = (o?: Record<string, string>) => (o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' · ') : '0');
+  return (
+    <Card title="Platform fee wallet (Hive)" className="lg:col-span-2">
+      {!fee ? (
+        <div className="h-16 rounded-2xl bg-slate-200/60 animate-pulse" />
+      ) : !fee.ok ? (
+        <Err msg={fee.error || 'Could not load the fee settings.'} />
+      ) : (
+        <div id="admin-platform-fee" className="space-y-3">
+          <p className="text-xs text-slate-600">
+            Every sale on AgentsHQ is charged a <strong>${fee.feeUsd}</strong> platform fee in Hive (HBD or HIVE, whichever the buyer paid with). It's taken from the seller's proceeds and sent to
+            this account in the same transaction that pays the seller. Until an account is set, fees stay in the escrow account.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-2">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Receiving account</p>
+              <p id="admin-fee-account" className="text-sm font-black text-slate-900 truncate">
+                {fee.account ? (
+                  <a href={fee.explorer || '#'} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    @{fee.account}
+                  </a>
+                ) : (
+                  'Not set'
+                )}
+              </p>
+              {fee.setAt && <p className="text-[10px] text-slate-500">Set {when(fee.setAt)}</p>}
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Fees sent ({fee.sales || 0} sales)</p>
+              <p className="text-sm font-black text-emerald-700">{totals(fee.collected)}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Kept in escrow (no account set)</p>
+              <p className="text-sm font-black text-slate-900">{totals(fee.keptInEscrow)}</p>
+            </div>
+          </div>
+          {!sentTo ? (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex items-center glass-input rounded-xl px-3 flex-1">
+                <span className="text-sm font-black text-slate-400">@</span>
+                <input id="admin-fee-input" value={account} onChange={(e) => setAccount(e.target.value)} placeholder="hive username for fees" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full bg-transparent px-1.5 py-2.5 text-sm font-bold outline-none" />
+              </div>
+              <button
+                id="admin-fee-send-code"
+                type="button"
+                disabled={busy || !/^[a-z][a-z0-9.-]{2,15}$/.test(name)}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  setDone('');
+                  const r = await adminPlatformFeeCode(name);
+                  setBusy(false);
+                  if (r.ok) setSentTo(r.sentTo || '');
+                  else setError(r.error || 'Could not send the code.');
+                }}
+                className="h-11 px-4 rounded-xl btn-ink text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {fee.account ? 'Change account' : 'Set account'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="admin-fee-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                placeholder={`6-digit code sent to ${sentTo}`}
+                className="flex-1 glass-input rounded-xl px-3 py-2.5 text-sm font-black tracking-[0.3em]"
+              />
+              <button
+                id="admin-fee-confirm"
+                type="button"
+                disabled={busy || code.length !== 6}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  const r = await adminSetPlatformFee(name, code);
+                  setBusy(false);
+                  if (r.ok) {
+                    setSentTo('');
+                    setCode('');
+                    setAccount('');
+                    setDone(`Fees will now be sent to @${r.account}.`);
+                    load();
+                  } else setError(r.error || 'Could not save the account.');
+                }}
+                className="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Confirm @{name}
+              </button>
+              <button type="button" onClick={() => { setSentTo(''); setCode(''); }} className="h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          )}
+          <p className="text-[11px] text-slate-500">For safety, a code is emailed to the admin recovery address before the receiving account can change. Orders already placed keep the account that was set when they were bought.</p>
+          {done && <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> {done}</p>}
+          <Err msg={error} />
+        </div>
+      )}
+    </Card>
+  );
+};
+
 const SiteSection: React.FC = () => {
   const [s, setS] = useState<SiteSettings | null>(null);
   const [saved, setSaved] = useState('');
@@ -794,7 +966,7 @@ const SiteSection: React.FC = () => {
           <Toggle id="toggle-maintenance" checked={s.maintenance} onChange={(v) => save({ maintenance: v })} label="Maintenance mode" hint="Shows a maintenance page to everyone and pauses posting and payments." />
           <Toggle id="toggle-signups" checked={s.signupsOpen} onChange={(v) => save({ signupsOpen: v })} label="New sign-ups" hint="Allow new accounts to be created." />
           <Toggle id="toggle-posting" checked={s.postingOpen} onChange={(v) => save({ postingOpen: v })} label="Posting & editing listings" hint="Allow users to publish and edit listings." />
-          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Crypto payments (escrow)" hint="Allow Solana and Hive checkouts." />
+          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Crypto payments (escrow)" hint="Allow Hive (HBD / HIVE) checkouts." />
         </div>
         {s.maintenance && (
           <div className="mt-3">
@@ -815,6 +987,12 @@ const SiteSection: React.FC = () => {
           ))}
         </div>
       </Card>
+      <BannersEditor
+        value={s.banners || []}
+        onSave={async (banners) => {
+          await save({ banners });
+        }}
+      />
       <Card title="Broadcast notification" className="lg:col-span-2">
         <p className="text-xs text-slate-500 mb-2">Sends an in-app notification to every active user.</p>
         <div className="grid sm:grid-cols-[1fr,2fr,auto] gap-2">
@@ -944,13 +1122,14 @@ const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }
 
 // ------------------------------------------------------------ shell
 
-type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'site' | 'audit' | 'security';
+type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'fees' | 'site' | 'audit' | 'security';
 const NAV: { id: Section; label: string; Icon: typeof Users }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'users', label: 'Users', Icon: Users },
   { id: 'businesses', label: 'Businesses', Icon: Building2 },
   { id: 'listings', label: 'Listings', Icon: ListChecks },
   { id: 'escrow', label: 'Escrow', Icon: ShieldCheck },
+  { id: 'fees', label: 'Platform fee wallet', Icon: Coins },
   { id: 'site', label: 'Site controls', Icon: Settings2 },
   { id: 'audit', label: 'Audit log', Icon: ScrollText },
   { id: 'security', label: 'Password & security', Icon: KeyRound },
@@ -1076,6 +1255,11 @@ export const AdminApp: React.FC = () => {
                 <ShieldCheck className="w-4 h-4" /> Open escrow console
               </button>
             </Card>
+          )}
+          {section === 'fees' && (
+            <div className="grid lg:grid-cols-2 gap-4">
+              <PlatformFeeCard />
+            </div>
           )}
           {section === 'site' && <SiteSection />}
           {section === 'audit' && <AuditSection />}

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChainIdCard } from './solana/ChainIdCard';
+import { HiveRecordCard } from './hive/HiveRecordCard';
 import { 
   User, 
   MapPin, 
@@ -495,9 +495,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          {/* Public Solana ID: always visible, so anyone can check this person's track record */}
+          {/* Public Hive record: always visible, so anyone can check this person's track record */}
           <div className="mt-5">
-            <ChainIdCard uid={user.id} solanaId={user.solanaId} name={user.businessName || user.name} own={isOwner} />
+            <HiveRecordCard uid={user.id} record={user.hiveRecord} name={user.businessName || user.name} own={isOwner} />
           </div>
 
           {/* ========================================================================= */}
