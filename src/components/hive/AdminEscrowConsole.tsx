@@ -202,7 +202,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                     </button>
                     {expanded && (
                       <div className="px-3 pb-3 space-y-3 text-[11px]">
-                        <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                           <dt className="text-slate-400 font-bold">Network</dt>
                           <dd className="font-bold text-slate-800 capitalize">{o.chain}</dd>
                           <dt className="text-slate-400 font-bold">Paid</dt>

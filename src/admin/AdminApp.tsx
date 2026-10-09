@@ -53,6 +53,10 @@ import {
   adminGetSettings,
   adminSaveSettings,
   adminBroadcast,
+  adminBroadcasts,
+  adminResolveRecipients,
+  BroadcastItem,
+  BroadcastRecipient,
   adminAudit,
   adminSystemHealth,
   adminGetPlatformFee,
@@ -485,7 +489,7 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
               </Card>
             )}
             <Card title="Details">
-              <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-xs">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
                 {[
                   ['Business', u.businessName || '—'],
                   ['Phone', u.phone || '—'],
@@ -534,6 +538,14 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                   className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
                   <BadgeCheck className="w-3.5 h-3.5 text-[var(--brand)]" /> {u.verifiedTick ? 'Remove Verified' : 'Give Verified (1 yr)'}
+                </button>
+                <button
+                  id="admin-message-user"
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('agentshq-admin-message', { detail: u.id }))}
+                  className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Megaphone className="w-3.5 h-3.5" /> Message this user
                 </button>
                 <button type="button" onClick={() => setAct('delete')} className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
                   <Trash2 className="w-3.5 h-3.5" /> Delete account
@@ -941,9 +953,6 @@ const SiteSection: React.FC = () => {
   const [s, setS] = useState<SiteSettings | null>(null);
   const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
-  const [bTitle, setBTitle] = useState('');
-  const [bMsg, setBMsg] = useState('');
-  const [bBusy, setBBusy] = useState(false);
   useEffect(() => {
     adminGetSettings().then((r) => r.ok && r.settings && setS(r.settings));
   }, []);
@@ -993,31 +1002,186 @@ const SiteSection: React.FC = () => {
           await save({ banners });
         }}
       />
-      <Card title="Broadcast notification" className="lg:col-span-2">
-        <p className="text-xs text-slate-500 mb-2">Sends an in-app notification to every active user.</p>
-        <div className="grid sm:grid-cols-[1fr,2fr,auto] gap-2">
-          <input value={bTitle} onChange={(e) => setBTitle(e.target.value)} maxLength={80} placeholder="Title" className="glass-input rounded-2xl px-3 py-2.5 text-sm" />
-          <input value={bMsg} onChange={(e) => setBMsg(e.target.value)} maxLength={500} placeholder="Message" className="glass-input rounded-2xl px-3 py-2.5 text-sm" />
-          <button
-            type="button"
-            disabled={bBusy || !bTitle || !bMsg}
-            onClick={async () => {
-              if (!window.confirm('Send this notification to every user?')) return;
-              setBBusy(true);
-              const r = await adminBroadcast(bTitle, bMsg);
-              setBBusy(false);
-              if (r.ok) {
-                setSaved(`Sent to ${r.sent} users`);
-                setBTitle('');
-                setBMsg('');
-                setTimeout(() => setSaved(''), 2500);
-              } else setError(r.error || 'Could not send.');
-            }}
-            className="h-11 px-5 rounded-2xl glass-button-primary text-sm font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-          >
-            {bBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />} Send
+    </div>
+  );
+};
+
+// Send updates or information to everyone, or to specific users by email or account ID.
+// Every message lands in the user's in-app notifications and (optionally) their email inbox.
+const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
+  const [audience, setAudience] = useState<'all' | 'selected'>(prefill ? 'selected' : 'all');
+  const [recipients, setRecipients] = useState(prefill || '');
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [email, setEmail] = useState(true);
+  const [check, setCheck] = useState<{ count: number; recipients?: BroadcastRecipient[]; notFound?: string[] } | null>(null);
+  const [busy, setBusy] = useState<'' | 'check' | 'send'>('');
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState('');
+  const [history, setHistory] = useState<BroadcastItem[] | null>(null);
+
+  const loadHistory = () => adminBroadcasts().then((r) => r.ok && setHistory(r.broadcasts || []));
+  useEffect(() => {
+    loadHistory();
+  }, []);
+  useEffect(() => {
+    if (prefill) {
+      setAudience('selected');
+      setRecipients(prefill);
+      setCheck(null);
+    }
+  }, [prefill]);
+  // Refresh progress while something is still sending.
+  const sendingNow = (history || []).some((b) => b.status === 'sending');
+  useEffect(() => {
+    if (!sendingNow) return;
+    const t = setInterval(loadHistory, 4000);
+    return () => clearInterval(t);
+  }, [sendingNow]);
+
+  const runCheck = async () => {
+    setBusy('check');
+    setError('');
+    const r = await adminResolveRecipients(audience, recipients);
+    setBusy('');
+    if (r.ok) setCheck({ count: r.count || 0, recipients: r.recipients, notFound: r.notFound });
+    else setError(r.error || 'Could not check the recipients.');
+  };
+
+  const send = async () => {
+    setError('');
+    setSent('');
+    const who = audience === 'all' ? 'every user' : 'the selected users';
+    if (!window.confirm(`Send "${title}" to ${who}${email ? ' (in-app and email)' : ' (in-app only)'}?`)) return;
+    setBusy('send');
+    const r = await adminBroadcast({ audience, recipients, title, message, email });
+    setBusy('');
+    if (r.ok) {
+      setSent(`Sending to ${r.total} ${r.total === 1 ? 'person' : 'people'}…${r.notFound && r.notFound.length ? ` (${r.notFound.length} not found: ${r.notFound.join(', ')})` : ''}`);
+      setTitle('');
+      setMessage('');
+      setCheck(null);
+      loadHistory();
+    } else setError(r.error || 'Could not send.');
+  };
+
+  const canSend = title.trim() && message.trim() && (audience === 'all' || recipients.trim());
+
+  return (
+    <div className="grid lg:grid-cols-[1.2fr_1fr] gap-4">
+      <Card title="New broadcast">
+        <div id="admin-broadcast" className="space-y-3">
+          <div className="segmented flex w-max">
+            {(
+              [
+                ['all', 'All users'],
+                ['selected', 'Specific users'],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} id={`admin-bc-${k}`} type="button" aria-pressed={audience === k} onClick={() => { setAudience(k); setCheck(null); }} className="cursor-pointer">
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {audience === 'selected' && (
+            <div>
+              <label htmlFor="admin-bc-recipients" className="block text-[11px] font-black text-slate-700 mb-1">
+                Emails or user IDs
+              </label>
+              <textarea
+                id="admin-bc-recipients"
+                rows={3}
+                value={recipients}
+                onChange={(e) => { setRecipients(e.target.value); setCheck(null); }}
+                placeholder={'amaka@example.com, user_1790…\none per line, or separated by commas'}
+                className="w-full glass-input rounded-2xl p-3 text-sm font-mono"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">Up to 500 at a time. Find a user's ID in Users → open the account.</p>
+            </div>
+          )}
+
+          <button id="admin-bc-check" type="button" onClick={runCheck} disabled={busy !== '' || (audience === 'selected' && !recipients.trim())} className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
+            {busy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Users className="w-3.5 h-3.5" />} {audience === 'all' ? 'Count recipients' : 'Check recipients'}
+          </button>
+          {check && (
+            <div id="admin-bc-preview" className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <p className="text-xs font-black text-slate-900">
+                {check.count} {check.count === 1 ? 'recipient' : 'recipients'}
+                {audience === 'all' && <span className="font-semibold text-slate-500"> (active accounts; banned and suspended accounts are skipped)</span>}
+              </p>
+              {check.recipients && check.recipients.length > 0 && (
+                <ul className="max-h-40 overflow-y-auto divide-y divide-slate-200/70">
+                  {check.recipients.map((r) => (
+                    <li key={r.id} className="py-1 text-[11px] flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate">
+                        <strong className="text-slate-900">{r.name}</strong> <span className="text-slate-500">{r.email || 'no email'}</span>
+                      </span>
+                      {r.status === 'restricted' && <span className="text-[10px] font-black text-amber-700 shrink-0">restricted</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-red-600">Not found: {check.notFound.join(', ')}</p>}
+            </div>
+          )}
+
+          <input id="admin-bc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Title (also the email subject)" className="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-bold" />
+          <textarea id="admin-bc-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={3000} rows={6} placeholder="Write your update or information…" className="w-full glass-input rounded-2xl p-3 text-sm" />
+          <div className="flex items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="admin-bc-email" type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="w-4 h-4 accent-slate-900" />
+              Also send by email
+            </label>
+            <span className="text-[11px] text-slate-400">{message.length}/3000</span>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Always delivered to each user's in-app notifications. Emails go out in the background, about one per second. For "All users", people who turned off email notifications only get the in-app
+            message.
+          </p>
+          <Err msg={error} />
+          {sent && <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> {sent}</p>}
+          <button id="admin-bc-send" type="button" onClick={send} disabled={busy !== '' || !canSend} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+            {busy === 'send' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />} Send {audience === 'all' ? 'to all users' : 'to selected users'}
           </button>
         </div>
+      </Card>
+
+      <Card title="Sent broadcasts" action={<button type="button" onClick={loadHistory} aria-label="Refresh broadcasts" className="text-slate-400 hover:text-slate-700 cursor-pointer"><RefreshCw className="w-4 h-4" /></button>}>
+        {!history ? (
+          <div className="h-24 rounded-2xl bg-slate-200/60 animate-pulse" />
+        ) : !history.length ? (
+          <p className="text-sm text-slate-500 text-center py-6">Nothing sent yet.</p>
+        ) : (
+          <ul id="admin-bc-history" className="space-y-2.5">
+            {history.map((b) => {
+              const done = b.inApp + (b.email ? b.emailed + b.emailSkipped + b.emailFailed : b.total);
+              const pct = Math.round((done / Math.max(1, b.total * 2)) * 100);
+              return (
+                <li key={b.id} className="admin-bc-item p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-black text-slate-900 min-w-0 truncate">{b.title}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${b.status === 'done' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}`}>
+                      {b.status === 'done' ? 'Delivered' : `Sending ${pct}%`}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {b.audience === 'all' ? 'All users' : 'Selected users'} · {b.total} recipient{b.total === 1 ? '' : 's'} · {when(b.createdAt)}
+                  </p>
+                  <p className="text-[11px] text-slate-600 mt-1">
+                    In-app {b.inApp}/{b.total}
+                    {b.email ? ` · Emailed ${b.emailed}${b.emailSkipped ? ` · ${b.emailSkipped} skipped` : ''}${b.emailFailed ? ` · ${b.emailFailed} failed` : ''}` : ' · no email'}
+                  </p>
+                  {b.status === 'sending' && (
+                    <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="h-full bg-slate-900 transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Card>
     </div>
   );
@@ -1122,7 +1286,7 @@ const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }
 
 // ------------------------------------------------------------ shell
 
-type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'fees' | 'site' | 'audit' | 'security';
+type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'fees' | 'broadcast' | 'site' | 'audit' | 'security';
 const NAV: { id: Section; label: string; Icon: typeof Users }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'users', label: 'Users', Icon: Users },
@@ -1130,6 +1294,7 @@ const NAV: { id: Section; label: string; Icon: typeof Users }[] = [
   { id: 'listings', label: 'Listings', Icon: ListChecks },
   { id: 'escrow', label: 'Escrow', Icon: ShieldCheck },
   { id: 'fees', label: 'Platform fee wallet', Icon: Coins },
+  { id: 'broadcast', label: 'Broadcast', Icon: Megaphone },
   { id: 'site', label: 'Site controls', Icon: Settings2 },
   { id: 'audit', label: 'Audit log', Icon: ScrollText },
   { id: 'security', label: 'Password & security', Icon: KeyRound },
@@ -1140,6 +1305,16 @@ export const AdminApp: React.FC = () => {
   const [mustChange, setMustChange] = useState(false);
   const [checking, setChecking] = useState(Boolean(getAdminToken()));
   const [section, setSection] = useState<Section>('dashboard');
+  // "Message this user" (user drawer) opens Broadcast with that user filled in.
+  const [messageTo, setMessageTo] = useState<string | undefined>();
+  useEffect(() => {
+    const on = (e: Event) => {
+      setMessageTo((e as CustomEvent<string>).detail);
+      setSection('broadcast');
+    };
+    window.addEventListener('agentshq-admin-message', on);
+    return () => window.removeEventListener('agentshq-admin-message', on);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [escrowOpen, setEscrowOpen] = useState(false);
 
@@ -1261,6 +1436,7 @@ export const AdminApp: React.FC = () => {
               <PlatformFeeCard />
             </div>
           )}
+          {section === 'broadcast' && <BroadcastSection prefill={messageTo} />}
           {section === 'site' && <SiteSection />}
           {section === 'audit' && <AuditSection />}
           {section === 'security' && <SecuritySection onToken={(t) => signIn(t, false)} />}

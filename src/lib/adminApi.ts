@@ -119,7 +119,35 @@ export const adminListings = (q: string, status: string) => call<{ listings: Adm
 export const adminModerateListing = (id: string, action: string, reason = '', days?: number) => call(`/api/admin/listings/${encodeURIComponent(id)}/moderate`, 'POST', { action, reason, days });
 export const adminGetSettings = () => call<{ settings: SiteSettings }>('/api/admin/settings');
 export const adminSaveSettings = (s: Partial<SiteSettings>) => call<{ settings: SiteSettings }>('/api/admin/settings', 'PUT', s);
-export const adminBroadcast = (title: string, message: string) => call<{ sent: number }>('/api/admin/broadcast', 'POST', { title, message });
+// Broadcasts: to all users, or to specific users by email or account ID; in-app + email.
+export interface BroadcastRecipient {
+  id: string;
+  name: string;
+  email: string | null;
+  status: 'active' | 'restricted';
+  emailOptOut: boolean;
+}
+export interface BroadcastItem {
+  id: string;
+  title: string;
+  message: string;
+  audience: 'all' | 'selected';
+  email: boolean;
+  total: number;
+  inApp: number;
+  emailed: number;
+  emailSkipped: number;
+  emailFailed: number;
+  notFound: string[];
+  status: 'sending' | 'done';
+  createdAt: number;
+  finishedAt: number | null;
+}
+export const adminResolveRecipients = (audience: 'all' | 'selected', recipients: string) =>
+  call<{ count: number; recipients?: BroadcastRecipient[]; notFound?: string[] }>('/api/admin/broadcast/resolve', 'POST', { audience, recipients });
+export const adminBroadcast = (b: { audience: 'all' | 'selected'; recipients?: string; title: string; message: string; email: boolean }) =>
+  call<{ id: string; total: number; notFound: string[] }>('/api/admin/broadcast', 'POST', b);
+export const adminBroadcasts = () => call<{ broadcasts: BroadcastItem[] }>('/api/admin/broadcasts');
 export const adminAudit = () => call<{ entries: { id: string; source: string; action: string; at: number; [k: string]: unknown }[] }>('/api/admin/audit');
 
 export const adminSystemHealth = () =>
