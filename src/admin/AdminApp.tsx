@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Menu,
+  Coins,
 } from 'lucide-react';
 import {
   AdminUser,
@@ -52,10 +53,17 @@ import {
   adminGetSettings,
   adminSaveSettings,
   adminBroadcast,
+  adminBroadcasts,
+  adminResolveRecipients,
+  BroadcastItem,
+  BroadcastRecipient,
   adminAudit,
   adminSystemHealth,
+  adminGetPlatformFee,
+  adminPlatformFeeCode,
+  adminSetPlatformFee,
 } from '../lib/adminApi';
-import { AdminEscrowConsole } from '../components/solana/AdminEscrowConsole';
+import { AdminEscrowConsole } from '../components/hive/AdminEscrowConsole';
 
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const STATUS_STYLE: Record<string, string> = {
@@ -481,7 +489,7 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
               </Card>
             )}
             <Card title="Details">
-              <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-xs">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
                 {[
                   ['Business', u.businessName || '—'],
                   ['Phone', u.phone || '—'],
@@ -489,7 +497,6 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                   ['Email verified', u.emailVerified ? 'Yes' : 'No'],
                   ['Joined', when(u.createdAt)],
                   ['Rating', `${u.rating.toFixed(1)} (${u.reviewCount})`],
-                  ['Solana payout', u.solanaPayout || '—'],
                   ['Hive payout', u.hivePayout ? `@${u.hivePayout}` : '—'],
                   ['Account ID', u.id],
                 ].map(([k, v]) => (
@@ -531,6 +538,14 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                   className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
                   <BadgeCheck className="w-3.5 h-3.5 text-[var(--brand)]" /> {u.verifiedTick ? 'Remove Verified' : 'Give Verified (1 yr)'}
+                </button>
+                <button
+                  id="admin-message-user"
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('agentshq-admin-message', { detail: u.id }))}
+                  className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Megaphone className="w-3.5 h-3.5" /> Message this user
                 </button>
                 <button type="button" onClick={() => setAct('delete')} className="h-10 rounded-xl text-xs font-black inline-flex items-center justify-center gap-1.5 bg-white border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
                   <Trash2 className="w-3.5 h-3.5" /> Delete account
@@ -765,13 +780,179 @@ const ListingsSection: React.FC = () => {
   );
 };
 
+// The three rotating update banners at the top of the homepage.
+const BANNER_TONES = ['hive', 'emerald', 'ink', 'amber', 'sky'] as const;
+type Banner = NonNullable<SiteSettings['banners']>[number];
+const BannersEditor: React.FC<{ value: Banner[]; onSave: (b: Banner[]) => Promise<void> }> = ({ value, onSave }) => {
+  const blank: Banner = { title: '', text: '', tone: 'ink' };
+  const [list, setList] = useState<Banner[]>(() => [0, 1, 2].map((i) => ({ ...blank, ...(value[i] || {}) })));
+  const [busy, setBusy] = useState(false);
+  const set = (i: number, patch: Partial<Banner>) => setList((prev) => prev.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  return (
+    <Card title="Homepage update banners" className="lg:col-span-2">
+      <p className="text-xs text-slate-500 mb-3">Three banners rotate at the top of the homepage, moving on their own. Leave a banner empty to hide it.</p>
+      <div className="grid md:grid-cols-3 gap-3">
+        {list.map((b, i) => (
+          <div key={i} className="space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Banner {i + 1}</p>
+            <input id={`admin-banner-title-${i}`} value={b.title} maxLength={70} onChange={(e) => set(i, { title: e.target.value })} placeholder="Title" className="w-full glass-input rounded-xl px-3 py-2 text-sm font-bold" />
+            <textarea id={`admin-banner-text-${i}`} value={b.text} maxLength={180} rows={3} onChange={(e) => set(i, { text: e.target.value })} placeholder="Short message" className="w-full glass-input rounded-xl p-2.5 text-xs" />
+            <div className="flex flex-wrap gap-1">
+              {BANNER_TONES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={b.tone === t}
+                  onClick={() => set(i, { tone: t })}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black capitalize cursor-pointer ${b.tone === t ? 'btn-ink' : 'bg-white border border-slate-200 text-slate-600'}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <button
+        id="admin-save-banners"
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await onSave(list);
+          setBusy(false);
+        }}
+        className="mt-3 h-10 px-5 rounded-xl btn-ink text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+      >
+        {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save banners
+      </button>
+    </Card>
+  );
+};
+
+// Where the $1 per-sale platform fee is sent. Changing it needs a code emailed to the admin.
+const PlatformFeeCard: React.FC = () => {
+  const [fee, setFee] = useState<Awaited<ReturnType<typeof adminGetPlatformFee>> | null>(null);
+  const [account, setAccount] = useState('');
+  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const load = () => adminGetPlatformFee().then(setFee);
+  useEffect(() => {
+    load();
+  }, []);
+  const name = account.trim().replace(/^@/, '').toLowerCase();
+  const totals = (o?: Record<string, string>) => (o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${v} ${k}`).join(' · ') : '0');
+  return (
+    <Card title="Platform fee wallet (Hive)" className="lg:col-span-2">
+      {!fee ? (
+        <div className="h-16 rounded-2xl bg-slate-200/60 animate-pulse" />
+      ) : !fee.ok ? (
+        <Err msg={fee.error || 'Could not load the fee settings.'} />
+      ) : (
+        <div id="admin-platform-fee" className="space-y-3">
+          <p className="text-xs text-slate-600">
+            Every sale on AgentsHQ is charged a <strong>${fee.feeUsd}</strong> platform fee in Hive (HBD or HIVE, whichever the buyer paid with). It's taken from the seller's proceeds and sent to
+            this account in the same transaction that pays the seller. Until an account is set, fees stay in the escrow account.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-2">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Receiving account</p>
+              <p id="admin-fee-account" className="text-sm font-black text-slate-900 truncate">
+                {fee.account ? (
+                  <a href={fee.explorer || '#'} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    @{fee.account}
+                  </a>
+                ) : (
+                  'Not set'
+                )}
+              </p>
+              {fee.setAt && <p className="text-[10px] text-slate-500">Set {when(fee.setAt)}</p>}
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Fees sent ({fee.sales || 0} sales)</p>
+              <p className="text-sm font-black text-emerald-700">{totals(fee.collected)}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Kept in escrow (no account set)</p>
+              <p className="text-sm font-black text-slate-900">{totals(fee.keptInEscrow)}</p>
+            </div>
+          </div>
+          {!sentTo ? (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex items-center glass-input rounded-xl px-3 flex-1">
+                <span className="text-sm font-black text-slate-400">@</span>
+                <input id="admin-fee-input" value={account} onChange={(e) => setAccount(e.target.value)} placeholder="hive username for fees" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full bg-transparent px-1.5 py-2.5 text-sm font-bold outline-none" />
+              </div>
+              <button
+                id="admin-fee-send-code"
+                type="button"
+                disabled={busy || !/^[a-z][a-z0-9.-]{2,15}$/.test(name)}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  setDone('');
+                  const r = await adminPlatformFeeCode(name);
+                  setBusy(false);
+                  if (r.ok) setSentTo(r.sentTo || '');
+                  else setError(r.error || 'Could not send the code.');
+                }}
+                className="h-11 px-4 rounded-xl btn-ink text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {fee.account ? 'Change account' : 'Set account'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="admin-fee-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                placeholder={`6-digit code sent to ${sentTo}`}
+                className="flex-1 glass-input rounded-xl px-3 py-2.5 text-sm font-black tracking-[0.3em]"
+              />
+              <button
+                id="admin-fee-confirm"
+                type="button"
+                disabled={busy || code.length !== 6}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  const r = await adminSetPlatformFee(name, code);
+                  setBusy(false);
+                  if (r.ok) {
+                    setSentTo('');
+                    setCode('');
+                    setAccount('');
+                    setDone(`Fees will now be sent to @${r.account}.`);
+                    load();
+                  } else setError(r.error || 'Could not save the account.');
+                }}
+                className="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Confirm @{name}
+              </button>
+              <button type="button" onClick={() => { setSentTo(''); setCode(''); }} className="h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          )}
+          <p className="text-[11px] text-slate-500">For safety, a code is emailed to the admin recovery address before the receiving account can change. Orders already placed keep the account that was set when they were bought.</p>
+          {done && <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> {done}</p>}
+          <Err msg={error} />
+        </div>
+      )}
+    </Card>
+  );
+};
+
 const SiteSection: React.FC = () => {
   const [s, setS] = useState<SiteSettings | null>(null);
   const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
-  const [bTitle, setBTitle] = useState('');
-  const [bMsg, setBMsg] = useState('');
-  const [bBusy, setBBusy] = useState(false);
   useEffect(() => {
     adminGetSettings().then((r) => r.ok && r.settings && setS(r.settings));
   }, []);
@@ -794,7 +975,7 @@ const SiteSection: React.FC = () => {
           <Toggle id="toggle-maintenance" checked={s.maintenance} onChange={(v) => save({ maintenance: v })} label="Maintenance mode" hint="Shows a maintenance page to everyone and pauses posting and payments." />
           <Toggle id="toggle-signups" checked={s.signupsOpen} onChange={(v) => save({ signupsOpen: v })} label="New sign-ups" hint="Allow new accounts to be created." />
           <Toggle id="toggle-posting" checked={s.postingOpen} onChange={(v) => save({ postingOpen: v })} label="Posting & editing listings" hint="Allow users to publish and edit listings." />
-          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Crypto payments (escrow)" hint="Allow Solana and Hive checkouts." />
+          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Crypto payments (escrow)" hint="Allow Hive (HBD / HIVE) checkouts." />
         </div>
         {s.maintenance && (
           <div className="mt-3">
@@ -815,31 +996,192 @@ const SiteSection: React.FC = () => {
           ))}
         </div>
       </Card>
-      <Card title="Broadcast notification" className="lg:col-span-2">
-        <p className="text-xs text-slate-500 mb-2">Sends an in-app notification to every active user.</p>
-        <div className="grid sm:grid-cols-[1fr,2fr,auto] gap-2">
-          <input value={bTitle} onChange={(e) => setBTitle(e.target.value)} maxLength={80} placeholder="Title" className="glass-input rounded-2xl px-3 py-2.5 text-sm" />
-          <input value={bMsg} onChange={(e) => setBMsg(e.target.value)} maxLength={500} placeholder="Message" className="glass-input rounded-2xl px-3 py-2.5 text-sm" />
-          <button
-            type="button"
-            disabled={bBusy || !bTitle || !bMsg}
-            onClick={async () => {
-              if (!window.confirm('Send this notification to every user?')) return;
-              setBBusy(true);
-              const r = await adminBroadcast(bTitle, bMsg);
-              setBBusy(false);
-              if (r.ok) {
-                setSaved(`Sent to ${r.sent} users`);
-                setBTitle('');
-                setBMsg('');
-                setTimeout(() => setSaved(''), 2500);
-              } else setError(r.error || 'Could not send.');
-            }}
-            className="h-11 px-5 rounded-2xl glass-button-primary text-sm font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-          >
-            {bBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />} Send
+      <BannersEditor
+        value={s.banners || []}
+        onSave={async (banners) => {
+          await save({ banners });
+        }}
+      />
+    </div>
+  );
+};
+
+// Send updates or information to everyone, or to specific users by email or account ID.
+// Every message lands in the user's in-app notifications and (optionally) their email inbox.
+const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
+  const [audience, setAudience] = useState<'all' | 'selected'>(prefill ? 'selected' : 'all');
+  const [recipients, setRecipients] = useState(prefill || '');
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [email, setEmail] = useState(true);
+  const [check, setCheck] = useState<{ count: number; recipients?: BroadcastRecipient[]; notFound?: string[] } | null>(null);
+  const [busy, setBusy] = useState<'' | 'check' | 'send'>('');
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState('');
+  const [history, setHistory] = useState<BroadcastItem[] | null>(null);
+
+  const loadHistory = () => adminBroadcasts().then((r) => r.ok && setHistory(r.broadcasts || []));
+  useEffect(() => {
+    loadHistory();
+  }, []);
+  useEffect(() => {
+    if (prefill) {
+      setAudience('selected');
+      setRecipients(prefill);
+      setCheck(null);
+    }
+  }, [prefill]);
+  // Refresh progress while something is still sending.
+  const sendingNow = (history || []).some((b) => b.status === 'sending');
+  useEffect(() => {
+    if (!sendingNow) return;
+    const t = setInterval(loadHistory, 4000);
+    return () => clearInterval(t);
+  }, [sendingNow]);
+
+  const runCheck = async () => {
+    setBusy('check');
+    setError('');
+    const r = await adminResolveRecipients(audience, recipients);
+    setBusy('');
+    if (r.ok) setCheck({ count: r.count || 0, recipients: r.recipients, notFound: r.notFound });
+    else setError(r.error || 'Could not check the recipients.');
+  };
+
+  const send = async () => {
+    setError('');
+    setSent('');
+    const who = audience === 'all' ? 'every user' : 'the selected users';
+    if (!window.confirm(`Send "${title}" to ${who}${email ? ' (in-app and email)' : ' (in-app only)'}?`)) return;
+    setBusy('send');
+    const r = await adminBroadcast({ audience, recipients, title, message, email });
+    setBusy('');
+    if (r.ok) {
+      setSent(`Sending to ${r.total} ${r.total === 1 ? 'person' : 'people'}…${r.notFound && r.notFound.length ? ` (${r.notFound.length} not found: ${r.notFound.join(', ')})` : ''}`);
+      setTitle('');
+      setMessage('');
+      setCheck(null);
+      loadHistory();
+    } else setError(r.error || 'Could not send.');
+  };
+
+  const canSend = title.trim() && message.trim() && (audience === 'all' || recipients.trim());
+
+  return (
+    <div className="grid lg:grid-cols-[1.2fr_1fr] gap-4">
+      <Card title="New broadcast">
+        <div id="admin-broadcast" className="space-y-3">
+          <div className="segmented flex w-max">
+            {(
+              [
+                ['all', 'All users'],
+                ['selected', 'Specific users'],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} id={`admin-bc-${k}`} type="button" aria-pressed={audience === k} onClick={() => { setAudience(k); setCheck(null); }} className="cursor-pointer">
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {audience === 'selected' && (
+            <div>
+              <label htmlFor="admin-bc-recipients" className="block text-[11px] font-black text-slate-700 mb-1">
+                Emails or user IDs
+              </label>
+              <textarea
+                id="admin-bc-recipients"
+                rows={3}
+                value={recipients}
+                onChange={(e) => { setRecipients(e.target.value); setCheck(null); }}
+                placeholder={'amaka@example.com, user_1790…\none per line, or separated by commas'}
+                className="w-full glass-input rounded-2xl p-3 text-sm font-mono"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">Up to 500 at a time. Find a user's ID in Users → open the account.</p>
+            </div>
+          )}
+
+          <button id="admin-bc-check" type="button" onClick={runCheck} disabled={busy !== '' || (audience === 'selected' && !recipients.trim())} className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60">
+            {busy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Users className="w-3.5 h-3.5" />} {audience === 'all' ? 'Count recipients' : 'Check recipients'}
+          </button>
+          {check && (
+            <div id="admin-bc-preview" className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <p className="text-xs font-black text-slate-900">
+                {check.count} {check.count === 1 ? 'recipient' : 'recipients'}
+                {audience === 'all' && <span className="font-semibold text-slate-500"> (active accounts; banned and suspended accounts are skipped)</span>}
+              </p>
+              {check.recipients && check.recipients.length > 0 && (
+                <ul className="max-h-40 overflow-y-auto divide-y divide-slate-200/70">
+                  {check.recipients.map((r) => (
+                    <li key={r.id} className="py-1 text-[11px] flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate">
+                        <strong className="text-slate-900">{r.name}</strong> <span className="text-slate-500">{r.email || 'no email'}</span>
+                      </span>
+                      {r.status === 'restricted' && <span className="text-[10px] font-black text-amber-700 shrink-0">restricted</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-red-600">Not found: {check.notFound.join(', ')}</p>}
+            </div>
+          )}
+
+          <input id="admin-bc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Title (also the email subject)" className="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-bold" />
+          <textarea id="admin-bc-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={3000} rows={6} placeholder="Write your update or information…" className="w-full glass-input rounded-2xl p-3 text-sm" />
+          <div className="flex items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="admin-bc-email" type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="w-4 h-4 accent-slate-900" />
+              Also send by email
+            </label>
+            <span className="text-[11px] text-slate-400">{message.length}/3000</span>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Always delivered to each user's in-app notifications. Emails go out in the background, about one per second. For "All users", people who turned off email notifications only get the in-app
+            message.
+          </p>
+          <Err msg={error} />
+          {sent && <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> {sent}</p>}
+          <button id="admin-bc-send" type="button" onClick={send} disabled={busy !== '' || !canSend} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+            {busy === 'send' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />} Send {audience === 'all' ? 'to all users' : 'to selected users'}
           </button>
         </div>
+      </Card>
+
+      <Card title="Sent broadcasts" action={<button type="button" onClick={loadHistory} aria-label="Refresh broadcasts" className="text-slate-400 hover:text-slate-700 cursor-pointer"><RefreshCw className="w-4 h-4" /></button>}>
+        {!history ? (
+          <div className="h-24 rounded-2xl bg-slate-200/60 animate-pulse" />
+        ) : !history.length ? (
+          <p className="text-sm text-slate-500 text-center py-6">Nothing sent yet.</p>
+        ) : (
+          <ul id="admin-bc-history" className="space-y-2.5">
+            {history.map((b) => {
+              const done = b.inApp + (b.email ? b.emailed + b.emailSkipped + b.emailFailed : b.total);
+              const pct = Math.round((done / Math.max(1, b.total * 2)) * 100);
+              return (
+                <li key={b.id} className="admin-bc-item p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-black text-slate-900 min-w-0 truncate">{b.title}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${b.status === 'done' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}`}>
+                      {b.status === 'done' ? 'Delivered' : `Sending ${pct}%`}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {b.audience === 'all' ? 'All users' : 'Selected users'} · {b.total} recipient{b.total === 1 ? '' : 's'} · {when(b.createdAt)}
+                  </p>
+                  <p className="text-[11px] text-slate-600 mt-1">
+                    In-app {b.inApp}/{b.total}
+                    {b.email ? ` · Emailed ${b.emailed}${b.emailSkipped ? ` · ${b.emailSkipped} skipped` : ''}${b.emailFailed ? ` · ${b.emailFailed} failed` : ''}` : ' · no email'}
+                  </p>
+                  {b.status === 'sending' && (
+                    <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="h-full bg-slate-900 transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Card>
     </div>
   );
@@ -944,13 +1286,15 @@ const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }
 
 // ------------------------------------------------------------ shell
 
-type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'site' | 'audit' | 'security';
+type Section = 'dashboard' | 'users' | 'businesses' | 'listings' | 'escrow' | 'fees' | 'broadcast' | 'site' | 'audit' | 'security';
 const NAV: { id: Section; label: string; Icon: typeof Users }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'users', label: 'Users', Icon: Users },
   { id: 'businesses', label: 'Businesses', Icon: Building2 },
   { id: 'listings', label: 'Listings', Icon: ListChecks },
   { id: 'escrow', label: 'Escrow', Icon: ShieldCheck },
+  { id: 'fees', label: 'Platform fee wallet', Icon: Coins },
+  { id: 'broadcast', label: 'Broadcast', Icon: Megaphone },
   { id: 'site', label: 'Site controls', Icon: Settings2 },
   { id: 'audit', label: 'Audit log', Icon: ScrollText },
   { id: 'security', label: 'Password & security', Icon: KeyRound },
@@ -961,6 +1305,16 @@ export const AdminApp: React.FC = () => {
   const [mustChange, setMustChange] = useState(false);
   const [checking, setChecking] = useState(Boolean(getAdminToken()));
   const [section, setSection] = useState<Section>('dashboard');
+  // "Message this user" (user drawer) opens Broadcast with that user filled in.
+  const [messageTo, setMessageTo] = useState<string | undefined>();
+  useEffect(() => {
+    const on = (e: Event) => {
+      setMessageTo((e as CustomEvent<string>).detail);
+      setSection('broadcast');
+    };
+    window.addEventListener('agentshq-admin-message', on);
+    return () => window.removeEventListener('agentshq-admin-message', on);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [escrowOpen, setEscrowOpen] = useState(false);
 
@@ -1077,6 +1431,12 @@ export const AdminApp: React.FC = () => {
               </button>
             </Card>
           )}
+          {section === 'fees' && (
+            <div className="grid lg:grid-cols-2 gap-4">
+              <PlatformFeeCard />
+            </div>
+          )}
+          {section === 'broadcast' && <BroadcastSection prefill={messageTo} />}
           {section === 'site' && <SiteSection />}
           {section === 'audit' && <AuditSection />}
           {section === 'security' && <SecuritySection onToken={(t) => signIn(t, false)} />}

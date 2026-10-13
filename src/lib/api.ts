@@ -512,10 +512,10 @@ export function subscribeLive(handlers: LiveHandlers): () => void {
         // ignore malformed events
       }
     });
-    // Solana order updates (payment confirmed, shipped, …) — any open order view listens for this.
-    es.addEventListener('sol-order', (e) => {
+    // Escrow order updates (payment confirmed, shipped, released…) — open order views listen.
+    es.addEventListener('escrow-order', (e) => {
       try {
-        window.dispatchEvent(new CustomEvent('agentshq-sol-order', { detail: JSON.parse((e as MessageEvent).data) }));
+        window.dispatchEvent(new CustomEvent('agentshq-escrow-order', { detail: JSON.parse((e as MessageEvent).data) }));
       } catch {
         // ignore malformed events
       }

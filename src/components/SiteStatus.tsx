@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Megaphone, Wrench, X } from 'lucide-react';
 import { apiCall } from '../lib/api';
+import type { UpdateBanner } from './UpdatesBanner';
 
 export interface PublicSiteSettings {
   maintenance: boolean;
@@ -10,6 +11,7 @@ export interface PublicSiteSettings {
   signupsOpen: boolean;
   postingOpen: boolean;
   cryptoPayments: boolean;
+  banners?: UpdateBanner[];
 }
 
 /** Site-wide settings the owner controls from /admin. Updates live over the event stream. */

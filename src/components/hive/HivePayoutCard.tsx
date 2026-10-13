@@ -1,13 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, ExternalLink, BadgeCheck, Mail, ShieldCheck, AlertCircle, PenLine } from 'lucide-react';
 import { HivePayout, getMyHive, startHivePayout, confirmHivePayout, removeHivePayout, getHiveChallenge, submitHiveSignature, getKeychain, keychainSign, looksLikeHiveName, normaliseHiveName } from '../../lib/hive';
-import { HiveMark } from './SolanaMark';
+import { HiveMark } from './HiveMark';
+import { HiveGuideModal } from './HiveGuideModal';
+
+const GUIDE_SEEN_KEY = 'agentshq_hive_guide_seen';
 
 type Step = 'loading' | 'view' | 'edit' | 'code';
 
 // Where sellers set the Hive account that receives HBD / HIVE payments.
 export const HivePayoutCard: React.FC = () => {
   const [step, setStep] = useState<Step>('loading');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideSeen, setGuideSeen] = useState(() => {
+    try {
+      return localStorage.getItem(GUIDE_SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const openGuide = () => {
+    setGuideOpen(true);
+    setGuideSeen(true);
+    try {
+      localStorage.setItem(GUIDE_SEEN_KEY, '1');
+    } catch {
+      // private mode: the dot just keeps pulsing
+    }
+  };
   const [payout, setPayout] = useState<HivePayout | null>(null);
   const [account, setAccount] = useState('');
   const [pendingAccount, setPendingAccount] = useState('');
@@ -93,11 +113,24 @@ export const HivePayoutCard: React.FC = () => {
         <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
           <HiveMark className="w-4 h-4" />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-black leading-tight">Hive payments</p>
           <p className="text-[10px] text-white/70">Get paid in HBD or HIVE through AgentsHQ escrow</p>
         </div>
+        {/* Notice dot: opens the guide to getting and adding a Hive account */}
+        <button
+          id="btn-hive-guide"
+          type="button"
+          onClick={openGuide}
+          aria-label="How to get and add your Hive wallet"
+          title="How to get and add your Hive wallet"
+          className="relative shrink-0 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer"
+        >
+          {!guideSeen && <span className="absolute inline-flex w-5 h-5 rounded-full bg-amber-300 opacity-60 animate-ping" />}
+          <span className="relative w-3 h-3 rounded-full bg-amber-300 ring-2 ring-amber-100/40" />
+        </button>
       </div>
+      {guideOpen && <HiveGuideModal onClose={() => setGuideOpen(false)} />}
 
       <div className="p-4 space-y-3">
         {error && (
@@ -164,6 +197,12 @@ export const HivePayoutCard: React.FC = () => {
               <ul className="space-y-1 text-[11px] text-slate-600">
                 <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Buyers pay into AgentsHQ escrow. Once the order is confirmed and an admin approves it, the payment is sent to this account.</li>
                 <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Payments count only once they're irreversible on Hive.</li>
+                <li className="flex gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />Referral commissions you earn are paid here too. AgentsHQ charges a $1 fee per sale, taken from the sale.</li>
+                <li>
+                  <button type="button" onClick={openGuide} className="text-[11px] font-black text-[#E31337] hover:underline cursor-pointer">
+                    New to Hive? See how to get a Hive wallet →
+                  </button>
+                </li>
               </ul>
             )}
             <label htmlFor="input-hive-account" className="block text-[11px] font-black text-slate-700">

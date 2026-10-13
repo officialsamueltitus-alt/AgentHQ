@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { rememberReferral, trackReferral, lookupReferrer, syncReferrals } from './lib/referrals';
 import { useSiteSettings, AnnouncementBar, MaintenanceScreen } from './components/SiteStatus';
+import { UpdatesBanner } from './components/UpdatesBanner';
 import {
   Search,
   TrendingUp,
@@ -78,7 +79,7 @@ const PricingView = lazy(() => import('./components/PricingView').then((m) => ({
 const NotificationSettingsModal = lazy(() => import('./components/NotificationSettingsModal').then((m) => ({ default: m.NotificationSettingsModal })));
 const AiAgentsModal = lazy(() => import('./components/AiAgentsModal').then((m) => ({ default: m.AiAgentsModal })));
 const WalletModal = lazy(() => import('./components/WalletModal').then((m) => ({ default: m.WalletModal })));
-const AdminEscrowConsole = lazy(() => import('./components/solana/AdminEscrowConsole').then((m) => ({ default: m.AdminEscrowConsole })));
+const AdminEscrowConsole = lazy(() => import('./components/hive/AdminEscrowConsole').then((m) => ({ default: m.AdminEscrowConsole })));
 const UserProfileModal = lazy(() => import('./components/UserProfileModal').then((m) => ({ default: m.UserProfileModal })));
 const BoostListingModal = lazy(() => import('./components/BoostListingModal').then((m) => ({ default: m.BoostListingModal })));
 
@@ -237,7 +238,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
-  // "Add Solana address" from the affiliate-link warning opens the wallet.
+  // "Add Hive account" (affiliate-link warning, profile record card) opens the wallet.
   useEffect(() => {
     const open = () => {
       if (isGuest) return onRequireAuth();
@@ -743,6 +744,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           {/* Active Tab Routing */}
           {activeTab === 'feed' && (
             <div id="feed-view-container" className="space-y-5">
+              {/* Rotating updates (three banners, editable in /admin) */}
+              {!!siteSettings?.banners?.length && <UpdatesBanner banners={siteSettings.banners} />}
               {/* Hero */}
               {selectedCategory === 'all' && !searchQuery && (
                 <section id="feed-hero" className="relative overflow-hidden rounded-[32px] px-5 py-7 sm:px-10 sm:py-12 bg-white/70 border border-white/80 shadow-[0_0_0_1px_rgba(15,23,42,0.05),0_30px_70px_-40px_rgba(15,23,42,0.45)]">
@@ -756,7 +759,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                         <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">HELD</span>
                       </div>
                       <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">
-                        100.00 <span className="text-violet-600">USDC</span>
+                        100.000 <span className="text-[#E31337]">HBD</span>
                       </p>
                       <p className="text-xs text-slate-500">Released when you confirm delivery</p>
                       <div className="mt-4 space-y-2">
@@ -801,7 +804,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                       {[
                         { k: 'Escrow-protected', v: 'Paid out only on delivery' },
                         { k: 'Verified agents', v: 'Checked profiles & reviews' },
-                        { k: 'On-chain receipts', v: 'Solana & Hive records' },
+                        { k: 'On-chain receipts', v: 'Recorded on Hive' },
                       ].map((t) => (
                         <li key={t.k} className="rounded-2xl bg-white/80 border border-[var(--hairline)] px-3 py-2.5">
                           <p className="text-[11px] sm:text-xs font-black text-slate-900 leading-tight">{t.k}</p>

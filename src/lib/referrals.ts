@@ -74,7 +74,7 @@ export const lookupReferrer = (code: string, userId?: string): Promise<Result<{ 
 
 export interface Commission {
   id: string;
-  chain: 'solana' | 'hive';
+  chain: 'hive';
   listingId: string;
   listingTitle: string;
   listingImage: string;

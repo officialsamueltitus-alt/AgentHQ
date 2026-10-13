@@ -53,11 +53,9 @@ export interface PosterProfile {
   emailVerified?: boolean;        // True once the OTP verification step is completed
   listingsCount?: number;
   joinedAt?: number | null;
-  acceptsSolana?: boolean;        // seller has a Solana Pay payout wallet
-  solanaId?: { address: string; explorer: string } | null; // public ID: its Solscan page lists their sales + commissions
-  solanaWalletVerified?: boolean; // seller proved they own that wallet (signed a message)
   acceptsHive?: boolean;          // seller has a Hive payout account
   hiveAccountVerified?: boolean;  // seller proved they own that account (Keychain signature)
+  hiveRecord?: { account: string; explorer: string; ownershipVerified?: boolean } | null; // public record: sales + commissions land here
 }
 
 export interface AppNotification {
@@ -105,8 +103,7 @@ export interface ListingPost {
   affiliateCommission?: string; // Optional note about the commission (older listings: the whole description)
   affiliateCommissionAmount?: number;   // what a promoter earns for bringing a buyer/tenant/client
   affiliateCommissionCurrency?: 'NGN' | 'USD';
-  // Solana registry record: this listing's fingerprint anchored on-chain.
-  chain?: { signature: string; hash: string; at: number; cluster?: string };
+  // Hive registry: escrow sales recorded on-chain, and this listing's fingerprint.
   chainSalesCount?: number;
   hiveChain?: { trxId: string; hash: string; at: number };
 }

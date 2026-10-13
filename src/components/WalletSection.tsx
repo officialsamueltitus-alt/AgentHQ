@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Wallet, ArrowDownCircle, ArrowUpCircle, PauseCircle, Loader2, RefreshCw } from 'lucide-react';
 import { getWallet, requestWithdrawal, WalletTransaction } from '../lib/api';
-import { SolanaPayoutCard } from './solana/SolanaPayoutCard';
-import { SolanaOrders } from './solana/SolanaOrders';
-import { HivePayoutCard } from './solana/HivePayoutCard';
-import { ReferralCommissions } from './solana/ReferralCommissions';
+import { EscrowOrders } from './hive/EscrowOrders';
+import { HivePayoutCard } from './hive/HivePayoutCard';
+import { ReferralCommissions } from './hive/ReferralCommissions';
 
 // Wallet balances are real money tracked on the backend, shown in the currency they were
 // credited in and never converted to the user's display currency (that conversion is only
@@ -88,10 +87,9 @@ export const WalletSection: React.FC = () => {
         </div>
       )}
 
-      {/* Crypto payments: receive on Solana and/or Hive, and track those orders */}
-      <SolanaPayoutCard />
+      {/* Hive: receive payments and commissions, and track escrow orders */}
       <HivePayoutCard />
-      <SolanaOrders />
+      <EscrowOrders />
       <ReferralCommissions />
 
       {/* Withdraw */}

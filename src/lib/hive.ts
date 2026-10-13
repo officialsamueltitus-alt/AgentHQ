@@ -1,11 +1,36 @@
-// Hive payments + registry, site side. Buyers transfer HBD or HIVE straight to the seller's
-// Hive account (with Hive Keychain or HiveSigner); the server confirms it on-chain once the
-// block is irreversible. Nothing here ever asks for a Hive private key.
+// Hive payments, payouts and registry, site side. Buyers pay HBD or HIVE into the AgentsHQ
+// escrow account (with Hive Keychain or HiveSigner); sellers and referrers are paid to their
+// Hive accounts when an admin releases the sale. Nothing here ever asks for a Hive private key.
 
 import { apiCall, Result } from './api';
-import { SolOrder, SolQuote, ChainRecord } from './solana';
 
 export type HiveAsset = 'HBD' | 'HIVE';
+
+export interface EscrowQuote {
+  available: boolean;
+  reason?: string;
+  usd?: number;
+  tokens?: Partial<Record<string, { amount: string; rate?: number; hiveUsd?: number }>>;
+  seller?: { name: string; ownershipVerified: boolean; wallet: string };
+  escrow?: boolean;
+}
+
+// A listing's record on the Hive registry (custom_json from the AgentsHQ registry account).
+export interface ChainRecord {
+  chain?: 'hive';
+  registryAccount?: string | null;
+  registered: boolean;
+  status: string | null;
+  hash: string;
+  recordedHash: string | null;
+  matchesRecord: boolean | null;
+  signature: string | null;
+  explorer: string | null;
+  registeredAt: number | null;
+  onChain: { found: boolean | null; memoMatches?: boolean; signedByRegistry?: boolean; blockTime?: number | null } | null;
+  salesCount: number;
+  sales: { status: string; token: string; amount: string; paidAt: number; anchors: { type: string; explorer: string }[] }[];
+}
 
 export interface HivePayout {
   account: string;
@@ -68,3 +93,5 @@ export function keychainSign(account: string, message: string): Promise<string> 
     )
   );
 }
+
+export const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));

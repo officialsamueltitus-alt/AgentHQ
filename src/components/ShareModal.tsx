@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Loader2
 } from 'lucide-react';
-import { getMySolana } from '../lib/solana';
+import { getMyHive } from '../lib/hive';
 import { ListingPost, PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
 import { BACKEND_URL } from '../lib/api';
@@ -36,8 +36,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [copied, setCopied] = useState(false);
   const { formatPrice } = useCurrency();
 
-  // Referral commissions are paid automatically to the referrer's Solana wallet when the
-  // escrow releases the sale. Someone sharing a commission listing without a Solana payout
+  // Referral commissions are paid automatically to the referrer's Hive account when the
+  // escrow releases the sale. Someone sharing a commission listing without a Hive payout
   // address is told first: the commission for any sale from their link would be lost.
   const isOwner = !!currentUser && currentUser.id === post.poster.id;
   const hasCommission = Number(post.affiliateCommissionAmount) > 0;
@@ -49,10 +49,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     let alive = true;
     setWalletState('checking');
     setAcknowledged(false);
-    getMySolana().then((r) => {
+    getMyHive().then((r) => {
       if (!alive) return;
       if (!r.ok) setWalletState('unknown');
-      else setWalletState(r.payout && r.payout.address ? 'ready' : 'missing');
+      else setWalletState(r.payout && r.payout.account ? 'ready' : 'missing');
     });
     return () => {
       alive = false;
@@ -216,17 +216,17 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-black text-amber-900">Add your Solana address first</p>
+                  <p className="text-sm font-black text-amber-900">Add your Hive account first</p>
                   <p className="text-xs text-amber-900/90 mt-1 leading-relaxed">
-                    This is your affiliate link. Commissions are paid <strong>automatically</strong> to your Solana wallet when a
-                    buyer you referred pays and AgentsHQ releases the sale. You must first add your Solana address in{' '}
+                    This is your affiliate link. Commissions are paid <strong>automatically</strong> to your Hive wallet when a
+                    buyer you referred pays and AgentsHQ releases the sale. You must first add your Hive wallet (username) in{' '}
                     <strong>Wallet</strong> for auto payments, <strong>else the commission will be lost.</strong>
                   </p>
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <button
-                  id="btn-add-solana-for-commission"
+                  id="btn-add-hive-for-commission"
                   type="button"
                   onClick={() => {
                     onClose();
@@ -234,7 +234,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   }}
                   className="w-full sm:flex-1 shrink-0 inline-flex items-center justify-center gap-1.5 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer"
                 >
-                  <Wallet className="w-4 h-4" /> Add Solana address
+                  <Wallet className="w-4 h-4" /> Add Hive account
                 </button>
                 <button
                   id="btn-share-without-wallet"
@@ -251,7 +251,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           {isAffiliateLink && walletState === 'ready' && (
             <p className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              Your affiliate link. If someone buys through it, your commission is sent automatically to your Solana wallet.
+              Your affiliate link. If someone buys through it, your commission is sent automatically to your Hive wallet.
             </p>
           )}
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, ShieldCheck, Loader2, RefreshCw, ExternalLink, AlertTriangle, Lock, Send, ScrollText, Banknote, Undo2, Ban, KeyRound, ChevronDown } from 'lucide-react';
 import { useBodyScrollLock } from '../../lib/scrollLock';
 import { EscrowOrder, adminListEscrow, adminEscrowOverview, adminEscrowAudit, adminRequestCode, adminApprove, adminMessage } from '../../lib/escrow';
-import { OrderStatusChip, SolanaMark, HiveMark } from './SolanaMark';
+import { OrderStatusChip, HiveMark } from './HiveMark';
 
 type Action = 'release' | 'refund' | 'cancel';
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -79,11 +79,15 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
   };
 
   const flowOrder = flow && orders ? orders.find((o) => o.id === flow.orderId) : null;
-  const destination = (o: EscrowOrder, action: Action) =>
-    action === 'release'
-      ? o.referral && o.referral.status === 'pending'
-        ? `${o.amount} ${o.token} total: seller ${o.sellerName} (${o.sellerPayout?.display || '—'}) gets ${Number((Number(o.amount) - Number(o.referral.amount || 0)).toFixed(9)).toString()} ${o.token}, referrer ${o.referral.name} (${o.referral.display || '—'}) gets ${o.referral.amount} ${o.token} commission, in one transaction`
-        : `${o.amount} ${o.token} → seller ${o.sellerName} (${o.sellerPayout?.display || '—'})` : action === 'refund' ? `${o.paidAmount || o.amount} ${o.token} → buyer ${o.buyerName} (${o.payer || '—'})` : 'Close this unpaid order (no money moves)';
+  // Where the money goes, in words, before an admin approves.
+  const destination = (o: EscrowOrder, action: Action) => {
+    if (action === 'refund') return `${o.paidAmount || o.amount} ${o.token} → buyer ${o.buyerName} (${o.payer || '—'})`;
+    if (action !== 'release') return 'Close this unpaid order (no money moves)';
+    const parts = [`seller ${o.sellerName} (${o.sellerPayout?.display || '—'}) gets ${o.sellerReceives || o.amount} ${o.token}`];
+    if (o.referral && o.referral.status === 'pending') parts.push(`referrer ${o.referral.name} (${o.referral.display || '—'}) gets ${o.referral.amount} ${o.token} commission`);
+    if (o.platformFee) parts.push(`$${o.platformFee.usd} platform fee (${o.platformFee.amount} ${o.token}) ${o.platformFee.to ? `→ @${o.platformFee.to}` : 'stays in the escrow account (no fee account set yet)'}`);
+    return `${o.amount} ${o.token} total: ${parts.join('; ')}. One transaction.`;
+  };
 
   return createPortal(
     <div className="fixed inset-0 z-[140] flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-950/70" role="dialog" aria-modal="true" aria-label="Escrow admin">
@@ -118,8 +122,8 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
               ))}
               {Object.entries(overview.balances || {}).map(([chain, b]) =>
                 b && !('error' in b) ? (
-                  <div key={chain} className="col-span-4 sm:col-span-2 rounded-2xl bg-white/[0.07] border border-white/10 px-3 py-2 flex items-center gap-2">
-                    {chain === 'hive' ? <HiveMark className="w-4 h-4" /> : <SolanaMark className="w-4 h-4" />}
+                  <div key={chain} className="col-span-4 rounded-2xl bg-white/[0.07] border border-white/10 px-3 py-2 flex items-center gap-2">
+                    <HiveMark className="w-4 h-4" />
                     <span className="text-[11px] text-white/80 font-bold truncate">
                       Escrow: {Object.entries(b).filter(([k]) => !['address', 'account'].includes(k)).map(([k, v]) => `${v} ${k}`).join(' · ')}
                     </span>
@@ -198,7 +202,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                     </button>
                     {expanded && (
                       <div className="px-3 pb-3 space-y-3 text-[11px]">
-                        <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                           <dt className="text-slate-400 font-bold">Network</dt>
                           <dd className="font-bold text-slate-800 capitalize">{o.chain}</dd>
                           <dt className="text-slate-400 font-bold">Paid</dt>
