@@ -224,7 +224,8 @@
   background: rgba(255, 255, 255, 0.75);
   box-shadow: 0 0 0 1px var(--hairline);
 }
-.segmented > button {
+.segmented > button,
+.segmented > a {
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 12px;
@@ -232,8 +233,10 @@
   color: var(--ink-2);
   transition: background 0.35s var(--ease-out), color 0.25s ease, box-shadow 0.35s var(--ease-out), transform 0.3s var(--ease-out);
 }
-.segmented > button:hover { color: var(--ink); }
-.segmented > button[aria-pressed='true'] {
+.segmented > button:hover,
+.segmented > a:hover { color: var(--ink); }
+.segmented > button[aria-pressed='true'],
+.segmented > a[aria-current='page'] {
   background: #1f3d2c;
   color: #fff;
   box-shadow: 0 6px 14px -6px rgba(11, 32, 22, 0.6);
@@ -281,6 +284,23 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
+
+/* Big raised + in the middle of the mobile tab bar */
+.post-fab {
+  background: radial-gradient(120% 120% at 30% 20%, #3a6b4f 0%, #1f3d2c 55%, #10241a 100%);
+  color: var(--accent);
+  border: 4px solid var(--canvas);
+  box-shadow: 0 16px 30px -10px rgba(11, 32, 22, 0.75), 0 0 0 1px rgba(16, 36, 26, 0.08);
+}
+.post-fab:hover { box-shadow: 0 20px 36px -10px rgba(11, 32, 22, 0.85), 0 0 0 6px rgba(200, 240, 126, 0.35); }
+@keyframes fabRing {
+  0% { box-shadow: 0 0 0 0 rgba(200, 240, 126, 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(200, 240, 126, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 240, 126, 0); }
+}
+.post-fab-ring { animation: fabRing 2.8s var(--ease-out) infinite; }
+html.dark .menu-cat-icon { background: #10241a; color: #c8f07e; }
+html.dark .post-fab { background: radial-gradient(120% 120% at 30% 20%, #e9fbd6 0%, #c8f07e 60%, #9fd65a 100%); color: #10241a; border-color: #07120c; }
 
 /* ============================================================================
    MOTION
@@ -382,7 +402,7 @@ html.is-scrolled #app-header-shell { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7
 :where(button:not(:disabled), a[role='button']):active { transform: scale(0.97); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after { animation: none !important; }
+  .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after, .post-fab-ring { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .zoom-photo:hover img, .glass-card-hover:hover { transform: none !important; }
   :where(button:not(:disabled)):active { transform: none; }
@@ -402,8 +422,10 @@ html.dark .liquid-glass {
 }
 html.dark .liquid-glass::before { opacity: 0.2; }
 html.dark .segmented { background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
-html.dark .segmented > button { color: #c7d6cc; }
-html.dark .segmented > button[aria-pressed='true'] { background: var(--accent); color: #10241a; }
+html.dark .segmented > button,
+html.dark .segmented > a { color: #c7d6cc; }
+html.dark .segmented > button[aria-pressed='true'],
+html.dark .segmented > a[aria-current='page'] { background: var(--accent); color: #10241a; }
 html.dark .display-gradient { background: linear-gradient(120deg, #ffffff 10%, #dff7c7 55%, #c8f07e 95%); -webkit-background-clip: text; background-clip: text; }
 html.dark .photo-chip { background: rgba(12, 26, 18, 0.85); color: #eef8f1; border-color: rgba(255, 255, 255, 0.1); }
 html.dark .btn-cta { background: var(--accent); color: #10241a; }

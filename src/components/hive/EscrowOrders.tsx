@@ -74,7 +74,12 @@ export const EscrowOrders: React.FC = () => {
           </span>
           <div>
             <p className="text-sm font-black text-slate-900 leading-tight">Escrow orders</p>
-            <p className="text-[10px] text-slate-500">Protected by AgentsHQ escrow</p>
+            <p className="text-[10px] text-slate-500">
+              Protected by AgentsHQ escrow ·{' '}
+              <a href="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
+                Refund policy
+              </a>
+            </p>
           </div>
         </div>
         <button type="button" onClick={load} aria-label="Refresh" className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center cursor-pointer">

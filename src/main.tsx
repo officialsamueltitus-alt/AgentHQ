@@ -126,6 +126,12 @@ if (resetToken) {
       <Suspense fallback={null}><AdminApp /></Suspense>
     </StrictMode>,
   );
+} else if (pathname === '/refund-policy') {
+  rootElement.render(
+    <StrictMode>
+      <Suspense fallback={null}><LegalPage type="refund" /></Suspense>
+    </StrictMode>,
+  );
 } else if (pathname === '/privacy-policy') {
   rootElement.render(
     <StrictMode>

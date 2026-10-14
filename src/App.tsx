@@ -699,6 +699,11 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     list.map((p) => (p.createdAtMs ? { ...p, createdAt: timeAgo(p.createdAtMs) } : p));
   const freshNotifications = notifications.map((n) => (n.createdAtMs ? { ...n, timestamp: timeAgo(n.createdAtMs) } : n));
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: posts.length };
+    for (const p of posts) counts[p.category] = (counts[p.category] || 0) + 1;
+    return counts;
+  }, [posts]);
   const bookmarkedPosts = useMemo(() => posts.filter((p) => p.isBookmarked), [posts]);
   const userPosts = useMemo(() => posts.filter((p) => p.poster.id === currentUser.id), [posts, currentUser.id]);
 
@@ -1031,6 +1036,14 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
         onRequireAuth={onRequireAuth}
         prioritySupportHref={!isGuest && currentUser.verified ? prioritySupportLink(currentUser) : undefined}
         onOpenAdmin={isAdmin ? () => setIsAdminConsoleOpen(true) : undefined}
+        categories={allCategories}
+        selectedCategory={selectedCategory}
+        categoryCounts={categoryCounts}
+        onSelectCategory={(cat) => {
+          setSelectedCategory(cat);
+          if (activeTab !== 'feed') setActiveTab('feed');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       {isNotificationSettingsOpen && (

@@ -49,6 +49,13 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'inline' }) => {
         >
           Privacy Policy
         </a>
+        <span className="text-slate-300">•</span>
+        <a
+          href="/refund-policy"
+          className="text-slate-400 hover:text-slate-600 font-medium cursor-pointer underline underline-offset-2"
+        >
+          Refunds
+        </a>
       </span>
       </div>
     </div>
@@ -87,6 +94,7 @@ export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pri
           )}
           <a href="/terms" className="text-white/80 hover:text-[var(--accent)] transition-colors">Terms</a>
           <a href="/privacy-policy" className="text-white/80 hover:text-[var(--accent)] transition-colors">Privacy Policy</a>
+          <a href="/refund-policy" className="text-white/80 hover:text-[var(--accent)] transition-colors">Refund Policy</a>
           <a href={OFFICIAL_X_URL} target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-[var(--accent)] transition-colors">X @_agentshq</a>
           <a href="mailto:agenthq.support@gmail.com" className="col-span-2 text-white/80 hover:text-[var(--accent)] transition-colors break-all">agenthq.support@gmail.com</a>
         </nav>

@@ -3,27 +3,20 @@ import {
   
   Search, 
   Plus, 
-  Sparkles, 
-  Scissors, 
-  Store, 
   Home as HomeIcon, 
-  Wrench, 
-  Cpu, 
-  Tag,
   Compass,
   Bookmark,
   User as UserIcon,
   Bell,
   Menu,
-  UtensilsCrossed,
   ChevronDown,
-  Globe,
   ShieldCheck
 } from 'lucide-react';
 import { Category, CategoryItem, PosterProfile, AppNotification } from '../types';
 import { NotificationCenter } from './NotificationCenter';
 import { useCurrency } from '../utils/currency';
 import { CurrencyPicker } from './CurrencyPicker';
+import { categoryIcon } from './categoryIcon';
 
 interface HeaderProps {
   searchQuery: string;
@@ -85,27 +78,6 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const getCategoryIcon = (catId: string) => {
-    switch (catId) {
-      case 'all':
-        return <Sparkles className="w-3.5 h-3.5" />;
-      case 'foodies':
-        return <UtensilsCrossed className="w-3.5 h-3.5" />;
-      case 'shops':
-        return <Store className="w-3.5 h-3.5" />;
-      case 'property':
-        return <HomeIcon className="w-3.5 h-3.5" />;
-      case 'barbers':
-        return <Scissors className="w-3.5 h-3.5" />;
-      case 'services':
-        return <Wrench className="w-3.5 h-3.5" />;
-      case 'solutions':
-        return <Cpu className="w-3.5 h-3.5" />;
-      default:
-        return <Tag className="w-3.5 h-3.5" />;
-    }
-  };
 
   const goTab = (tab: 'feed' | 'explore' | 'pricing' | 'liked' | 'profile') => {
     if (!setActiveTab) return;
@@ -228,7 +200,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="btn-header-post"
               type="button"
               onClick={onOpenCreate}
-              className="glass-button-primary ml-0.5 inline-flex items-center justify-center gap-1 h-10 px-3.5 sm:px-4.5 rounded-full active:scale-95 text-white font-black cursor-pointer shrink-0 whitespace-nowrap"
+              className="glass-button-primary ml-0.5 hidden lg:inline-flex items-center justify-center gap-1 h-10 px-3.5 sm:px-4.5 rounded-full active:scale-95 text-white font-black cursor-pointer shrink-0 whitespace-nowrap"
               title="Post a Shop, Home, Barber, or Service"
               aria-label="Post listing"
             >
@@ -238,30 +210,24 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Search + categories */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2.5">
-          <div className="sm:w-72 lg:w-80 shrink-0">{searchBox('input-global-search', 'Search homes, shops, barbers…')}</div>
-          <div className="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 no-scrollbar text-xs min-w-0 flex-1">
-            {categories.map((cat, i) => {
-              const isSelected = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  id={`cat-filter-${cat.id}`}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  style={{ animationDelay: `${i * 40}ms` }}
-                  className={`rise-in inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full font-bold whitespace-nowrap transition-all duration-300 shrink-0 cursor-pointer ${
-                    isSelected ? 'btn-ink' : 'bg-white/80 border border-[var(--hairline)] text-slate-700 hover:bg-white hover:text-slate-950 hover:-translate-y-0.5'
-                  }`}
-                >
-                  <span className={isSelected ? 'text-[var(--accent)]' : 'text-slate-500'}>{getCategoryIcon(cat.id)}</span>
-                  <span>{cat.label}</span>
-                  {cat.isCustom && <span className={`text-[9px] px-1 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'bg-brand-100 text-brand-700'}`}>Custom</span>}
-                </button>
-              );
-            })}
-          </div>
+        {/* Search (categories live in the side menu) */}
+        <div className="pt-2.5 flex items-center gap-2">
+          {onOpenSideMenu && (
+            <button
+              id="btn-header-categories"
+              type="button"
+              onClick={onOpenSideMenu}
+              className={`shrink-0 inline-flex items-center gap-1.5 h-[42px] pl-3 pr-3.5 rounded-full text-xs font-black cursor-pointer max-w-[42%] ${
+                selectedCategory === 'all' ? 'bg-white/80 border border-[var(--hairline)] text-slate-800 hover:bg-white' : 'btn-ink'
+              }`}
+              aria-label="Choose a category"
+              title="Categories"
+            >
+              <span className={selectedCategory === 'all' ? 'text-brand-600' : 'text-[var(--accent)]'}>{categoryIcon(selectedCategory, 'w-4 h-4')}</span>
+              <span className="truncate">{selectedCategory === 'all' ? 'Categories' : categories.find((c) => c.id === selectedCategory)?.label || 'Category'}</span>
+            </button>
+          )}
+          <div className="flex-1 min-w-0">{searchBox('input-global-search', 'Search homes, shops, barbers…')}</div>
         </div>
       </div>
     </header>
