@@ -99,9 +99,30 @@ export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pri
           <a href="mailto:agenthq.support@gmail.com" className="col-span-2 text-white/80 hover:text-[var(--accent)] transition-colors break-all">agenthq.support@gmail.com</a>
         </nav>
       </div>
-      <p data-reveal className="font-display mt-12 text-[17vw] lg:text-[190px] leading-[0.8] text-white/[0.07] select-none whitespace-nowrap overflow-hidden" aria-hidden="true">
-        AgentsHQ
-      </p>
+      {/* Big wordmark: an SVG stretched to exactly the footer's width, so it always fits in
+          full on any screen (phones included) instead of being cut off. */}
+      <div data-reveal data-wordmark className="mt-10 sm:mt-12 w-full select-none" aria-hidden="true">
+        <svg viewBox="0 0 1000 150" className="block w-full h-auto" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="footer-wordmark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
+              <stop offset="0.55" stopColor="#ff4d5e" stopOpacity="0.85" />
+              <stop offset="1" stopColor="#e11d2e" stopOpacity="0.25" />
+            </linearGradient>
+          </defs>
+          <text
+            x="500"
+            y="122"
+            textAnchor="middle"
+            textLength="990"
+            lengthAdjust="spacingAndGlyphs"
+            fill="url(#footer-wordmark)"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 150, fontStretch: '125%', letterSpacing: '-0.01em' }}
+          >
+            AGENTSHQ
+          </text>
+        </svg>
+      </div>
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/50 border-t border-white/10 pt-5">
         <span>© {new Date().getFullYear()} AgentsHQ · Built by SpiriTech Labs</span>
         <span>Receipts recorded on the Hive blockchain</span>
