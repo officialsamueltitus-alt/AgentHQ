@@ -1,12 +1,14 @@
-// AgentsHQ escrow, site side. Every payment goes into the AgentsHQ Hive escrow account
-// and is held until an admin releases it to the seller or refunds the buyer. Buyers and
-// sellers can confirm delivery, open disputes and message — but never cancel or move funds.
+// AgentsHQ escrow, site side. Every payment (Hive, or naira through Paystack) goes to AgentsHQ
+// and is held until an admin releases it to the seller or refunds the buyer. Buyers never see
+// where the seller is paid. Buyers and sellers can confirm delivery, open disputes and
+// message, but never cancel or move funds.
 
 import { apiCall, Result } from './api';
 import { EscrowQuote } from './hive';
 import { getStoredReferral } from './referrals';
 
-export type Chain = 'hive';
+export type Chain = 'hive' | 'ngn';
+export const CHAIN_LABEL: Record<Chain, string> = { hive: 'Hive', ngn: 'Naira (Paystack)' };
 export type EscrowStatus =
   | 'awaiting_payment'
   | 'confirming'
@@ -75,12 +77,28 @@ export interface EscrowOrder {
   // admin-only
   buyerUid?: string;
   sellerUid?: string;
-  sellerPayout?: { to: string; display: string; ownershipVerified: boolean; updatedAt: number } | null;
+  sellerPayout?: { to: string; display: string; ownershipVerified: boolean; updatedAt: number; bankName?: string; bankCode?: string; accountNumber?: string; accountName?: string } | null;
+  /** Naira orders: the admin pays by bank transfer, then records the reference. */
+  manualRelease?: boolean;
+  /** Admin: who paid, who gets paid, for what, and the split. */
+  summary?: AdminPaymentSummary;
   payer?: string | null;
   paidAmount?: string | null;
   approvals?: { action: string; adminUid: string; name: string; reason?: string; at: number }[];
   needsDualApproval?: boolean;
   releaseAvailableAt?: number | null;
+}
+
+export interface AdminPaymentSummary {
+  method: string;
+  product: { id: string; title: string; price: string };
+  paidBy: { uid: string; name: string; email?: string | null };
+  payTo: { uid: string; name: string; email?: string | null; destination: string | null };
+  total: string;
+  usd: number;
+  commission: { to: string; uid?: string; email?: string | null; label?: string; amount: string; destination: string | null; status?: string; note?: string | null } | null;
+  platformFee: string | null;
+  sellerReceives: string | null;
 }
 
 export type ReferralStatus = 'pending' | 'paid' | 'no_wallet' | 'forfeited' | 'too_small' | 'refunded';
@@ -101,7 +119,7 @@ export interface EscrowReferral {
 }
 
 export interface EscrowConfig {
-  chains: Record<Chain, { enabled: boolean; tokens: string[]; escrow: { display: string; explorer: string } | null; cluster?: string }>;
+  chains: Partial<Record<Chain, { enabled: boolean; tokens: string[]; escrow: { display: string; explorer: string | null } | null; provider?: string }>>;
   isAdmin: boolean;
   dualApprovalUsd: number;
 }
@@ -136,13 +154,19 @@ export const adminEscrowAudit = (): Promise<Result<{ entries: { id: string; at: 
   apiCall('/api/admin/escrow/audit', { method: 'GET' });
 export const adminRequestCode = (orderId: string, action: 'release' | 'refund' | 'cancel'): Promise<Result<{ sentTo: string }>> =>
   apiCall(`/api/admin/escrow/orders/${id(orderId)}/code`, { body: { action } });
-export const adminApprove = (orderId: string, action: 'release' | 'refund' | 'cancel', code: string, reason: string): Promise<Result<{ order: EscrowOrder; pendingSecondApproval?: boolean; note?: string }>> =>
-  apiCall(`/api/admin/escrow/orders/${id(orderId)}/approve`, { body: { action, code, reason } });
+export const adminApprove = (
+  orderId: string,
+  action: 'release' | 'refund' | 'cancel',
+  code: string,
+  reason: string,
+  transferRef = ''
+): Promise<Result<{ order: EscrowOrder; pendingSecondApproval?: boolean; note?: string }>> =>
+  apiCall(`/api/admin/escrow/orders/${id(orderId)}/approve`, { body: { action, code, reason, ...(transferRef ? { transferRef } : {}) } });
 export const adminMessage = (orderId: string, text: string): OrderResult => apiCall(`/api/admin/escrow/orders/${id(orderId)}/messages`, { body: { text } });
 
 export const STATUS_LABEL: Record<EscrowStatus, string> = {
   awaiting_payment: 'Awaiting payment',
-  confirming: 'Confirming on-chain',
+  confirming: 'Confirming payment',
   held: 'Held in escrow',
   disputed: 'In dispute',
   releasing: 'Releasing to seller',
@@ -160,3 +184,17 @@ export function onEscrowOrderUpdate(fn: (order: EscrowOrder) => void): () => voi
   window.addEventListener('agentshq-escrow-order', handler);
   return () => window.removeEventListener('agentshq-escrow-order', handler);
 }
+
+// ---------- naira payouts (your own bank account: only you and AgentsHQ admins see it) ----------
+export interface BankPayout {
+  bankName: string;
+  bankCode?: string;
+  accountNumber: string;
+  accountName: string;
+  updatedAt?: number | null;
+}
+export const getNgnBanks = (): Promise<Result<{ banks: { name: string; code: string }[]; available?: boolean }>> => apiCall('/api/ngn/banks', { method: 'GET' });
+export const getMyNgn = (): Promise<Result<{ available: boolean; payout: BankPayout | null; pending: BankPayout | null }>> => apiCall('/api/me/ngn', { method: 'GET' });
+export const startNgnPayout = (bankCode: string, accountNumber: string): Promise<Result<{ pending: BankPayout }>> => apiCall('/api/me/ngn/payout', { body: { bankCode, accountNumber } });
+export const confirmNgnPayout = (code: string): Promise<Result<{ payout: BankPayout }>> => apiCall('/api/me/ngn/payout/confirm', { body: { code } });
+export const removeNgnPayout = (): Promise<Result<{ payout: null }>> => apiCall('/api/me/ngn/payout', { method: 'DELETE' });

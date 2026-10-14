@@ -105,6 +105,10 @@ export const TermsContent: React.FC = () => (
         conduct, or reliability of any user, and is not responsible for disputes, non-delivery, or the
         quality of goods and services exchanged off-platform.
       </p>
+      <p>
+        Payments made through AgentsHQ escrow checkout are held until delivery is confirmed and can be refunded through a
+        dispute. See our <a href="/refund-policy" className="font-bold underline underline-offset-2">Refund Policy</a>.
+      </p>
     </Section>
 
     <Section title="4. Verified Tick & Paid Subscriptions">

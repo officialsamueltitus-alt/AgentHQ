@@ -6,14 +6,14 @@ import { useCurrency, formatMoney } from '../utils/currency';
 // What a promoter earns for bringing a buyer/tenant/client — shown so the amount is clear
 // at a glance: "Earn ₦50,000", with the equivalent in the visitor's currency and any note.
 export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 'detail' }> = ({ post, variant = 'card' }) => {
-  const { currency, convert } = useCurrency();
+  const { currency, convert, hiveLive } = useCurrency();
   const amount = post.affiliateCommissionAmount;
   const code = post.affiliateCommissionCurrency;
 
   if (!(amount && amount > 0 && code) && !post.affiliateCommission) return null;
 
   const earn = amount && code ? formatMoney(amount, code) : null;
-  const equivalent = amount && code && currency !== code ? formatMoney(convert(amount, code, currency), currency) : null;
+  const equivalent = amount && code && currency !== code && (currency !== 'HIVE' || hiveLive) ? formatMoney(convert(amount, code, currency), currency) : null;
   const note = post.affiliateCommission;
 
   if (variant === 'detail') {

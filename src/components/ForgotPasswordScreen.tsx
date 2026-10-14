@@ -156,13 +156,13 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ init
   };
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-white to-red-50 relative">
+    <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-white to-brand-50 relative">
       <div className="w-full max-w-md glass-panel rounded-3xl shadow-xl border border-white/70 p-6 sm:p-8 text-center">
         <div
           className={`w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-white shadow-lg mb-4 border ${
             step === 'done'
               ? 'bg-gradient-to-tr from-emerald-500 to-green-600 shadow-emerald-500/20 border-emerald-400/40'
-              : 'bg-gradient-to-tr from-red-600 to-rose-600 shadow-red-500/20 border-red-400/40'
+              : 'bg-gradient-to-tr from-brand-600 to-brand-800 shadow-brand-500/20 border-brand-400/40'
           }`}
         >
           {step === 'done' ? <CheckCircle2 className="w-7 h-7" /> : step === 'code' ? <Mail className="w-7 h-7" /> : <KeyRound className="w-7 h-7" />}
@@ -222,7 +222,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ init
                     value={d}
                     onChange={(e) => handleDigitChange(i, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(i, e)}
-                    className="w-11 h-13 sm:w-12 sm:h-14 text-center text-lg font-black glass-input rounded-xl text-slate-900 outline-none focus:ring-2 focus:ring-red-500/30"
+                    className="w-11 h-13 sm:w-12 sm:h-14 text-center text-lg font-black glass-input rounded-xl text-slate-900 outline-none focus:ring-2 focus:ring-brand-500/30"
                   />
                 ))}
               </div>
@@ -235,7 +235,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ init
               type="button"
               onClick={() => handleSendCode()}
               disabled={isBusy}
-              className="mt-4 text-xs font-bold text-red-600 hover:underline cursor-pointer disabled:opacity-50"
+              className="mt-4 text-xs font-bold text-brand-600 hover:underline cursor-pointer disabled:opacity-50"
             >
               Didn't get it? Send a new code
             </button>

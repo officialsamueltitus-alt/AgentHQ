@@ -16,13 +16,28 @@
 }
 
 /* ============================================================================
-   AgentsHQ design system — "liquid glass"
-   Inspired by iOS glass materials: translucent surfaces with real background blur, a hairline
-   light edge and a soft specular highlight, over a calm neutral canvas with faint colour glows.
-   Performance: real blur (backdrop-filter) is used only on a few always-visible chrome layers
-   (.liquid-glass header/tab bar, .glass-panel sheets). Feed cards are solid-translucent, so
-   scrolling stays smooth even on older iPhones.
+   AgentsHQ design system — "Evergreen"
+   Calm mint canvas, deep forest-green ink and buttons, a fresh lime accent, oversized
+   wide display type and soft white cards — with motion on every surface (see MOTION below).
+   Performance: blur only on the header/tab bar/sheets; animations use transform/opacity only,
+   and everything calms down for people who ask for reduced motion.
    ============================================================================ */
+@theme {
+  /* "brand" is the AgentsHQ red (Tailwind's red scale). */
+  --color-brand-50: var(--color-red-50);
+  --color-brand-100: var(--color-red-100);
+  --color-brand-200: var(--color-red-200);
+  --color-brand-300: var(--color-red-300);
+  --color-brand-400: var(--color-red-400);
+  --color-brand-500: var(--color-red-500);
+  --color-brand-600: var(--color-red-600);
+  --color-brand-700: var(--color-red-700);
+  --color-brand-800: var(--color-red-800);
+  --color-brand-900: var(--color-red-900);
+  --color-brand-950: var(--color-red-950);
+  --font-display: 'Archivo', 'Outfit', system-ui, sans-serif;
+}
+
 :root {
   --ink: #0b0f19;
   --ink-2: #334155;
@@ -30,14 +45,19 @@
   --hairline: rgba(15, 23, 42, 0.07);
   --brand: #e11d2e;
   --brand-grad: linear-gradient(135deg, #ff4d5e 0%, #e11d2e 48%, #b0102a 100%);
+  /* Accent: soft red tint used for chips and highlights on white */
+  --accent: #ffe4e6;
+  --accent-ink: #e11d2e;
   --canvas: #f4f4f7;
+  --surface: #ffffff;
   --radius-xl: 28px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -22px rgba(15, 23, 42, 0.28);
   --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 20px 50px -20px rgba(15, 23, 42, 0.35);
 }
 
-/* Faint colour glows behind everything, so the glass has something to refract. Gradients only
-   (no filter/animation) and fixed, so it costs nothing while scrolling. */
+/* White canvas with faint red/violet/amber glows (fixed gradients: free while scrolling). */
 .aurora-canvas {
   position: fixed;
   inset: 0;
@@ -50,138 +70,190 @@
     var(--canvas);
 }
 
-/* Frosted chrome: header and floating tab bar (real blur, kept on iOS too). */
+/* Frosted chrome: header and floating tab bar. */
 .liquid-glass {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.7));
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: var(--shadow-float);
 }
 .liquid-glass::before {
-  /* specular highlight along the top edge */
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 38%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 40%);
   mix-blend-mode: soft-light;
 }
 
 .glass-panel {
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 60px -24px rgba(15, 23, 42, 0.3);
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 24px 60px -24px rgba(15, 23, 42, 0.32);
 }
 
 .glass-panel-subtle {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.72);
   border: 1px solid var(--hairline);
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow: 0 0 0 1px var(--hairline), var(--shadow-soft);
 }
 
 .glass-card-hover {
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
-}
-@media (hover: none) {
-  /* No hover lift on touch screens (it sticks after a tap and costs a repaint) */
-  .glass-card-hover:hover { transform: none; }
+  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
 }
 .glass-card-hover:hover {
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 30px 60px -28px rgba(15, 23, 42, 0.4);
-  transform: translateY(-4px);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 34px 60px -30px rgba(15, 23, 42, 0.45);
+  transform: translateY(-6px);
+}
+@media (hover: none) {
+  .glass-card-hover:hover { transform: none; }
 }
 
 .glass-pill {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.82);
   border: 1px solid var(--hairline);
 }
 
 .glass-button {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.86);
   border: 1px solid var(--hairline);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 1px 2px rgba(15, 23, 42, 0.06);
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, color 0.2s ease;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s var(--ease-out), color 0.25s ease;
 }
 .glass-button:hover {
   background: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 16px -8px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 18px -8px rgba(15, 23, 42, 0.28);
 }
 
+/* Primary action: deep forest pill with a lime glow */
 .glass-button-primary {
   background: var(--brand-grad);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 10px 24px -10px rgba(225, 29, 46, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 12px 26px -12px rgba(225, 29, 46, 0.75);
   color: white;
-  transition: box-shadow 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+  transition: box-shadow 0.3s var(--ease-out), transform 0.3s var(--ease-out), filter 0.3s ease;
 }
 .glass-button-primary:hover {
-  filter: brightness(1.05);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 14px 30px -10px rgba(225, 29, 46, 0.75);
+  filter: brightness(1.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 16px 32px -12px rgba(225, 29, 46, 0.8), 0 0 0 4px rgba(255, 77, 94, 0.35);
 }
 
-/* Premium dark pill button (secondary CTA) */
+/* Dark pill button (secondary CTA) */
 .btn-ink {
   background: linear-gradient(180deg, #1f2937 0%, #0b0f19 100%);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 24px -12px rgba(2, 6, 23, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 12px 26px -14px rgba(15, 23, 42, 0.8);
+  transition: filter 0.25s ease, transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
 }
-.btn-ink:hover { filter: brightness(1.15); }
+.btn-ink:hover { filter: brightness(1.12); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 16px 30px -14px rgba(15, 23, 42, 0.85); }
+
+/* "Discover more" CTA: dark pill + lime circle with an arrow that turns on hover */
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.4rem 0.4rem 1.25rem;
+  border-radius: 999px;
+  background: var(--brand-grad);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -14px rgba(225, 29, 46, 0.75);
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out), background 0.3s ease;
+}
+.btn-cta .cta-dot {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #e11d2e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.45s var(--ease-spring);
+}
+.btn-cta:hover { filter: brightness(1.06); box-shadow: 0 18px 36px -14px rgba(225, 29, 46, 0.85); }
+.btn-cta:hover .cta-dot { transform: rotate(45deg) scale(1.06); }
+
+.chip-lime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #e11d2e;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px -12px rgba(225, 29, 46, 0.6);
+}
 
 .glass-button-secondary {
-  background: rgba(241, 245, 249, 0.9);
+  background: rgba(248, 250, 252, 0.95);
   border: 1px solid var(--hairline);
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
 }
-.glass-button-secondary:hover {
-  background: rgba(241, 245, 249, 1);
-}
+.glass-button-secondary:hover { background: #fff; }
 
 .glass-input {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s var(--ease-out);
 }
 .glass-input:focus {
   background: #fff;
   border-color: rgba(225, 29, 46, 0.45);
-  box-shadow: 0 0 0 4px rgba(225, 29, 46, 0.1);
+  box-shadow: 0 0 0 4px rgba(255, 77, 94, 0.45);
 }
 
-/* iOS-style segmented control (display is set with a utility class, so `hidden md:flex` works) */
+/* Pill nav / segmented control: the active item becomes a dark forest pill (like the nav) */
 .segmented {
-  padding: 3px;
+  padding: 4px;
   gap: 2px;
   border-radius: 999px;
-  background: rgba(118, 118, 128, 0.12);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px var(--hairline);
 }
-.segmented > button {
+.segmented > button,
+.segmented > a {
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 700;
   color: var(--ink-2);
-  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition: background 0.35s var(--ease-out), color 0.25s ease, box-shadow 0.35s var(--ease-out), transform 0.3s var(--ease-out);
 }
-.segmented > button[aria-pressed='true'] {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+.segmented > button:hover,
+.segmented > a:hover { color: var(--ink); }
+.segmented > button[aria-pressed='true'],
+.segmented > a[aria-current='page'] {
+  background: #e11d2e;
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.6);
 }
 
-/* Big display type with a subtle ink→brand gradient */
+/* Oversized wide display type (THE ART OF … style) */
+.font-display {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
+}
 .display-gradient {
-  background: linear-gradient(120deg, #0b0f19 10%, #3b0a14 45%, #e11d2e 95%);
+  background: linear-gradient(120deg, #0b0f19 15%, #e11d2e 50%, #ef4444 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -189,46 +261,175 @@
 
 /* Frosted chip that sits on top of photos */
 .photo-chip {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.9);
   color: #0b0f19;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
 }
 .photo-chip-dark {
-  background: rgba(10, 12, 20, 0.55);
+  background: rgba(15, 23, 42, 0.82);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+/* Product name tag (dark pill, like the featured cards) */
+.name-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.6rem;
+  padding: 0 0.65rem;
+  background: #e11d2e;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-/* Entrance animation for feed cards (transform/opacity only — GPU friendly) */
+/* Big raised + in the middle of the mobile tab bar */
+.post-fab {
+  background: radial-gradient(120% 120% at 30% 20%, #ff4d5e 0%, #e11d2e 55%, #b0102a 100%);
+  color: #fff;
+  border: 4px solid var(--canvas);
+  box-shadow: 0 16px 30px -10px rgba(15, 23, 42, 0.75), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+.post-fab:hover { box-shadow: 0 20px 36px -10px rgba(15, 23, 42, 0.85), 0 0 0 6px rgba(255, 77, 94, 0.35); }
+@keyframes fabRing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 77, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0); }
+}
+.post-fab-ring { animation: fabRing 2.8s var(--ease-out) infinite; }
+html.dark .menu-cat-icon { background: #fff; color: #e11d2e; }
+html.dark .post-fab { border-color: #070b14; }
+
+/* ============================================================================
+   MOTION
+   ============================================================================ */
 @keyframes riseIn {
-  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
   to { opacity: 1; transform: none; }
 }
-.rise-in { animation: riseIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .rise-in { animation: none; }
+.rise-in { animation: riseIn 0.7s var(--ease-out) both; }
+
+/* Scroll reveal: elements with [data-reveal] fade/slide in when they enter the screen
+   (wired once in main.tsx). --reveal-delay staggers siblings. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal='left'] { transform: translateX(-28px); }
+[data-reveal='right'] { transform: translateX(28px); }
+[data-reveal='zoom'] { transform: scale(0.94); }
+[data-reveal].is-revealed { opacity: 1; transform: none; }
+
+/* Hero headline: words rise one after another */
+@keyframes wordUp {
+  from { opacity: 0; transform: translateY(60%) rotate(2deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.word-up { display: inline-block; animation: wordUp 0.9s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+
+/* Light streaks sweeping across the hero */
+@keyframes streak {
+  0% { stroke-dashoffset: 900; opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { stroke-dashoffset: -900; opacity: 0; }
+}
+.light-streak path { stroke-dasharray: 260 900; animation: streak 5.5s var(--ease-out) infinite; }
+.light-streak path:nth-child(2) { animation-delay: 1.2s; animation-duration: 6.5s; }
+.light-streak path:nth-child(3) { animation-delay: 2.6s; animation-duration: 7s; }
+
+/* Gentle floating (stat chips, hero photo) */
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.float-y { animation: floatY 6s ease-in-out infinite; }
+
+/* Slow glow behind the hero photo */
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+.glow-pulse { animation: glowPulse 7s ease-in-out infinite; }
+
+/* Page/tab change */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.page-in { animation: pageIn 0.55s var(--ease-out) both; }
+
+/* Heart "pop" when liked */
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  60% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.heart-pop { animation: heartPop 0.5s var(--ease-spring); }
+
+/* Cards: the photo zooms gently on hover */
+.zoom-photo img { transition: transform 0.9s var(--ease-out); }
+.zoom-photo:hover img { transform: scale(1.06); }
+@media (hover: none) { .zoom-photo:hover img { transform: none; } }
+
+/* Shimmer sweep for featured/CTA surfaces */
+@keyframes shimmer {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(220%) skewX(-18deg); }
+}
+.shimmer { position: relative; overflow: hidden; }
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: shimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
-/* Dark mode for the new surfaces */
+/* Header gains depth once the page scrolls */
+#app-header-shell { transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out); }
+html.is-scrolled #app-header-shell { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 50px -24px rgba(15, 23, 42, 0.45); }
+
+/* Every button: soft press */
+:where(button:not(:disabled), a[role='button']) { transition-property: transform, background-color, color, box-shadow, border-color, opacity, filter; transition-duration: 0.25s; transition-timing-function: var(--ease-out); }
+:where(button:not(:disabled), a[role='button']):active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after, .post-fab-ring { animation: none !important; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .zoom-photo:hover img, .glass-card-hover:hover { transform: none !important; }
+  :where(button:not(:disabled)):active { transform: none; }
+}
+
+/* Dark mode for the design-system surfaces */
 html.dark .aurora-canvas {
   background:
     radial-gradient(42rem 30rem at 0% -5%, rgba(255, 77, 94, 0.14), transparent 60%),
     radial-gradient(38rem 28rem at 105% 0%, rgba(124, 58, 237, 0.16), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 110%, rgba(245, 158, 11, 0.06), transparent 60%),
     #070b14;
 }
 html.dark .liquid-glass {
   background: linear-gradient(180deg, rgba(23, 30, 48, 0.78), rgba(12, 17, 30, 0.62));
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 50px -20px rgba(0, 0, 0, 0.7);
 }
-html.dark .liquid-glass::before { opacity: 0.25; }
-html.dark .segmented { background: rgba(118, 118, 128, 0.24); }
-html.dark .segmented > button { color: #cbd5e1; }
-html.dark .segmented > button[aria-pressed='true'] { background: #334155; color: #fff; }
+html.dark .liquid-glass::before { opacity: 0.2; }
+html.dark .segmented { background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
+html.dark .segmented > button,
+html.dark .segmented > a { color: #cbd5e1; }
+html.dark .segmented > button[aria-pressed='true'],
+html.dark .segmented > a[aria-current='page'] { background: #e11d2e; color: #fff; }
 html.dark .display-gradient { background: linear-gradient(120deg, #ffffff 10%, #fecdd3 55%, #ff4d5e 95%); -webkit-background-clip: text; background-clip: text; }
-html.dark .photo-chip { background: rgba(15, 23, 42, 0.8); color: #f1f5f9; border-color: rgba(255, 255, 255, 0.12); }
+html.dark .photo-chip { background: rgba(15, 23, 42, 0.8); color: #f1f5f9; border-color: rgba(255, 255, 255, 0.1); }
+
 
 html, body {
   /* `clip` stops sideways overflow without turning <body> into a scroll container, which on
@@ -357,9 +558,11 @@ p, li, h1, h2, h3, h4, h5, h6, dd, blockquote {
 /* Dark mode lives in theme-dark.css (toggled from the side menu). */
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
+  font-family: 'Archivo', 'Outfit', 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
+
+::selection { background: #ef4444; color: #fff; }
 
 /* Global Button Click Red Light Flash Effect */
 /* Featured Boost: glowing card + badge */
@@ -395,23 +598,16 @@ h1, h2, h3, h4, h5, h6 {
   .featured-glow::after, .featured-badge-glow { animation: none; }
 }
 
-@keyframes redLightButtonFlash {
-  0% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.95), 0 0 14px 4px rgba(239, 68, 68, 0.85);
-  }
-  35% {
-    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.9), 0 0 24px 8px rgba(220, 38, 38, 0.9), 0 0 40px 12px rgba(239, 68, 68, 0.4);
-  }
-  100% {
-    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 0 32px 6px rgba(220, 38, 38, 0);
-  }
+/* Tap feedback: a soft lime ring that expands and fades */
+@keyframes tapRing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.75); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 77, 94, 0); }
 }
-
-button:active,
-a[role="button"]:active,
-.btn-red-flash:active,
 .btn-clicked-flash {
-  animation: redLightButtonFlash 0.55s cubic-bezier(0.12, 0.9, 0.24, 1) !important;
+  animation: tapRing 0.6s var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-clicked-flash { animation: none; }
 }
 
 /* Feed cards: let the browser skip layout and painting for cards that are off screen. */
@@ -420,13 +616,15 @@ a[role="button"]:active,
   contain-intrinsic-size: auto 560px;
 }
 
-html.dark .dark-tab-thumb { background: rgba(51, 65, 85, 0.95); }
+html.dark .dark-tab-thumb { background: #e11d2e; }
 
 /* Dark mode for the redesign's translucent surfaces */
 html.dark {
   --hairline: rgba(255, 255, 255, 0.08);
   --canvas: #070b14;
   --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --ink-3: #94a3b8;
 }
 html.dark .bg-white\/70,
 html.dark .bg-white\/80 { background-color: rgba(23, 31, 49, 0.78); }
@@ -439,5 +637,5 @@ html.dark #feed-hero {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -40px rgba(0, 0, 0, 0.8);
 }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
+
 html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }
-html.dark .btn-ink .text-red-300 { color: #e11d2e; }

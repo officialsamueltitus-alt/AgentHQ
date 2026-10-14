@@ -257,7 +257,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div id="profile-view-container" className="space-y-6 w-full max-w-4xl mx-auto pb-20">
+    <div id="profile-view-container" className="page-in space-y-6 w-full max-w-4xl mx-auto pb-20">
       {/* Hidden File Inputs for Profile Photo & Cover */}
       <input
         ref={avatarFileInputRef}
@@ -285,7 +285,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={onBack}
             className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl glass-button text-xs font-bold text-slate-700 transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-red-600" />
+            <ArrowLeft className="w-4 h-4 text-brand-600" />
             <span>Back</span>
           </button>
           <span className="text-[11px] font-bold text-slate-400">Profile View</span>
@@ -301,7 +301,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* MAIN PROFILE CARD */}
-      <div className="glass-panel rounded-3xl border border-white/70 shadow-xs overflow-hidden">
+      <div className="rise-in glass-panel rounded-3xl border border-white/70 shadow-xs overflow-hidden">
         {/* Cover Photo */}
         <div 
           onClick={() => {
@@ -319,7 +319,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-red-600 via-rose-600 to-slate-900" />
+            <div className="w-full h-full bg-gradient-to-r from-brand-600 via-brand-800 to-slate-900" />
           )}
           <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors" />
 
@@ -335,7 +335,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {isOwner && (
             <div className="absolute bottom-3 right-3 z-10">
               <span className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-[11px] font-bold border border-white/20 shadow-md transition-transform active:scale-95">
-                <Camera className="w-3.5 h-3.5 text-red-400" />
+                <Camera className="w-3.5 h-3.5 text-brand-400" />
                 <span>Change Cover</span>
               </span>
             </div>
@@ -362,7 +362,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               />
               {user.verified && (
                 <div className="absolute -bottom-1 -right-1 glass-card !bg-white/90 rounded-full p-1 shadow-xs border border-white/80">
-                  <CheckCircle className="w-4 h-4 text-red-600 fill-red-600 text-white" />
+                  <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
                 </div>
               )}
               {isOwner && (
@@ -471,7 +471,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 pt-1">
               <div className="flex items-center space-x-1">
-                <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-brand-500 shrink-0" />
                 <span>{user.location}</span>
               </div>
               <span>•</span>
@@ -488,17 +488,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => openSectionModal('listings')}
-                className="text-slate-600 font-bold hover:text-red-600 hover:underline cursor-pointer"
+                className="text-slate-600 font-bold hover:text-brand-600 hover:underline cursor-pointer"
               >
                 {userPosts.length} listings
               </button>
             </div>
           </div>
 
-          {/* Public Hive record: always visible, so anyone can check this person's track record */}
-          <div className="mt-5">
-            <HiveRecordCard uid={user.id} record={user.hiveRecord} name={user.businessName || user.name} own={isOwner} />
-          </div>
+          {/* Your own Hive payout record (private: buyers and visitors never see payout accounts) */}
+          {isOwner && (
+            <div className="mt-5">
+              <HiveRecordCard uid={user.id} record={user.hiveRecord ?? currentUser.hiveRecord} name={user.businessName || user.name} own />
+            </div>
+          )}
 
           {/* ========================================================================= */}
           {/* THE MASTER BUTTON: ALL PROFILE SECTIONS UNIFIED INTO ONE INTERACTIVE BUTTON */}
@@ -508,7 +510,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               id="btn-open-all-profile-sections"
               type="button"
               onClick={() => openSectionModal(isOwner ? 'role' : 'listings')}
-              className="w-full group relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-red-600 via-rose-600 to-slate-900 text-white shadow-md hover:shadow-xl hover:scale-[1.008] active:scale-[0.992] transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left"
+              className="w-full group relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-600 via-brand-800 to-slate-900 text-white shadow-md hover:shadow-xl hover:scale-[1.008] active:scale-[0.992] transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left"
             >
               <div className="flex items-center space-x-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/25 group-hover:scale-105 transition-transform">
@@ -536,7 +538,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               <div className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-black shrink-0 self-start sm:self-auto shadow-sm group-hover:bg-slate-100 transition-colors">
                 <span>Open Sections</span>
-                <ArrowRight className="w-4 h-4 text-red-600 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-brand-600 group-hover:translate-x-1 transition-transform" />
               </div>
             </button>
 
@@ -558,7 +560,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => openSectionModal('listings')}
                 className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
               >
-                <Layers className="w-3.5 h-3.5 text-red-600" />
+                <Layers className="w-3.5 h-3.5 text-brand-600" />
                 <span>Listings ({userPosts.length})</span>
               </button>
 
@@ -612,7 +614,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Modal Header */}
             <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center space-x-2.5 min-w-0">
-                <div className="p-2 rounded-xl bg-red-50 text-red-600 shrink-0">
+                <div className="p-2 rounded-xl bg-brand-50 text-brand-600 shrink-0">
                   <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
                 <div className="min-w-0">
@@ -644,7 +646,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={() => setActiveSectionTab('role')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                     activeSectionTab === 'role'
-                      ? 'bg-red-600 text-white shadow-xs'
+                      ? 'bg-brand-600 text-white shadow-xs'
                       : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                   }`}
                 >
@@ -657,7 +659,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => setActiveSectionTab('listings')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   activeSectionTab === 'listings'
-                    ? 'bg-red-600 text-white shadow-xs'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                 }`}
               >
@@ -669,7 +671,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => setActiveSectionTab('reviews')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   activeSectionTab === 'reviews'
-                    ? 'bg-red-600 text-white shadow-xs'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                 }`}
               >
@@ -681,7 +683,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => setActiveSectionTab('contact')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   activeSectionTab === 'contact'
-                    ? 'bg-red-600 text-white shadow-xs'
+                    ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                 }`}
               >
@@ -694,7 +696,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={() => setActiveSectionTab('wallet')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                     activeSectionTab === 'wallet'
-                      ? 'bg-red-600 text-white shadow-xs'
+                      ? 'bg-brand-600 text-white shadow-xs'
                       : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                   }`}
                 >
@@ -708,7 +710,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={() => setActiveSectionTab('settings')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                     activeSectionTab === 'settings'
-                      ? 'bg-red-600 text-white shadow-xs'
+                      ? 'bg-brand-600 text-white shadow-xs'
                       : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                   }`}
                 >
@@ -751,7 +753,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           setIsSectionsModalOpen(false);
                           onOpenCreatePost();
                         }}
-                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Post New Listing</span>
@@ -770,7 +772,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             setIsSectionsModalOpen(false);
                             onOpenCreatePost();
                           }}
-                          className="mt-3 inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                          className="mt-3 inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-xs cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Create First Listing</span>
@@ -787,7 +789,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             setIsSectionsModalOpen(false);
                             onOpenPost(post);
                           }}
-                          className="relative p-3 rounded-2xl border border-slate-200 hover:border-red-300 hover:shadow-md transition-all cursor-pointer flex space-x-3 items-center group bg-white"
+                          className="relative p-3 rounded-2xl border border-slate-200 hover:border-brand-300 hover:shadow-md transition-all cursor-pointer flex space-x-3 items-center group bg-white"
                         >
                           <img
                             src={post.images[0]}
@@ -795,10 +797,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <span className="inline-block text-[9px] font-bold uppercase text-red-600 bg-red-50 px-1.5 py-0.2 rounded border border-red-100">
+                            <span className="inline-block text-[9px] font-bold uppercase text-brand-600 bg-brand-50 px-1.5 py-0.2 rounded border border-brand-100">
                               {post.category}
                             </span>
-                            <h5 className="text-xs font-bold text-slate-900 group-hover:text-red-600 truncate mt-0.5">
+                            <h5 className="text-xs font-bold text-slate-900 group-hover:text-brand-600 truncate mt-0.5">
                               {post.title}
                             </h5>
                             <div className="flex items-center space-x-2 text-xs text-slate-500 mt-1">
@@ -970,7 +972,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
                           placeholder="Describe your transaction, responsiveness, and service quality..."
-                          className="w-full text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                          className="w-full text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                           required
                         />
                       </div>
@@ -985,7 +987,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         </button>
                         <button
                           type="submit"
-                          className="inline-flex items-center space-x-1 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-xs cursor-pointer"
+                          className="inline-flex items-center space-x-1 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black shadow-xs cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>Publish Review</span>
@@ -1008,7 +1010,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               />
                               <span className="font-bold text-xs text-slate-900">{rev.authorName}</span>
                               {rev.authorId === currentUser.id && (
-                                <span className="text-[9px] font-black uppercase text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-100">
+                                <span className="text-[9px] font-black uppercase text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-100">
                                   You
                                 </span>
                               )}
@@ -1164,7 +1166,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                        className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                         required
                       />
                     </div>
@@ -1175,7 +1177,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         type="text"
                         value={formData.location}
                         onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                        className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                        className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                         required
                       />
                     </div>
@@ -1187,7 +1189,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       type="text"
                       value={formData.headline}
                       onChange={(e) => setFormData({ ...formData, headline: e.target.value })}
-                      className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                      className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     />
                   </div>
 
@@ -1238,10 +1240,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
 
                   {/* Verified Credibility Subscription Settings Card */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 text-white space-y-3 border border-slate-700 shadow-md">
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-brand-950 text-white space-y-3 border border-slate-700 shadow-md">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <ShieldCheck className="w-5 h-5 text-red-400" />
+                        <ShieldCheck className="w-5 h-5 text-brand-400" />
                         <span className="text-xs font-black">Verified Credibility Tick</span>
                       </div>
                       {user.verified ? (
@@ -1260,7 +1262,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsVerifiedPricingOpen(true)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-all cursor-pointer flex items-center justify-center space-x-1.5 shadow-sm active:scale-98"
+                      className="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black transition-all cursor-pointer flex items-center justify-center space-x-1.5 shadow-sm active:scale-98"
                     >
                       <ShieldCheck className="w-4 h-4" />
                       <span>{user.verified ? 'Manage / Renew Verified Tick' : 'Get Verified Tick (₦500/mo)'}</span>
@@ -1332,7 +1334,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={onSignOut}
-                      className="w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-black transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 text-xs font-black transition-colors cursor-pointer"
                     >
                       Sign Out
                     </button>
@@ -1410,7 +1412,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="inline-flex items-center space-x-1 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-xs cursor-pointer"
+                      className="inline-flex items-center space-x-1 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black shadow-xs cursor-pointer"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>Save Changes</span>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Wallet, ArrowDownCircle, ArrowUpCircle, PauseCircle, Loader2, RefreshCw } from 'lucide-react';
 import { getWallet, requestWithdrawal, WalletTransaction } from '../lib/api';
 import { EscrowOrders } from './hive/EscrowOrders';
+import { BankPayoutCard } from './BankPayoutCard';
 import { HivePayoutCard } from './hive/HivePayoutCard';
 import { ReferralCommissions } from './hive/ReferralCommissions';
 
@@ -45,7 +46,7 @@ export const WalletSection: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="page-in space-y-5">
       {/* Balance Card */}
       <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-lg relative overflow-hidden">
         <div className="absolute -top-6 -right-6 w-28 h-28 rounded-full bg-white/10" />
@@ -87,7 +88,8 @@ export const WalletSection: React.FC = () => {
         </div>
       )}
 
-      {/* Hive: receive payments and commissions, and track escrow orders */}
+      {/* Get paid: naira (bank) and Hive; track escrow orders and commissions */}
+      <BankPayoutCard />
       <HivePayoutCard />
       <EscrowOrders />
       <ReferralCommissions />
@@ -165,7 +167,7 @@ export const WalletSection: React.FC = () => {
                   </div>
                 </div>
                 <span
-                  className={`text-xs font-black shrink-0 ${tx.type === 'credit' ? 'text-emerald-600' : 'text-red-600'}`}
+                  className={`text-xs font-black shrink-0 ${tx.type === 'credit' ? 'text-emerald-600' : 'text-brand-600'}`}
                 >
                   {tx.type === 'credit' ? '+' : '-'}
                   {formatTx(tx)}

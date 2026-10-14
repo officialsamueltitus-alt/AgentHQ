@@ -166,7 +166,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative p-5 pb-4 bg-gradient-to-b from-red-500/10 via-white/40 to-transparent border-b border-white/50">
+        <div className="relative p-5 pb-4 bg-gradient-to-b from-brand-500/10 via-white/40 to-transparent border-b border-white/50">
           <button
             id="btn-close-contact-modal"
             type="button"
@@ -182,11 +182,11 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
               <img
                 src={poster.avatar}
                 alt={poster.name}
-                className="w-13 h-13 rounded-full object-cover ring-2 ring-red-500/30 shadow-sm"
+                className="w-13 h-13 rounded-full object-cover ring-2 ring-brand-500/30 shadow-sm"
               />
               {poster.verified && (
                 <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-xs">
-                  <CheckCircle className="w-4 h-4 text-red-600 fill-red-600 text-white" />
+                  <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
                 </div>
               )}
             </div>
@@ -206,12 +206,12 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 px-3 py-2 glass-panel-subtle rounded-xl border border-red-200/50 flex items-center justify-between shadow-2xs">
-            <div className="text-xs text-red-900">
-              <span className="font-bold text-red-600 uppercase tracking-wide text-[11px] block">Contact Channels</span>
+          <div className="mt-4 px-3 py-2 glass-panel-subtle rounded-xl border border-brand-200/50 flex items-center justify-between shadow-2xs">
+            <div className="text-xs text-brand-900">
+              <span className="font-bold text-brand-600 uppercase tracking-wide text-[11px] block">Contact Channels</span>
               Click any channel below to directly redirect and connect with {poster.name.split(' ')[0]}.
             </div>
-            <MessageCircle className="w-5 h-5 text-red-600 shrink-0 ml-2" />
+            <MessageCircle className="w-5 h-5 text-brand-600 shrink-0 ml-2" />
           </div>
         </div>
 
@@ -230,7 +230,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
                 <div
                   key={item.key}
                   id={`social-item-${item.key}`}
-                  className="group relative flex items-center justify-between p-3 rounded-2xl glass-card border border-white/70 hover:border-red-400/50 hover:shadow-md transition-all duration-200"
+                  className="group relative flex items-center justify-between p-3 rounded-2xl glass-card border border-white/70 hover:border-brand-400/50 hover:shadow-md transition-all duration-200"
                 >
                   <a
                     href={redirectUrl}
@@ -243,7 +243,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-2">
-                        <span className="font-semibold text-sm text-slate-900 group-hover:text-red-600 transition-colors">
+                        <span className="font-semibold text-sm text-slate-900 group-hover:text-brand-600 transition-colors">
                           {item.name}
                         </span>
                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${item.badgeColor}`}>
@@ -294,7 +294,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
                   href={`tel:${poster.socials.phone.replace(/[^0-9+]/g, '')}`}
                   className="flex items-center justify-center space-x-2 p-2.5 rounded-xl glass-button text-slate-800 text-xs font-semibold transition-colors"
                 >
-                  <Phone className="w-3.5 h-3.5 text-red-600" />
+                  <Phone className="w-3.5 h-3.5 text-brand-600" />
                   <span>Call Direct</span>
                 </a>
               )}
@@ -304,7 +304,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
                   href={getSocialLink('email', poster.socials.email)}
                   className="flex items-center justify-center space-x-2 p-2.5 rounded-xl glass-button text-slate-800 text-xs font-semibold transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5 text-red-600" />
+                  <Mail className="w-3.5 h-3.5 text-brand-600" />
                   <span>Email</span>
                 </a>
               )}
@@ -321,7 +321,7 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="font-bold text-red-600 hover:text-red-700 glass-pill px-3 py-1 cursor-pointer"
+            className="font-bold text-brand-600 hover:text-brand-700 glass-pill px-3 py-1 cursor-pointer"
           >
             Done
           </button>

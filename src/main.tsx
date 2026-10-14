@@ -9,6 +9,7 @@ const LegalPage = lazy(() => import('./components/LegalPage.tsx').then((m) => ({
 const ForgotPasswordScreen = lazy(() => import('./components/ForgotPasswordScreen.tsx').then((m) => ({ default: m.ForgotPasswordScreen })));
 const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
 import { clearLegacyLocalData } from './lib/accountStorage.ts';
+import { initMotion } from './lib/motion.ts';
 
 clearLegacyLocalData();
 
@@ -41,7 +42,7 @@ if (framed) {
   }
 }
 
-// Red flash around buttons when tapped (one listener for the whole site). The class is
+// Lime ring around buttons when tapped (one listener for the whole site). The class is
 // re-added on the next animation frame instead of forcing a layout, so taps stay cheap.
 if (typeof document !== 'undefined') {
   document.addEventListener(
@@ -91,6 +92,7 @@ function AppWithAuth({ authed }: { authed: AuthedState }) {
 const pathname = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
 
 const rootElement = createRoot(document.getElementById('root')!);
+if (!framed) initMotion();
 if (framed) throw new Error('AgentsHQ cannot be displayed inside another site.');
 
 // "Reset my password" link from the email: /?reset=<token>. The token is removed from
@@ -122,6 +124,12 @@ if (resetToken) {
   rootElement.render(
     <StrictMode>
       <Suspense fallback={null}><AdminApp /></Suspense>
+    </StrictMode>,
+  );
+} else if (pathname === '/refund-policy') {
+  rootElement.render(
+    <StrictMode>
+      <Suspense fallback={null}><LegalPage type="refund" /></Suspense>
     </StrictMode>,
   );
 } else if (pathname === '/privacy-policy') {

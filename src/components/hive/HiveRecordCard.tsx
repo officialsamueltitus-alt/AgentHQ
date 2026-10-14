@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BadgeCheck, Copy, Check, ExternalLink, QrCode, Wallet } from 'lucide-react';
-import { BACKEND_URL } from '../../lib/api';
+import { BACKEND_URL, getToken } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { HiveMark } from './HiveMark';
 
@@ -10,12 +10,31 @@ export interface HiveRecord {
   ownershipVerified?: boolean;
 }
 
-// A user's public track record on Hive: their confirmed Hive account. Every AgentsHQ escrow sale
-// paid to them and every referral commission they receive arrives there from the AgentsHQ
-// escrow account with an "AgentsHQ …" memo, so anyone can check it on a Hive explorer.
+// Your Hive record (shown only on your own profile): your confirmed Hive payout account. Every
+// AgentsHQ escrow sale paid to you and every referral commission arrives there from the AgentsHQ
+// escrow account with an "AgentsHQ …" memo, so you can check it on a Hive explorer. Buyers never
+// see a seller's payout account: they always pay AgentsHQ escrow.
 export const HiveRecordCard: React.FC<{ uid: string; record?: HiveRecord | null; name?: string; own?: boolean }> = ({ uid, record, name, own }) => {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  // The QR endpoint is owner-only, so it's fetched with your session (an <img> can't send it).
+  useEffect(() => {
+    if (!showQr || !BACKEND_URL || qrUrl) return;
+    let url: string | null = null;
+    fetch(`${BACKEND_URL}/api/users/${encodeURIComponent(uid)}/record-qr.svg`, { headers: { Authorization: `Bearer ${getToken() || ''}` } })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (b) {
+          url = URL.createObjectURL(b);
+          setQrUrl(url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [showQr, uid, qrUrl]);
 
   if (!record) {
     if (!own) return null;
@@ -54,8 +73,8 @@ export const HiveRecordCard: React.FC<{ uid: string; record?: HiveRecord | null;
         {record.ownershipVerified && <BadgeCheck className="w-5 h-5 text-emerald-400 shrink-0" aria-label="Account ownership verified" />}
       </div>
       <p className="text-[11px] text-white/70 mt-2.5 leading-relaxed">
-        {own ? 'Your' : `${name || 'This user'}'s`} Hive account. Every sale paid through AgentsHQ escrow and every referral commission arrives here from the AgentsHQ escrow
-        account with an "AgentsHQ" memo, recorded publicly on the Hive blockchain.
+        {own ? 'Your' : `${name || 'This user'}'s`} Hive payout account. Only you can see this. Every sale paid through AgentsHQ escrow and every referral commission arrives here
+        from the AgentsHQ escrow account with an "AgentsHQ" memo, recorded on the Hive blockchain.
       </p>
       <div className="flex flex-wrap gap-2 mt-3">
         <a
@@ -87,7 +106,7 @@ export const HiveRecordCard: React.FC<{ uid: string; record?: HiveRecord | null;
       </div>
       {showQr && BACKEND_URL && (
         <div className="mt-3 flex justify-center">
-          <img src={`${BACKEND_URL}/api/users/${encodeURIComponent(uid)}/record-qr.svg`} alt="QR code for this Hive account" className="w-40 h-40 rounded-xl bg-white p-2" />
+          {qrUrl ? <img src={qrUrl} alt="QR code for your Hive account" className="w-40 h-40 rounded-xl bg-white p-2" /> : <div className="w-40 h-40 rounded-xl bg-white/10 animate-pulse" />}
         </div>
       )}
     </section>

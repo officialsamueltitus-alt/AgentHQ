@@ -2,10 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ShieldCheck, Loader2, RefreshCw, ExternalLink, AlertTriangle, Lock, Send, ScrollText, Banknote, Undo2, Ban, KeyRound, ChevronDown } from 'lucide-react';
 import { useBodyScrollLock } from '../../lib/scrollLock';
-import { EscrowOrder, adminListEscrow, adminEscrowOverview, adminEscrowAudit, adminRequestCode, adminApprove, adminMessage } from '../../lib/escrow';
+import { EscrowOrder, adminListEscrow, adminEscrowOverview, adminEscrowAudit, adminRequestCode, adminApprove, adminMessage, CHAIN_LABEL } from '../../lib/escrow';
+import { formatMoney } from '../../utils/currency';
 import { OrderStatusChip, HiveMark } from './HiveMark';
 
 type Action = 'release' | 'refund' | 'cancel';
+// "150000.00 NGN" → "₦150,000"; Hive amounts stay as they are.
+const amt = (v?: string | null) => {
+  if (!v) return '—';
+  const m = /^([\d.]+) NGN$/.exec(v);
+  return m ? formatMoney(Number(m[1]), 'NGN') : v;
+};
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 // AgentsHQ admin escrow console. Only admins can open it (the server enforces this on every call).
@@ -19,7 +26,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [flow, setFlow] = useState<{ orderId: string; action: Action; step: 'confirm' | 'code'; reason: string; code: string; sentTo?: string } | null>(null);
+  const [flow, setFlow] = useState<{ orderId: string; action: Action; step: 'confirm' | 'code'; reason: string; code: string; sentTo?: string; transferRef: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -52,7 +59,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
   const startFlow = (o: EscrowOrder, action: Action) => {
     setNotice('');
     setError('');
-    setFlow({ orderId: o.id, action, step: 'confirm', reason: '', code: '' });
+    setFlow({ orderId: o.id, action, step: 'confirm', reason: '', code: '', transferRef: '' });
   };
 
   const sendCode = async () => {
@@ -69,18 +76,40 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
     if (!flow) return;
     setBusy(true);
     setError('');
-    const r = await adminApprove(flow.orderId, flow.action, flow.code, flow.reason);
+    const r = await adminApprove(flow.orderId, flow.action, flow.code, flow.reason, flow.transferRef.trim());
     setBusy(false);
     if (r.order) replace(r.order);
     if (r.ok) {
       setFlow(null);
-      setNotice(r.pendingSecondApproval ? 'Approved. A second admin must also approve this one.' : r.note || (flow.action === 'cancel' ? 'Order cancelled.' : 'Payout sent. It will show as completed once confirmed on-chain.'));
+      const manual = orders?.find((o) => o.id === flow.orderId)?.manualRelease;
+      setNotice(
+        r.pendingSecondApproval
+          ? 'Approved. A second admin must also approve this one.'
+          : r.note ||
+              (flow.action === 'cancel'
+                ? 'Order cancelled.'
+                : manual
+                  ? flow.action === 'release'
+                    ? 'Release recorded with your bank transfer reference.'
+                    : 'Refund sent to Paystack. It completes when Paystack processes it.'
+                  : 'Payout sent. It will show as completed once confirmed on-chain.')
+      );
     } else setError(r.error || 'Not approved.');
   };
 
   const flowOrder = flow && orders ? orders.find((o) => o.id === flow.orderId) : null;
   // Where the money goes, in words, before an admin approves.
   const destination = (o: EscrowOrder, action: Action) => {
+    if (o.manualRelease && o.summary) {
+      const s = o.summary;
+      if (action === 'refund') return `${amt(s.total)} back to ${s.paidBy.name} through Paystack (to the card or bank they paid with).`;
+      if (action === 'release') {
+        const parts = [`Transfer ${amt(s.sellerReceives)} to ${s.payTo.name}: ${s.payTo.destination || 'no bank account'}`];
+        if (s.commission && s.commission.destination) parts.push(`Transfer ${amt(s.commission.amount)} commission to ${s.commission.to}: ${s.commission.destination}`);
+        if (s.platformFee) parts.push(`${amt(s.platformFee)} platform fee stays in the AgentsHQ balance`);
+        return `${parts.join('. ')}. Make the transfer(s) from the AgentsHQ account first, then enter the reference below.`;
+      }
+    }
     if (action === 'refund') return `${o.paidAmount || o.amount} ${o.token} → buyer ${o.buyerName} (${o.payer || '—'})`;
     if (action !== 'release') return 'Close this unpaid order (no money moves)';
     const parts = [`seller ${o.sellerName} (${o.sellerPayout?.display || '—'}) gets ${o.sellerReceives || o.amount} ${o.token}`];
@@ -123,9 +152,9 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
               {Object.entries(overview.balances || {}).map(([chain, b]) =>
                 b && !('error' in b) ? (
                   <div key={chain} className="col-span-4 rounded-2xl bg-white/[0.07] border border-white/10 px-3 py-2 flex items-center gap-2">
-                    <HiveMark className="w-4 h-4" />
+                    {chain === 'ngn' ? <span className="text-xs font-black text-[#ffe4e6]">₦</span> : <HiveMark className="w-4 h-4" />}
                     <span className="text-[11px] text-white/80 font-bold truncate">
-                      Escrow: {Object.entries(b).filter(([k]) => !['address', 'account'].includes(k)).map(([k, v]) => `${v} ${k}`).join(' · ')}
+                      {chain === 'ngn' ? 'Paystack balance' : 'Hive escrow'}: {Object.entries(b).filter(([k]) => !['address', 'account'].includes(k)).map(([k, v]) => `${v} ${k}`).join(' · ')}
                     </span>
                   </div>
                 ) : null
@@ -190,7 +219,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-black text-slate-900 truncate">{o.listingTitle}</span>
                         <span className="block text-[11px] text-slate-500 truncate">
-                          {o.buyerName} → {o.sellerName} · {o.amount} {o.token} (${o.usd})
+                          {o.buyerName} → {o.sellerName} · {o.token === 'NGN' ? formatMoney(Number(o.amount), 'NGN') : `${o.amount} ${o.token}`} (${o.usd})
                         </span>
                         <span className="flex items-center gap-1.5 mt-1">
                           <OrderStatusChip status={o.status} />
@@ -202,9 +231,49 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                     </button>
                     {expanded && (
                       <div className="px-3 pb-3 space-y-3 text-[11px]">
+                        {o.summary && (
+                          <div className="admin-pay-summary rounded-2xl overflow-hidden border border-[#e11d2e]/15">
+                            <div className="px-3 py-2 bg-[#e11d2e] text-white flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#ffe4e6]">Payment summary</span>
+                              <span className="text-[10px] font-bold text-white/70">{o.summary.method}</span>
+                            </div>
+                            <div className="grid sm:grid-cols-2 gap-px bg-slate-200">
+                              <div className="bg-white p-2.5">
+                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Paid by</p>
+                                <p className="font-black text-slate-900">{o.summary.paidBy.name}</p>
+                                <p className="text-slate-500 break-all">{o.summary.paidBy.email || '—'}</p>
+                              </div>
+                              <div className="bg-white p-2.5">
+                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Pay to (seller)</p>
+                                <p className="font-black text-slate-900">{o.summary.payTo.name}</p>
+                                <p className="text-slate-500 break-all">{o.summary.payTo.email || '—'}</p>
+                                <p className="font-mono text-slate-800 break-all mt-0.5">{o.summary.payTo.destination || 'No payout account'}</p>
+                              </div>
+                              <div className="bg-white p-2.5 sm:col-span-2">
+                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Product</p>
+                                <p className="font-black text-slate-900">{o.summary.product.title}</p>
+                                <p className="text-slate-500">Listed at {o.summary.product.price || '—'} · ID {o.summary.product.id}</p>
+                              </div>
+                            </div>
+                            <dl className="bg-white p-2.5 grid grid-cols-[1fr_auto] gap-y-1 border-t border-slate-200">
+                              <dt className="text-slate-500">Buyer paid</dt>
+                              <dd className="font-black text-slate-900 text-right">{amt(o.summary.total)} <span className="text-slate-400 font-bold">(${o.summary.usd})</span></dd>
+                              <dt className="text-slate-500">
+                                Referral commission{o.summary.commission ? ` → ${o.summary.commission.to}${o.summary.commission.label ? ` (${o.summary.commission.label})` : ''}` : ''}
+                                {o.summary.commission?.destination && <span className="block font-mono text-[10px] text-slate-600 break-all">{o.summary.commission.destination}</span>}
+                                {o.summary.commission?.note && <span className="block text-[10px] text-slate-400">{o.summary.commission.note}</span>}
+                              </dt>
+                              <dd className="font-bold text-slate-800 text-right">{o.summary.commission ? `− ${amt(o.summary.commission.amount)}` : 'None'}</dd>
+                              <dt className="text-slate-500">AgentsHQ fee ($1)</dt>
+                              <dd className="font-bold text-slate-800 text-right">{o.summary.platformFee ? `− ${amt(o.summary.platformFee)}` : '—'}</dd>
+                              <dt className="font-black text-slate-900 border-t border-slate-100 pt-1">Seller receives</dt>
+                              <dd className="font-black text-[#e11d2e] text-right border-t border-slate-100 pt-1">{amt(o.summary.sellerReceives)}</dd>
+                            </dl>
+                          </div>
+                        )}
                         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                           <dt className="text-slate-400 font-bold">Network</dt>
-                          <dd className="font-bold text-slate-800 capitalize">{o.chain}</dd>
+                          <dd className="font-bold text-slate-800">{CHAIN_LABEL[o.chain] || o.chain}</dd>
                           <dt className="text-slate-400 font-bold">Paid</dt>
                           <dd className="text-slate-800">
                             {o.paidAmount ? `${o.paidAmount} ${o.token}` : '—'} · {when(o.paidAt)}{' '}
@@ -214,7 +283,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                               </a>
                             )}
                           </dd>
-                          <dt className="text-slate-400 font-bold">Buyer wallet</dt>
+                          <dt className="text-slate-400 font-bold">{o.chain === 'ngn' ? 'Paystack ref' : 'Buyer wallet'}</dt>
                           <dd className="font-mono text-slate-700 break-all">{o.payer || '—'}</dd>
                           <dt className="text-slate-400 font-bold">Seller payout</dt>
                           <dd className="font-mono text-slate-700 break-all">
@@ -333,6 +402,16 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
               <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">The buyer has NOT confirmed receipt. A written reason is required.</p>
             )}
             {flowOrder.needsDualApproval && flow.action !== 'cancel' && <p className="text-[11px] text-slate-600">Large order: two different admins must approve before money moves.</p>}
+            {flow.action === 'release' && flowOrder.manualRelease && (
+              <input
+                id="admin-transfer-ref"
+                value={flow.transferRef}
+                onChange={(e) => setFlow({ ...flow, transferRef: e.target.value })}
+                maxLength={120}
+                placeholder="Bank transfer reference(s), e.g. GTB-TRF-889911"
+                className="w-full text-xs glass-input rounded-xl p-2.5 font-mono"
+              />
+            )}
             <textarea
               rows={2}
               value={flow.reason}
@@ -366,7 +445,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                   {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Email me a code
                 </button>
               ) : (
-                <button type="button" id="admin-approve" onClick={approve} disabled={busy || flow.code.length !== 6} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer disabled:opacity-60">
+                <button type="button" id="admin-approve" onClick={approve} disabled={busy || flow.code.length !== 6 || (flow.action === 'release' && !!flowOrder.manualRelease && flow.transferRef.trim().length < 4)} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer disabled:opacity-60">
                   {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Approve {flow.action}
                 </button>
               )}

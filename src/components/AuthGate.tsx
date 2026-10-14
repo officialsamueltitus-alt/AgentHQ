@@ -6,7 +6,7 @@ const AuthScreen = lazy(() => import('./AuthScreen').then((m) => ({ default: m.A
 const OtpScreen = lazy(() => import('./OtpScreen').then((m) => ({ default: m.OtpScreen })));
 const screenFallback = (
   <div className="min-h-dvh w-full flex items-center justify-center">
-    <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
+    <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
   </div>
 );
 
@@ -84,8 +84,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-dvh w-full flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-red-50">
-        <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
+      <div className="min-h-dvh w-full flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-brand-50">
+        <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
       </div>
     );
   }

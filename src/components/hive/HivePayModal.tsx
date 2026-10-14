@@ -260,7 +260,10 @@ export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-slate-800">Buyer protection:</strong> your payment goes into the AgentsHQ escrow, not to the seller. It's released only after you confirm delivery and an
-                    AgentsHQ admin approves, or refunded if something goes wrong.
+                    AgentsHQ admin approves, or refunded if something goes wrong.{' '}
+                    <a href="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-slate-800 underline underline-offset-2">
+                      Refund policy
+                    </a>
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -288,7 +291,7 @@ export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }
               <div className="flex items-center justify-between">
                 <OrderStatusChip status={order.status} />
                 {countdown && order.status === 'awaiting_payment' && (
-                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${countdown.left < 120000 ? 'text-red-600' : 'text-slate-500'}`}>
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${countdown.left < 120000 ? 'text-brand-600' : 'text-slate-500'}`}>
                     <Clock className="w-3.5 h-3.5" /> Price locked {countdown.text}
                   </span>
                 )}

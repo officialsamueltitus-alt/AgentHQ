@@ -183,3 +183,24 @@ html.dark .\!bg-blue-100\/80 { --color-blue-100: rgba(59,130,246,0.24); }
 html.dark .\!bg-blue-50\/70 { --color-blue-50: rgba(59,130,246,0.18); }
 html.dark .\!bg-emerald-100\/70 { --color-emerald-100: rgba(16,185,129,0.24); }
 html.dark .\!bg-indigo-100\/70 { --color-indigo-100: rgba(99,102,241,0.24); }
+
+/* Brand (red) classes: same dark-mode treatment as the red ones above. */
+html.dark .bg-brand-100 { background-color:rgba(239,68,68,0.18); }
+html.dark .bg-brand-100\/90 { background-color:rgba(239,68,68,0.18); }
+html.dark .bg-brand-50 { background-color:rgba(239,68,68,0.12); }
+html.dark .bg-brand-50\/40 { background-color:rgba(239,68,68,0.12); }
+html.dark .bg-brand-50\/60 { background-color:rgba(239,68,68,0.12); }
+html.dark .border-brand-100 { border-color:rgba(239,68,68,0.18); }
+html.dark .border-brand-200 { border-color:rgba(239,68,68,0.3); }
+html.dark .border-brand-200\/50 { border-color:rgba(239,68,68,0.3); }
+html.dark .border-brand-200\/60 { border-color:rgba(239,68,68,0.3); }
+html.dark .border-brand-200\/80 { border-color:rgba(239,68,68,0.3); }
+html.dark .border-brand-300 { border-color:rgba(239,68,68,0.3); }
+html.dark .text-brand-700 { color:#fca5a5; }
+html.dark .text-brand-900 { color:#fca5a5; }
+html.dark .to-brand-50 { --tw-gradient-to:rgba(239,68,68,0.1); }
+html.dark .hover\:bg-brand-100:hover { background-color:rgba(239,68,68,0.18); }
+html.dark .hover\:bg-brand-50:hover { background-color:rgba(239,68,68,0.12); }
+html.dark .hover\:border-brand-200:hover { border-color:rgba(239,68,68,0.3); }
+html.dark .hover\:border-brand-300:hover { border-color:rgba(239,68,68,0.3); }
+html.dark .hover\:text-brand-700:hover { color:#fca5a5; }

@@ -85,7 +85,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center space-x-2">
-                <span className="text-[10px] font-extrabold tracking-widest uppercase bg-red-600/90 text-white px-2 py-0.5 rounded-md">
+                <span className="text-[10px] font-extrabold tracking-widest uppercase bg-brand-600/90 text-white px-2 py-0.5 rounded-md">
                   {user.verified ? 'Verified Member Role' : 'Member Role'}
                 </span>
                 <span className="text-[10px] text-slate-300 font-bold bg-white/10 px-2 py-0.5 rounded-md">
@@ -178,7 +178,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <span className="text-[11px] font-extrabold tracking-widest uppercase bg-red-600/90 text-white px-2.5 py-0.5 rounded-md">
+              <span className="text-[11px] font-extrabold tracking-widest uppercase bg-brand-600/90 text-white px-2.5 py-0.5 rounded-md">
                 Competitive Role System
               </span>
               <span className="text-[10px] text-slate-300 font-bold bg-white/10 px-2 py-0.5 rounded-md">
@@ -381,7 +381,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
             {/* Progress Bar */}
             <div className="w-full bg-slate-200/80 rounded-full h-2.5 overflow-hidden mb-5">
               <div
-                className="bg-gradient-to-r from-red-600 to-indigo-600 h-full rounded-full transition-all duration-500"
+                className="bg-gradient-to-r from-brand-600 to-indigo-600 h-full rounded-full transition-all duration-500"
                 style={{ width: `${progressData.completionPercentage}%` }}
               />
             </div>
@@ -451,7 +451,7 @@ export const UserTierDashboard: React.FC<UserTierDashboardProps> = ({
         {/* Selected Tier Details & Perks Explorer */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-bold text-red-600 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-brand-600 uppercase tracking-wider">
               Role Perks & Privileges ({TIER_DEFINITIONS[selectedTierTab].title})
             </h4>
             <span className="text-xs text-slate-400">

@@ -105,7 +105,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with High-Trust Accent */}
-        <div className="relative bg-gradient-to-r from-red-600/90 via-rose-600/85 to-slate-900/90 text-white p-5 sm:p-6 pb-6 backdrop-blur-md border-b border-white/20">
+        <div className="relative bg-gradient-to-r from-brand-600/90 via-brand-800/85 to-slate-900/90 text-white p-5 sm:p-6 pb-6 backdrop-blur-md border-b border-white/20">
           <button
             type="button"
             onClick={onClose}
@@ -167,7 +167,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
             >
               <span>Yearly Subscription</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-extrabold ${
-                billingCycle === 'yearly' ? 'bg-white text-red-700' : 'bg-red-100 text-red-700'
+                billingCycle === 'yearly' ? 'bg-white text-brand-700' : 'bg-brand-100 text-brand-700'
               }`}>
                 -8% OFF
               </span>
@@ -176,7 +176,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
 
           {/* Pricing Card Display */}
           {billingCycle === 'yearly' ? (
-            <div className="p-5 rounded-2xl border-2 border-red-500/80 glass-panel-subtle bg-red-50/40 relative">
+            <div className="p-5 rounded-2xl border-2 border-brand-500/80 glass-panel-subtle bg-brand-50/40 relative">
               <div className="absolute -top-3 right-4 glass-button-primary text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs">
                 Best Value (-8%)
               </div>
@@ -199,7 +199,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
               </div>
 
               {/* Exact Calculation Breakdown */}
-              <div className="mt-3 p-3 glass-card rounded-xl border border-red-200/80 text-[11px] text-slate-700 space-y-1">
+              <div className="mt-3 p-3 glass-card rounded-xl border border-brand-200/80 text-[11px] text-slate-700 space-y-1">
                 <div className="flex justify-between font-medium">
                   <span>Standard 12 Months (₦500 × 12):</span>
                   <span>₦{regularYearlyNaira.toLocaleString()}</span>
@@ -210,7 +210,7 @@ export const VerifiedPricingModal: React.FC<VerifiedPricingModalProps> = ({
                 </div>
                 <div className="border-t border-slate-200/60 pt-1 flex justify-between font-black text-slate-900 text-xs">
                   <span>Total Subscription Cost:</span>
-                  <span className="text-red-600">₦{yearlyPriceNaira.toLocaleString()} / year</span>
+                  <span className="text-brand-600">₦{yearlyPriceNaira.toLocaleString()} / year</span>
                 </div>
               </div>
             </div>

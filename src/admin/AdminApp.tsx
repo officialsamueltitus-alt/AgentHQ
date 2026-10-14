@@ -498,6 +498,7 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                   ['Joined', when(u.createdAt)],
                   ['Rating', `${u.rating.toFixed(1)} (${u.reviewCount})`],
                   ['Hive payout', u.hivePayout ? `@${u.hivePayout}` : '—'],
+                  ['Bank payout', u.bankPayout || '—'],
                   ['Account ID', u.id],
                 ].map(([k, v]) => (
                   <React.Fragment key={k}>
@@ -758,7 +759,7 @@ const ListingsSection: React.FC = () => {
                 <p className="text-[11px] text-slate-400 truncate">
                   by {l.ownerName} · {when(l.createdAt)}
                 </p>
-                {l.hidden && l.hiddenReason && <p className="text-[11px] text-red-600 mt-1">Hidden: {l.hiddenReason}</p>}
+                {l.hidden && l.hiddenReason && <p className="text-[11px] text-brand-600 mt-1">Hidden: {l.hiddenReason}</p>}
               </div>
               <div className="flex gap-1.5 p-1.5">
                 <button type="button" disabled={busy === l.id} onClick={() => act(l, l.hidden ? 'unhide' : 'hide')} className="flex-1 h-9 rounded-xl text-[11px] font-black bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center justify-center gap-1 cursor-pointer">
@@ -975,7 +976,8 @@ const SiteSection: React.FC = () => {
           <Toggle id="toggle-maintenance" checked={s.maintenance} onChange={(v) => save({ maintenance: v })} label="Maintenance mode" hint="Shows a maintenance page to everyone and pauses posting and payments." />
           <Toggle id="toggle-signups" checked={s.signupsOpen} onChange={(v) => save({ signupsOpen: v })} label="New sign-ups" hint="Allow new accounts to be created." />
           <Toggle id="toggle-posting" checked={s.postingOpen} onChange={(v) => save({ postingOpen: v })} label="Posting & editing listings" hint="Allow users to publish and edit listings." />
-          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Crypto payments (escrow)" hint="Allow Hive (HBD / HIVE) checkouts." />
+          <Toggle id="toggle-crypto" checked={s.cryptoPayments} onChange={(v) => save({ cryptoPayments: v })} label="Hive payments (escrow)" hint="Allow Hive (HBD / HIVE) checkouts." />
+          <Toggle id="toggle-ngn" checked={s.ngnPayments !== false} onChange={(v) => save({ ngnPayments: v })} label="Naira payments (escrow)" hint="Allow NGN checkouts by card, transfer or USSD through Paystack." />
         </div>
         {s.maintenance && (
           <div className="mt-3">
@@ -1122,7 +1124,7 @@ const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
                   ))}
                 </ul>
               )}
-              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-red-600">Not found: {check.notFound.join(', ')}</p>}
+              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-brand-600">Not found: {check.notFound.join(', ')}</p>}
             </div>
           )}
 

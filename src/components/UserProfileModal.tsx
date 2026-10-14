@@ -62,7 +62,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* Modal Top Header */}
         <div className="sticky top-0 z-30 bg-white/60 backdrop-blur-md px-4 py-3 border-b border-white/50 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <span className="text-[10px] font-black uppercase tracking-wider glass-pill !bg-red-500/15 text-red-700 px-2 py-0.5 rounded-md border border-red-200/50">
+            <span className="text-[10px] font-black uppercase tracking-wider glass-pill !bg-brand-500/15 text-brand-700 px-2 py-0.5 rounded-md border border-brand-200/50">
               Agent Profile
             </span>
             <span className="text-xs font-bold text-slate-900">{user.name}</span>
