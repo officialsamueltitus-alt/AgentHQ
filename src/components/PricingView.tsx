@@ -237,7 +237,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
   ];
 
   return (
-    <div id="pricing-view-container" className="space-y-8 pb-12 animate-in fade-in duration-200 max-w-6xl mx-auto">
+    <div id="pricing-view-container" className="page-in space-y-8 pb-12 max-w-6xl mx-auto">
       {/* Success Notification Toast */}
       {showSuccessToast && (
         <div 
@@ -259,13 +259,13 @@ export const PricingView: React.FC<PricingViewProps> = ({
       )}
 
       {/* Hero Header Section */}
-      <div className="text-center space-y-3 pt-2 sm:pt-4">
-        <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full glass-pill border border-red-500/30 text-red-600 text-xs font-black shadow-xs">
-          <ShieldCheck className="w-4 h-4 text-red-600" />
+      <div className="rise-in text-center space-y-3 pt-2 sm:pt-4">
+        <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full glass-pill border border-brand-500/30 text-brand-600 text-xs font-black shadow-xs">
+          <ShieldCheck className="w-4 h-4 text-brand-600" />
           <span>Unfair Advantage for Elite Agents & Closers</span>
         </div>
         
-        <h1 className="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight leading-tight">
+        <h1 className="font-display text-[30px] sm:text-[52px] text-[var(--ink)] max-w-4xl mx-auto">
           Command Authority. Dominate the Feed. Close Faster.
         </h1>
         
@@ -295,13 +295,13 @@ export const PricingView: React.FC<PricingViewProps> = ({
               onClick={() => setBillingCycle('yearly')}
               className={`inline-flex items-center space-x-2 px-5 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
                 billingCycle === 'yearly'
-                  ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
+                  ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
                   : 'text-slate-600 hover:text-slate-950'
               }`}
             >
               <span>Yearly</span>
               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                billingCycle === 'yearly' ? 'bg-white text-red-600' : 'bg-red-100 text-red-600'
+                billingCycle === 'yearly' ? 'bg-white text-brand-600' : 'bg-brand-100 text-brand-600'
               }`}>
                 Save 8%
               </span>
@@ -311,7 +311,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
       </div>
 
       {/* 3D Smooth Sliding Pricing Cards Carousel */}
-      <div className="relative w-full max-w-5xl mx-auto py-2">
+      <div data-reveal="zoom" className="relative w-full max-w-5xl mx-auto py-2">
         {/* Navigation Side Chevrons */}
         <button
           type="button"
@@ -460,22 +460,22 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 onMouseLeave={isCenter ? resetTilt : undefined}
                 className={`absolute w-[86%] sm:w-[420px] md:w-[440px] h-[580px] sm:h-[550px] flex flex-col justify-between select-none [will-change:transform] ${
                   isCenter
-                    ? 'shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-500 ring-4 ring-red-500/15 pointer-events-auto'
+                    ? 'shadow-2xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-brand-500 ring-4 ring-brand-500/15 pointer-events-auto'
                     : pos === 'left'
-                    ? 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
-                    : 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-red-400/80 cursor-pointer'
+                    ? 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-brand-400/80 cursor-pointer'
+                    : 'sm:md:shadow-xl glass-card rounded-3xl p-6 sm:p-7 border-2 border-brand-400/80 cursor-pointer'
                 }`}
               >
                 {!isCenter && (
                   <div className="absolute inset-0 z-20 rounded-3xl bg-white/20 hover:bg-transparent cursor-pointer transition-opacity flex items-center justify-center group">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-red-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-brand-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm">
                       Click to bring to front
                     </span>
                   </div>
                 )}
 
                 {/* Most Popular Badge */}
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white text-[11px] font-black uppercase tracking-wider shadow-md flex items-center space-x-1.5 border border-red-400/40">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-brand-600 to-brand-800 text-white text-[11px] font-black uppercase tracking-wider shadow-md flex items-center space-x-1.5 border border-brand-400/40">
                   <Sparkles className="w-3.5 h-3.5 fill-white" />
                   <span>Most Popular • High Trust</span>
                 </div>
@@ -483,25 +483,25 @@ export const PricingView: React.FC<PricingViewProps> = ({
                 <div className="space-y-4 pt-1">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-red-600">Verified Credibility</span>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-red-100/90 text-red-700 border border-red-200/50">
+                      <span className="text-xs font-black uppercase tracking-wider text-brand-600">Verified Credibility</span>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-100/90 text-brand-700 border border-brand-200/50">
                         {billingCycle === 'yearly' ? '8% Off' : 'Standard'}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-red-500">Verified</span>
+                    <span className="text-[11px] font-bold text-brand-500">Verified</span>
                   </div>
 
                   <div>
                     <h3 className="text-2xl sm:text-3xl font-black text-slate-900 flex items-center space-x-2">
                       <span>Verified Agent Tick</span>
-                      <ShieldCheck className="w-6 h-6 text-red-600 fill-red-100" />
+                      <ShieldCheck className="w-6 h-6 text-brand-600 fill-brand-100" />
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 mt-1">
                       Official credibility checkmark that instantly builds trust with tenants and clients.
                     </p>
                   </div>
 
-                  <div className="pt-2 pb-2 border-y border-red-200/60">
+                  <div className="pt-2 pb-2 border-y border-brand-200/60">
                     <div className="flex items-baseline space-x-2">
                       <span className="text-3xl sm:text-4xl font-black text-slate-950">
                         {billingCycle === 'yearly' ? '₦5,520' : '₦500'}
@@ -527,31 +527,31 @@ export const PricingView: React.FC<PricingViewProps> = ({
                   {/* Feature List */}
                   <div className="space-y-2 pt-1">
                     <div className="flex items-start space-x-2.5 text-xs text-slate-800 font-medium">
-                      <div className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                      <div className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                       <span><strong className="text-slate-950 font-bold">Official Verified Checkmark</strong> on profile</span>
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-800 font-medium">
-                      <div className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                      <div className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                       <span><strong className="text-slate-950 font-bold">Priority Search Ranking</strong> above unverified</span>
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-800 font-medium">
-                      <div className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                      <div className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                       <span><strong className="text-slate-950 font-bold">Up to 3x More Inquiries</strong> via trust assurance</span>
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-800 font-medium">
-                      <div className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                      <div className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                       <span>Verified mark on shared WhatsApp & social previews</span>
                     </div>
                     <div className="flex items-start space-x-2.5 text-xs text-slate-800 font-medium">
-                      <div className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                      <div className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                       <span>Direct priority WhatsApp & agency support</span>
@@ -723,7 +723,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
         <div className="flex items-center justify-center gap-2 -mt-1" role="tablist" aria-label="Choose a plan">
           {PLAN_ORDER.map((plan) => {
             const active = activePlan === plan;
-            const color = plan === 'starter' ? 'bg-slate-500' : plan === 'verified' ? 'bg-red-600' : 'bg-amber-500';
+            const color = plan === 'starter' ? 'bg-slate-500' : plan === 'verified' ? 'bg-brand-600' : 'bg-amber-500';
             const label = plan === 'starter' ? 'Starter' : plan === 'verified' ? 'Verified' : 'Featured';
             return (
               <button
@@ -743,10 +743,10 @@ export const PricingView: React.FC<PricingViewProps> = ({
       </div>
 
       {/* Frequently Asked Questions in Glass Form */}
-      <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-4 border border-white/70">
+      <div data-reveal className="glass-panel rounded-3xl p-6 sm:p-8 space-y-4 border border-white/70">
         <div>
           <h3 className="text-lg sm:text-xl font-black text-slate-900 flex items-center space-x-2">
-            <HelpCircle className="w-5 h-5 text-red-600" />
+            <HelpCircle className="w-5 h-5 text-brand-600" />
             <span>Frequently Asked Questions</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -786,7 +786,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
       </div>
 
       {/* Bottom Assistance Banner in Glass Form */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/85 backdrop-blur-md border border-white/20 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+      <div data-reveal className="p-6 sm:p-8 rounded-3xl bg-[#1f3d2c] backdrop-blur-md border border-white/20 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1 text-center sm:text-left">
           <h4 className="text-base sm:text-lg font-black tracking-tight">Need an Agency or Custom Team Plan?</h4>
           <p className="text-xs text-slate-300 max-w-md">
@@ -799,7 +799,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
             href="mailto:agenthq.support@gmail.com?subject=Agency%20Plan%20Inquiry"
             className="glass-button inline-flex items-center space-x-2 px-6 py-3 rounded-xl !bg-white/95 hover:!bg-white text-slate-900 text-xs font-black shrink-0 transition-all cursor-pointer shadow-md active:scale-98"
           >
-            <Mail className="w-4 h-4 text-red-600 shrink-0" />
+            <Mail className="w-4 h-4 text-brand-600 shrink-0" />
             <span>Contact Agency Support</span>
           </a>
         </div>

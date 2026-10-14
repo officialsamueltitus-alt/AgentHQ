@@ -50,7 +50,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       title: 'Let Shops & Commercial',
       count: posts.filter((p) => p.category === 'shops').length,
       desc: 'Prime retail units, boutique corners, café spaces & commercial premises',
-      gradient: 'from-amber-500 to-red-600',
+      gradient: 'from-amber-500 to-brand-600',
       icon: <Store className="w-6 h-6 text-white" />,
       bgImage: 'https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=600&auto=format&fit=crop&q=80',
     },
@@ -59,7 +59,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       title: 'Rent Apartments & Homes',
       count: posts.filter((p) => p.category === 'property').length,
       desc: 'Modern lofts, luxury penthouses, family homes & studio flats',
-      gradient: 'from-red-600 to-rose-700',
+      gradient: 'from-brand-600 to-brand-800',
       icon: <Home className="w-6 h-6 text-white" />,
       bgImage: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&auto=format&fit=crop&q=80',
     },
@@ -77,7 +77,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       title: 'Skilled Services & Trades',
       count: posts.filter((p) => p.category === 'services').length,
       desc: 'Certified electricians, auto mechanics, bespoke tailors & repair specialists',
-      gradient: 'from-slate-800 to-red-600',
+      gradient: 'from-slate-800 to-brand-600',
       icon: <Wrench className="w-6 h-6 text-white" />,
       bgImage: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600&auto=format&fit=crop&q=80',
     },
@@ -126,14 +126,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const displayedAgents = isAgentSearching ? filteredAgents : filteredAgents.slice(0, 5);
 
   return (
-    <div id="explore-view-container" className="space-y-8 w-full max-w-7xl mx-auto pb-16">
+    <div id="explore-view-container" className="page-in space-y-8 w-full max-w-7xl mx-auto pb-16">
       {/* Category Grid */}
       <div>
         <div className="mb-5 px-1 space-y-3">
           {/* Straight-line container fit header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-200/70">
+          <div data-reveal="left" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-200/70">
             <div className="flex items-center space-x-3 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-black text-red-600 tracking-tight whitespace-nowrap">
+              <h2 className="font-display text-[22px] sm:text-[30px] text-[var(--ink)]">
                 Explore Categories
               </h2>
               <span className="inline-flex items-center text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-2xs whitespace-nowrap">
@@ -155,7 +155,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 value={categorySearch}
                 onChange={(e) => setCategorySearch(e.target.value)}
                 placeholder="Search categories (e.g. food, shops, rent, barber)..."
-                className="w-full pl-9.5 pr-8 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-hidden focus:border-red-500 focus:ring-2 focus:ring-red-500/15 shadow-2xs text-slate-800 placeholder:text-slate-400 transition-all"
+                className="w-full pl-9.5 pr-8 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-hidden focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 shadow-2xs text-slate-800 placeholder:text-slate-400 transition-all"
               />
               {categorySearch && (
                 <button
@@ -186,7 +186,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             <button
               type="button"
               onClick={() => setCategorySearch('')}
-              className="mt-3 px-4 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
+              className="mt-3 px-4 py-1.5 rounded-xl bg-brand-50 text-brand-600 text-xs font-bold hover:bg-brand-100 transition-colors cursor-pointer"
             >
               Clear Search
             </button>
@@ -196,27 +196,28 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             {displayedCategories.map((cat) => (
               <div
                 key={cat.id}
+                data-reveal
                 id={`explore-cat-card-${cat.id}`}
                 onClick={() => onSelectCategory(cat.id)}
-                className="group relative rounded-3xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 border border-slate-100 cursor-pointer h-48 sm:h-52 flex flex-col justify-end p-5 sm:p-6"
+                className="group relative rounded-3xl overflow-hidden shadow-xs hover:shadow-[0_30px_60px_-30px_rgba(16,36,26,0.7)] hover:-translate-y-1.5 transition-[box-shadow,translate] duration-500 border border-slate-100 cursor-pointer h-48 sm:h-52 flex flex-col justify-end p-5 sm:p-6"
               >
                 <img
                   src={cat.bgImage}
                   alt={cat.title}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-106 transition-transform duration-500"
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/50 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1a12]/95 via-[#10241a]/50 to-transparent" />
 
                 <div className="relative z-10 text-white">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="p-2.5 rounded-xl bg-red-600/90 backdrop-blur-md shadow-xs">
+                    <div className="p-2.5 rounded-xl bg-brand-600/90 backdrop-blur-md shadow-xs">
                       {cat.icon}
                     </div>
                     <span className="text-xs font-bold bg-white/25 backdrop-blur-md px-3 py-1 rounded-full">
                       {cat.count} Available
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-white group-hover:text-red-300 transition-colors">
+                  <h3 className="text-lg font-black text-white group-hover:text-brand-300 transition-colors">
                     {cat.title}
                   </h3>
                   <p className="text-xs text-slate-200 line-clamp-2 mt-1">
@@ -230,14 +231,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       </div>
 
       {/* Featured Verified Agents & Artisans */}
-      <div className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
+      <div data-reveal className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center space-x-2.5">
-              <h2 className="text-lg sm:text-xl font-black text-red-600 tracking-tight whitespace-nowrap">
+              <h2 className="font-display text-[22px] sm:text-[30px] text-[var(--ink)]">
                 Agents & Professional Masters
               </h2>
-              <div className="p-1.5 rounded-xl bg-red-50 text-red-600 shrink-0">
+              <div className="p-1.5 rounded-xl bg-brand-50 text-brand-600 shrink-0">
                 <Shield className="w-4 h-4" />
               </div>
             </div>
@@ -256,7 +257,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 value={agentSearch}
                 onChange={(e) => setAgentSearch(e.target.value)}
                 placeholder="Search agents & masters..."
-                className="w-full pl-9.5 pr-8 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-hidden focus:border-red-500 focus:ring-2 focus:ring-red-500/15 text-slate-800 placeholder:text-slate-400 transition-all shadow-2xs"
+                className="w-full pl-9.5 pr-8 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-hidden focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 text-slate-800 placeholder:text-slate-400 transition-all shadow-2xs"
               />
               {agentSearch && (
                 <button
@@ -288,7 +289,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             <button
               type="button"
               onClick={() => setAgentSearch('')}
-              className="mt-3 px-4 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors cursor-pointer shadow-xs"
+              className="mt-3 px-4 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition-colors cursor-pointer shadow-xs"
             >
               Clear Search
             </button>
@@ -298,7 +299,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             {displayedAgents.map((poster) => (
               <div
                 key={poster.id}
-                className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200/70 hover:border-red-200 hover:shadow-md transition-all flex flex-col justify-between group"
+                className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200/70 hover:border-brand-200 hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
               >
                 <div 
                   className="flex items-start space-x-3 cursor-pointer"
@@ -309,16 +310,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     <img
                       src={poster.avatar}
                       alt={poster.name}
-                      className="w-13 h-13 rounded-2xl object-cover ring-2 ring-white shadow-xs group-hover:ring-red-500 transition-all"
+                      className="w-13 h-13 rounded-2xl object-cover ring-2 ring-white shadow-xs group-hover:ring-brand-500 transition-all"
                     />
                     {poster.verified && (
                       <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-xs">
-                        <CheckCircle className="w-4 h-4 text-red-600 fill-red-600 text-white" />
+                        <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
                       </div>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-extrabold text-slate-900 truncate group-hover:text-red-600 transition-colors">
+                    <h4 className="text-sm font-extrabold text-slate-900 truncate group-hover:text-brand-600 transition-colors">
                       {poster.name}
                     </h4>
                     <p className="text-xs text-slate-500 truncate mt-0.5">{poster.headline}</p>
@@ -338,14 +339,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenProfile(poster)}
-                    className="flex-1 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-red-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer text-center"
+                    className="flex-1 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-brand-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer text-center"
                   >
                     View Profile
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenContact(poster)}
-                    className="inline-flex items-center justify-center space-x-1 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs"
+                    className="inline-flex items-center justify-center space-x-1 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Contact</span>

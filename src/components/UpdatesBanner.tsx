@@ -9,9 +9,9 @@ export interface UpdateBanner {
 }
 
 const TONES: Record<UpdateBanner['tone'], { bg: string; Icon: React.FC<{ className?: string }> }> = {
-  hive: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#7a0f26_0%,#2a0712_55%,#0f172a_100%)]', Icon: ({ className }) => <HiveMark className={className} /> },
+  hive: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#2f6b47_0%,#1a3326_50%,#0c1a12_100%)]', Icon: ({ className }) => <HiveMark className={className} /> },
   emerald: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#047857_0%,#064e3b_55%,#0f172a_100%)]', Icon: Sparkles },
-  ink: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#334155_0%,#0f172a_60%,#020617_100%)]', Icon: Info },
+  ink: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#24493a_0%,#10241a_60%,#07120c_100%)]', Icon: Info },
   amber: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#b45309_0%,#78350f_55%,#1c1917_100%)]', Icon: Megaphone },
   sky: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#0369a1_0%,#0c4a6e_55%,#0f172a_100%)]', Icon: Info },
 };
@@ -66,7 +66,8 @@ export const UpdatesBanner: React.FC<{ banners: UpdateBanner[] }> = ({ banners }
       id="updates-banner"
       aria-roledescription="carousel"
       aria-label="AgentsHQ updates"
-      className="relative overflow-hidden rounded-[24px] shadow-[0_20px_50px_-30px_rgba(15,23,42,0.6)]"
+      data-reveal
+      className="relative overflow-hidden rounded-[24px] shadow-[0_20px_50px_-30px_rgba(16,36,26,0.7)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -118,7 +119,7 @@ export const UpdatesBanner: React.FC<{ banners: UpdateBanner[] }> = ({ banners }
               onClick={() => go(i)}
               aria-label={`Show update ${i + 1}`}
               aria-current={i === active}
-              className={`h-1.5 rounded-full transition-all cursor-pointer ${i === active ? 'w-5 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'}`}
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${i === active ? 'w-5 bg-[#c8f07e]' : 'w-1.5 bg-white/40 hover:bg-white/70'}`}
             />
           ))}
         </div>

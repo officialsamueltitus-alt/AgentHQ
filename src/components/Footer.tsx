@@ -64,3 +64,40 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'inline' }) => {
 
   return <footer className="mt-auto border-t border-slate-200/70">{content}</footer>;
 };
+
+// Big closing footer on the main site: oversized wordmark, links and contact.
+export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pricing') => void }> = ({ onNavigate }) => (
+  <footer id="site-footer" className="relative mt-16 overflow-hidden bg-[#10241a] text-white pb-28 lg:pb-0">
+    <div aria-hidden="true" className="glow-pulse absolute -top-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(200,240,126,0.22),transparent_65%)]" />
+    <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-8">
+      <div data-reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div className="max-w-md">
+          <p className="chip-lime inline-flex h-7 px-3 rounded-full items-center text-[11px] font-black">Escrow-protected marketplace</p>
+          <p className="mt-4 text-[15px] text-white/70 leading-relaxed">
+            Homes, shops, barbers and services from verified agents. Payments are held in AgentsHQ escrow on Hive until you confirm delivery.
+          </p>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm font-bold">
+          {onNavigate && (
+            <>
+              <button type="button" onClick={() => onNavigate('feed')} className="text-left text-white/80 hover:text-[var(--accent)] hover:translate-x-1 cursor-pointer">Home</button>
+              <button type="button" onClick={() => onNavigate('explore')} className="text-left text-white/80 hover:text-[var(--accent)] hover:translate-x-1 cursor-pointer">Explore</button>
+              <button type="button" onClick={() => onNavigate('pricing')} className="text-left text-white/80 hover:text-[var(--accent)] hover:translate-x-1 cursor-pointer">Pricing</button>
+            </>
+          )}
+          <a href="/terms" className="text-white/80 hover:text-[var(--accent)] transition-colors">Terms</a>
+          <a href="/privacy-policy" className="text-white/80 hover:text-[var(--accent)] transition-colors">Privacy Policy</a>
+          <a href={OFFICIAL_X_URL} target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-[var(--accent)] transition-colors">X @_agentshq</a>
+          <a href="mailto:agenthq.support@gmail.com" className="col-span-2 text-white/80 hover:text-[var(--accent)] transition-colors break-all">agenthq.support@gmail.com</a>
+        </nav>
+      </div>
+      <p data-reveal className="font-display mt-12 text-[17vw] lg:text-[190px] leading-[0.8] text-white/[0.07] select-none whitespace-nowrap overflow-hidden" aria-hidden="true">
+        AgentsHQ
+      </p>
+      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/50 border-t border-white/10 pt-5">
+        <span>© {new Date().getFullYear()} AgentsHQ · Built by SpiriTech Labs</span>
+        <span>Receipts recorded on the Hive blockchain</span>
+      </div>
+    </div>
+  </footer>
+);

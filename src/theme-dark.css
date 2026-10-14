@@ -4,18 +4,18 @@
    pastel accents they use to dark equivalents. Unlayered rules win over Tailwind's utilities.
    Generated for the classes present in src/ — add a line here if a new light class looks off. */
 html.dark { color-scheme: dark; }
-html.dark body { background-color: #0b1120; color: #e2e8f0; }
-html.dark .glass-panel { background: rgba(17, 25, 42, 0.86); border-color: rgba(148, 163, 184, 0.12); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35); }
-html.dark .glass-panel-subtle { background: rgba(22, 32, 52, 0.8); border-color: rgba(148, 163, 184, 0.1); }
-html.dark .glass-card { background: rgba(19, 28, 46, 0.92); border-color: rgba(148, 163, 184, 0.12); box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4); }
-html.dark .glass-card-hover:hover { background: rgba(24, 34, 56, 0.95); border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 14px 38px -4px rgba(0, 0, 0, 0.55); }
-html.dark .glass-pill { background: rgba(30, 41, 64, 0.85); border-color: rgba(148, 163, 184, 0.14); }
-html.dark .glass-button { background: rgba(30, 41, 64, 0.9); border-color: rgba(148, 163, 184, 0.14); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-html.dark .glass-button:hover { background: rgba(38, 51, 78, 0.95); border-color: rgba(148, 163, 184, 0.24); }
-html.dark .glass-button-secondary, html.dark .glass-button-secondary:hover { background: rgba(30, 41, 64, 0.9); border-color: rgba(148, 163, 184, 0.14); }
-html.dark .glass-input { background: rgba(15, 23, 40, 0.9); border-color: rgba(148, 163, 184, 0.18); color: #f1f5f9; }
-html.dark .glass-input:focus { background: rgba(15, 23, 40, 0.95); border-color: rgba(239, 68, 68, 0.6); }
-html.dark select option { background-color: #131c2e; color: #e2e8f0; }
+html.dark body { background-color: #07120c; color: #e2e8f0; }
+html.dark .glass-panel { background: rgba(14, 29, 21, 0.86); border-color: rgba(148, 163, 184, 0.12); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35); }
+html.dark .glass-panel-subtle { background: rgba(18, 34, 25, 0.8); border-color: rgba(148, 163, 184, 0.1); }
+html.dark .glass-card { background: rgba(15, 29, 21, 0.92); border-color: rgba(148, 163, 184, 0.12); box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4); }
+html.dark .glass-card-hover:hover { background: rgba(20, 38, 28, 0.95); border-color: rgba(148, 163, 184, 0.2); box-shadow: 0 14px 38px -4px rgba(0, 0, 0, 0.55); }
+html.dark .glass-pill { background: rgba(22, 40, 30, 0.85); border-color: rgba(148, 163, 184, 0.14); }
+html.dark .glass-button { background: rgba(22, 40, 30, 0.9); border-color: rgba(148, 163, 184, 0.14); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+html.dark .glass-button:hover { background: rgba(28, 49, 37, 0.95); border-color: rgba(148, 163, 184, 0.24); }
+html.dark .glass-button-secondary, html.dark .glass-button-secondary:hover { background: rgba(22, 40, 30, 0.9); border-color: rgba(148, 163, 184, 0.14); }
+html.dark .glass-input { background: rgba(10, 22, 15, 0.9); border-color: rgba(148, 163, 184, 0.18); color: #f1f5f9; }
+html.dark .glass-input:focus { background: rgba(10, 22, 15, 0.95); border-color: rgba(200, 240, 126, 0.55); }
+html.dark select option { background-color: #0f1d15; color: #e2e8f0; }
 /* The logo art is dark text on transparent — give it a soft light plate in dark mode. */
 html.dark img[src$='/logo.png'] { background: rgba(255, 255, 255, 0.92); border-radius: 12px; padding: 2px 6px; }
 html.dark .bg-amber-100 { background-color:rgba(245,158,11,0.18); }
@@ -47,17 +47,17 @@ html.dark .bg-red-50\/60 { background-color:rgba(239,68,68,0.12); }
 html.dark .bg-rose-50 { background-color:rgba(244,63,94,0.12); }
 html.dark .bg-sky-100 { background-color:rgba(14,165,233,0.18); }
 html.dark .bg-sky-50\/70 { background-color:rgba(14,165,233,0.12); }
-html.dark .bg-slate-100 { background-color:#1d2940; }
-html.dark .bg-slate-200 { background-color:#26344d; }
-html.dark .bg-slate-300 { background-color:#334463; }
-html.dark .bg-slate-50 { background-color:#172033; }
-html.dark .bg-slate-900 { background-color:#2a3955; }
-html.dark .bg-white { background-color:#131c2e; }
-html.dark .bg-white\/50 { background-color:rgba(19,28,46,0.50); }
-html.dark .bg-white\/60 { background-color:rgba(19,28,46,0.60); }
-html.dark .bg-white\/90 { background-color:rgba(19,28,46,0.90); }
-html.dark .bg-white\/95 { background-color:rgba(19,28,46,0.95); }
-html.dark .bg-white\/97 { background-color:rgba(19,28,46,0.97); }
+html.dark .bg-slate-100 { background-color:#18291e; }
+html.dark .bg-slate-200 { background-color:#203327; }
+html.dark .bg-slate-300 { background-color:#2a4033; }
+html.dark .bg-slate-50 { background-color:#132419; }
+html.dark .bg-slate-900 { background-color:#22382b; }
+html.dark .bg-white { background-color:#0f1d15; }
+html.dark .bg-white\/50 { background-color:rgba(15,29,21,0.50); }
+html.dark .bg-white\/60 { background-color:rgba(15,29,21,0.60); }
+html.dark .bg-white\/90 { background-color:rgba(15,29,21,0.90); }
+html.dark .bg-white\/95 { background-color:rgba(15,29,21,0.95); }
+html.dark .bg-white\/97 { background-color:rgba(15,29,21,0.97); }
 html.dark .border-amber-200 { border-color:rgba(245,158,11,0.3); }
 html.dark .border-amber-200\/50 { border-color:rgba(245,158,11,0.3); }
 html.dark .border-amber-200\/60 { border-color:rgba(245,158,11,0.3); }
@@ -102,8 +102,8 @@ html.dark .border-white\/80 { border-color:rgba(148,163,184,0.12); }
 html.dark .border-white\/90 { border-color:rgba(148,163,184,0.12); }
 html.dark .from-amber-50 { --tw-gradient-from:rgba(245,158,11,0.1); }
 html.dark .from-cyan-50\/50 { --tw-gradient-from:rgba(6,182,212,0.1); }
-html.dark .from-slate-100 { --tw-gradient-from:#0b1120; }
-html.dark .from-slate-50 { --tw-gradient-from:#0b1120; }
+html.dark .from-slate-100 { --tw-gradient-from:#07120c; }
+html.dark .from-slate-50 { --tw-gradient-from:#07120c; }
 html.dark .placeholder\:text-slate-400::placeholder { color:#64748b; }
 html.dark .text-amber-700 { color:#fcd34d; }
 html.dark .text-amber-800 { color:#fcd34d; }
@@ -130,7 +130,7 @@ html.dark .to-orange-50\/50 { --tw-gradient-to:rgba(249,115,22,0.1); }
 html.dark .to-red-50 { --tw-gradient-to:rgba(239,68,68,0.1); }
 html.dark .to-rose-50 { --tw-gradient-to:rgba(244,63,94,0.1); }
 html.dark .to-rose-50\/50 { --tw-gradient-to:rgba(244,63,94,0.1); }
-html.dark .to-slate-100 { --tw-gradient-to:#0b1120; }
+html.dark .to-slate-100 { --tw-gradient-to:#07120c; }
 html.dark .via-rose-50\/20 { --tw-gradient-via:rgba(244,63,94,0.1); }
 html.dark .via-white { --tw-gradient-via:#0e1526; }
 html.dark .via-white\/40 { --tw-gradient-via:rgba(14,21,38,0.4); }
@@ -176,10 +176,23 @@ html.dark .hover\:bg-slate-200\/70:hover { background-color: rgba(38,52,77,0.70)
    at the dark value — on those elements only. */
 html.dark .\!bg-white, html.dark .hover\:\!bg-white:hover { --color-white: #1f2b45; }
 html.dark .\!bg-white\/90, html.dark .\!bg-white\/95 { --color-white: #1f2b45; }
-html.dark .\!bg-slate-100\/70 { --color-slate-100: #1d2940; }
+html.dark .\!bg-slate-100\/70 { --color-slate-100: #18291e; }
 html.dark .\!bg-amber-100\/70 { --color-amber-100: rgba(245,158,11,0.26); }
 html.dark .\!bg-amber-50\/60 { --color-amber-50: rgba(245,158,11,0.2); }
 html.dark .\!bg-blue-100\/80 { --color-blue-100: rgba(59,130,246,0.24); }
 html.dark .\!bg-blue-50\/70 { --color-blue-50: rgba(59,130,246,0.18); }
 html.dark .\!bg-emerald-100\/70 { --color-emerald-100: rgba(16,185,129,0.24); }
 html.dark .\!bg-indigo-100\/70 { --color-indigo-100: rgba(99,102,241,0.24); }
+
+/* Brand (forest green) in dark mode: tints become translucent green, text becomes light green */
+html.dark .bg-brand-50, html.dark .bg-brand-50\/40 { background-color: rgba(86, 168, 119, 0.12); }
+html.dark .bg-brand-100, html.dark .bg-brand-100\/90, html.dark .hover\:bg-brand-100:hover { background-color: rgba(86, 168, 119, 0.2); }
+html.dark .bg-brand-500\/10 { background-color: rgba(86, 168, 119, 0.14); }
+html.dark .bg-brand-500\/15 { background-color: rgba(86, 168, 119, 0.18); }
+html.dark .text-brand-500, html.dark .text-brand-600, html.dark .text-brand-700, html.dark .text-brand-900,
+html.dark .hover\:text-brand-600:hover, html.dark .hover\:text-brand-700:hover, html.dark .group:hover .group-hover\:text-brand-600 { color: #9fe0b5; }
+html.dark .text-brand-300, html.dark .text-brand-400 { color: #c8f07e; }
+html.dark .border-brand-100, html.dark .border-brand-200, html.dark .border-brand-200\/50, html.dark .border-brand-200\/60, html.dark .border-brand-200\/80,
+html.dark .border-brand-300, html.dark .hover\:border-brand-200:hover, html.dark .hover\:border-brand-300:hover { border-color: rgba(134, 199, 156, 0.28); }
+html.dark .bg-brand-600, html.dark .bg-brand-600\/90, html.dark .bg-brand-500 { background-color: #2f8657; }
+html.dark .hover\:bg-brand-700:hover { background-color: #3a9a66; }

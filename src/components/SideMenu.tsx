@@ -57,7 +57,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       />
 
       {/* Drawer */}
-      <div className="relative w-[calc(100%-1rem)] max-w-xs my-2 mr-2 h-[calc(100%-1rem)] glass-panel rounded-[28px] overflow-hidden flex flex-col animate-in slide-in-from-right duration-300 pt-safe pb-safe">
+      <div className="relative w-[calc(100%-1rem)] max-w-xs my-2 mr-2 h-[calc(100%-1rem)] glass-panel rounded-[28px] overflow-hidden flex flex-col animate-in slide-in-from-right duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pt-safe pb-safe">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
           {/* Your profile — tap to open it */}
@@ -67,7 +67,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             className="flex items-center space-x-2.5 min-w-0 text-left rounded-xl -m-1 p-1 hover:bg-slate-50 transition-colors cursor-pointer group"
           >
             {!isGuest && userAvatar ? (
-              <img src={userAvatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-red-500/40 shrink-0" />
+              <img src={userAvatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-brand-500/40 shrink-0" />
             ) : (
               <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                 <UserCircle2 className="w-5 h-5" />
@@ -77,7 +77,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <span className="block text-sm font-black text-slate-900 truncate">
                 {isGuest ? 'Guest' : userName || 'AgentsHQ User'}
               </span>
-              <span className="block text-[11px] font-bold text-red-600 group-hover:underline">
+              <span className="block text-[11px] font-bold text-brand-600 group-hover:underline">
                 {isGuest ? 'Sign in' : 'View my profile'}
               </span>
             </span>
@@ -147,7 +147,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             <button
               type="button"
               onClick={() => go(onRequireAuth)}
-              className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+              className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
             >
               <span className="text-sm font-bold text-slate-800">Sign in to access settings</span>
               <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -157,7 +157,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenNotificationSettings)}
-                className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Bell className="w-4 h-4 text-slate-500" />
@@ -169,7 +169,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenWallet)}
-                className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Wallet className="w-4 h-4 text-slate-500" />
@@ -183,7 +183,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                   id="menu-escrow-admin"
                   type="button"
                   onClick={() => go(onOpenAdmin)}
-                  className="w-full flex items-center justify-between px-3 py-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="rise-in btn-ink w-full flex items-center justify-between px-3 py-3 rounded-xl hover:translate-x-1 cursor-pointer"
                 >
                   <span className="flex items-center space-x-3">
                     <ShieldCheck className="w-4 h-4 text-emerald-300" />
@@ -196,7 +196,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenAiAgents)}
-                className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Bot className="w-4 h-4 text-slate-500" />
@@ -211,7 +211,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={onClose}
-                  className="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-emerald-50 transition-colors cursor-pointer"
+                  className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-emerald-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
                 >
                   <span className="flex items-center space-x-3">
                     <Headset className="w-4 h-4 text-emerald-600" />

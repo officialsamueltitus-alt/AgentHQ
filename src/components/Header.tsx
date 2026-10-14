@@ -116,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const navItems = [
-    { id: 'feed' as const, label: 'Feed', icon: <HomeIcon className="w-3.5 h-3.5" /> },
+    { id: 'feed' as const, label: 'Home', icon: <HomeIcon className="w-3.5 h-3.5" /> },
     { id: 'explore' as const, label: 'Explore', icon: <Compass className="w-3.5 h-3.5" /> },
     { id: 'pricing' as const, label: 'Pricing', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
     { id: 'liked' as const, label: 'Saved', icon: <Bookmark className="w-3.5 h-3.5" /> },
@@ -124,14 +124,14 @@ export const Header: React.FC<HeaderProps> = ({
 
   const searchBox = (id: string, placeholder: string) => (
     <div className="relative group/search">
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within/search:text-red-500 transition-colors pointer-events-none" />
+      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within/search:text-brand-500 transition-colors pointer-events-none" />
       <input
         id={id}
         type="text"
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full pl-10 pr-14 py-2.5 text-sm rounded-full bg-slate-900/[0.05] border border-transparent text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-red-500/30 focus:shadow-[0_0_0_4px_rgba(225,29,46,0.10)] transition-all"
+        className="w-full pl-10 pr-14 py-2.5 text-sm rounded-full bg-white/80 border border-[var(--hairline)] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-500/30 focus:shadow-[0_0_0_4px_rgba(200,240,126,0.45)] transition-all duration-300"
       />
       {searchQuery && (
         <button
@@ -149,43 +149,30 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 px-2.5 sm:px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 pointer-events-none pl-safe pr-safe">
-      <div className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-[26px] px-3 sm:px-4 py-2.5">
-        {/* Brand · search · nav · actions */}
+      <div id="app-header-shell" className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-[26px] px-3 sm:px-4 py-2.5">
+        {/* Brand · pill nav · actions */}
         <div className="relative flex items-center justify-between gap-2 sm:gap-4">
           <button type="button" onClick={() => goTab('feed')} className="flex items-center gap-2.5 min-w-0 cursor-pointer group shrink-0" aria-label="AgentsHQ home">
-            <img src="/logo.png" alt="AgentsHQ" className="h-9 sm:h-10 w-auto shrink-0 group-hover:scale-105 transition-transform duration-300" />
-            <span className="hidden 2xl:block text-left leading-tight">
-              <span className="block text-[13px] font-black tracking-tight text-slate-950">AgentsHQ</span>
+            <img src="/logo.png" alt="AgentsHQ" className="h-9 sm:h-10 w-auto shrink-0 group-hover:scale-105 group-hover:-rotate-3 transition-transform duration-500" />
+            <span className="hidden xl:block text-left leading-tight">
+              <span className="block font-display text-[15px] text-[var(--ink)]">AgentsHQ</span>
               <span className="block text-[10px] font-semibold text-slate-500">Shops · Homes · Barbers · Services</span>
             </span>
           </button>
 
-          <div className="hidden sm:block flex-1 min-w-[180px] max-w-lg">{searchBox('input-global-search', 'Search homes, shops, barbers, services…')}</div>
+          {setActiveTab && (
+            <PillNav
+              items={[
+                ...navItems,
+                { id: 'profile' as const, label: 'Profile', icon: currentUser ? <img src={currentUser.avatar} alt="" className="w-4 h-4 rounded-full object-cover" /> : <UserIcon className="w-3.5 h-3.5" /> },
+              ]}
+              active={activeTab}
+              likedCount={likedCount}
+              onSelect={goTab}
+            />
+          )}
 
           <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
-            {setActiveTab && (
-              <nav className="hidden md:flex segmented mr-1" aria-label="Main">
-                {navItems.map((n) => (
-                  <button
-                    key={n.id}
-                    id={`desktop-nav-${n.id}`}
-                    type="button"
-                    aria-pressed={activeTab === n.id}
-                    onClick={() => goTab(n.id)}
-                    className="inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {n.icon}
-                    <span>{n.label}</span>
-                    {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-black">{likedCount}</span>}
-                  </button>
-                ))}
-                <button id="desktop-nav-profile" type="button" aria-pressed={activeTab === 'profile'} onClick={() => goTab('profile')} className="inline-flex items-center gap-1.5 cursor-pointer">
-                  {currentUser ? <img src={currentUser.avatar} alt="" className="w-4 h-4 rounded-full object-cover" /> : <UserIcon className="w-3.5 h-3.5" />}
-                  <span>Profile</span>
-                </button>
-              </nav>
-            )}
-
             <div className="relative" ref={currencyDropdownRef}>
               <button
                 id="btn-header-currency"
@@ -251,31 +238,76 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile search */}
-        <div className="mt-2.5 sm:hidden">{searchBox('input-mobile-search', 'Search homes, shops, barbers…')}</div>
-
-        {/* Categories */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 -mx-1 px-1 no-scrollbar text-xs">
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                id={`cat-filter-${cat.id}`}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                  isSelected ? 'btn-ink' : 'bg-white/70 border border-[var(--hairline)] text-slate-700 hover:bg-white hover:text-slate-950'
-                }`}
-              >
-                <span className={isSelected ? 'text-red-300' : 'text-slate-500'}>{getCategoryIcon(cat.id)}</span>
-                <span>{cat.label}</span>
-                {cat.isCustom && <span className={`text-[9px] px-1 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'bg-red-100 text-red-700'}`}>Custom</span>}
-              </button>
-            );
-          })}
+        {/* Search + categories */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2.5">
+          <div className="sm:w-72 lg:w-80 shrink-0">{searchBox('input-global-search', 'Search homes, shops, barbers…')}</div>
+          <div className="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 no-scrollbar text-xs min-w-0 flex-1">
+            {categories.map((cat, i) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  id={`cat-filter-${cat.id}`}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  style={{ animationDelay: `${i * 40}ms` }}
+                  className={`rise-in inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full font-bold whitespace-nowrap transition-all duration-300 shrink-0 cursor-pointer ${
+                    isSelected ? 'btn-ink' : 'bg-white/80 border border-[var(--hairline)] text-slate-700 hover:bg-white hover:text-slate-950 hover:-translate-y-0.5'
+                  }`}
+                >
+                  <span className={isSelected ? 'text-[var(--accent)]' : 'text-slate-500'}>{getCategoryIcon(cat.id)}</span>
+                  <span>{cat.label}</span>
+                  {cat.isCustom && <span className={`text-[9px] px-1 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'bg-brand-100 text-brand-700'}`}>Custom</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </header>
+  );
+};
+
+type NavId = 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
+
+// Centered pill navigation (white pill bar, dark-green pill that slides to the active page).
+const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNode }[]; active: NavId; likedCount: number; onSelect: (id: NavId) => void }> = ({ items, active, likedCount, onSelect }) => {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = wrap.current?.querySelector<HTMLButtonElement>(`[data-nav="${active}"]`);
+      if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (wrap.current) ro.observe(wrap.current);
+    return () => ro.disconnect();
+  }, [active, likedCount]);
+  return (
+    <nav ref={wrap} aria-label="Main" className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-0.5 p-1 rounded-full bg-white/90 shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-16px_rgba(16,36,26,0.4)]">
+      {thumb && (
+        <span
+          aria-hidden="true"
+          className="dark-tab-thumb absolute top-1 bottom-1 rounded-full bg-[#1f3d2c] shadow-[0_8px_18px_-8px_rgba(11,32,22,0.7)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          style={{ left: thumb.left, width: thumb.width }}
+        />
+      )}
+      {items.map((n) => (
+        <button
+          key={n.id}
+          id={`desktop-nav-${n.id}`}
+          data-nav={n.id}
+          type="button"
+          aria-pressed={active === n.id}
+          onClick={() => onSelect(n.id)}
+          className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 lg:px-4 py-1.5 rounded-full text-[12.5px] font-bold transition-colors duration-300 cursor-pointer ${active === n.id ? 'text-white tab-active' : 'text-slate-600 hover:text-slate-950'}`}
+        >
+          {n.icon}
+          <span>{n.label}</span>
+          {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-[var(--accent)] text-[#10241a] text-[10px] font-black">{likedCount}</span>}
+        </button>
+      ))}
+    </nav>
   );
 };

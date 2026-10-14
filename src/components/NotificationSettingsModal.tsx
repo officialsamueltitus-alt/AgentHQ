@@ -58,7 +58,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
             onClick={() => onToggleEmailNotifications(!emailNotificationsEnabled)}
             aria-label="Toggle email notifications"
             className={`relative shrink-0 w-11 h-6 rounded-full transition-colors cursor-pointer ${
-              emailNotificationsEnabled ? 'bg-red-600' : 'bg-slate-300'
+              emailNotificationsEnabled ? 'bg-brand-600' : 'bg-slate-300'
             }`}
           >
             <span

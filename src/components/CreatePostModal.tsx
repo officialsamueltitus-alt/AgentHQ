@@ -242,9 +242,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/50 flex items-center justify-between bg-gradient-to-r from-red-500/10 via-white/40 to-transparent">
+        <div className="p-4 sm:p-5 border-b border-white/50 flex items-center justify-between bg-gradient-to-r from-brand-500/10 via-white/40 to-transparent">
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-600 glass-pill border border-red-200/60 px-2 py-0.5 rounded-md">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 glass-pill border border-brand-200/60 px-2 py-0.5 rounded-md">
               AgentsHQ Publisher
             </span>
             <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">
@@ -271,7 +271,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
           {/* Category Selection & Dynamic Creation */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider">
                 Category
               </label>
               <button
@@ -280,7 +280,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   setIsCustomCategoryMode(!isCustomCategoryMode);
                   setCustomCategoryInput('');
                 }}
-                className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1"
+                className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1"
               >
                 {isCustomCategoryMode ? (
                   <span>Choose from existing list</span>
@@ -318,7 +318,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                       setPricePeriod('/day');
                     }
                   }}
-                  className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                  className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 >
                   {selectableCategories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -337,7 +337,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                     value={customCategoryInput}
                     onChange={(e) => setCustomCategoryInput(e.target.value)}
                     placeholder="Enter category name (e.g. Photography, Gym & Fitness, Car Rentals)..."
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -372,14 +372,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
           {/* Action Type & Pricing */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
                 Post Type
               </label>
               <select
                 id="select-post-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as any)}
-                className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="Let">Let (Commercial)</option>
                 <option value="Rent">Rent (Apartment/Home)</option>
@@ -390,7 +390,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
                 Price & Rate
               </label>
               <div className="flex space-x-2">
@@ -415,7 +415,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   placeholder="e.g. 250,000"
                   value={price}
                   onChange={(e) => setPrice(formatTyping(e.target.value))}
-                  className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                  className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
                 <select
                   value={pricePeriod}
@@ -447,7 +447,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
               Listing Title
             </label>
             <input
@@ -457,14 +457,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               placeholder="e.g. Prime Corner Retail Shop on 5th Ave, 2-Bed Luxury Penthouse, Barber fade haircut..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+              className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
 
           {/* Location & Neighborhood */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
                 City / Region
               </label>
               <input
@@ -477,7 +477,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
                 Neighborhood / Address
               </label>
               <input
@@ -494,14 +494,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
           {/* Image Selection / Gallery Upload */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-red-600 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider">
                 Photos ({selectedImages.length}/{MAX_IMAGES})
               </label>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={selectedImages.length >= MAX_IMAGES}
-                className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Upload From Gallery</span>
@@ -530,7 +530,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   >
                     <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                     {i === 0 && (
-                      <span className="absolute top-1 left-1 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.3 rounded-md shadow-xs">
+                      <span className="absolute top-1 left-1 bg-brand-600 text-white text-[9px] font-black px-1.5 py-0.3 rounded-md shadow-xs">
                         Cover
                       </span>
                     )}
@@ -551,7 +551,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-slate-300 hover:border-red-400 py-6 flex flex-col items-center justify-center text-slate-500 hover:text-red-600 transition-colors cursor-pointer"
+                className="w-full rounded-xl border-2 border-dashed border-slate-300 hover:border-brand-400 py-6 flex flex-col items-center justify-center text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
               >
                 <ImageIcon className="w-6 h-6 mb-1" />
                 <span className="text-xs font-bold">Add real photos of your listing</span>
@@ -562,7 +562,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
           {/* Key Features (comma separated) */}
           <div>
-            <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
               Key Features / Highlights (comma separated)
             </label>
             <input
@@ -576,7 +576,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
               Description & Details
             </label>
             <textarea
@@ -584,7 +584,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Write specifications, lease terms, haircut styles, equipment details, and viewing availability..."
-              className="w-full text-xs glass-input rounded-xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+              className="w-full text-xs glass-input rounded-xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
 

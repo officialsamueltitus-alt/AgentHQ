@@ -161,7 +161,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         {/* Header - Fixed & Always Visible */}
         <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center space-x-2 min-w-0">
-            <div className="p-1.5 rounded-xl bg-red-50 text-red-600 shrink-0 border border-red-100">
+            <div className="p-1.5 rounded-xl bg-brand-50 text-brand-600 shrink-0 border border-brand-100">
               <Share2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -190,7 +190,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               className="w-13 h-13 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0 border border-slate-200"
             />
             <div className="flex-1 min-w-0">
-              <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-red-600 bg-red-50 px-1.5 py-0.2 rounded mb-0.5 border border-red-100">
+              <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-1.5 py-0.2 rounded mb-0.5 border border-brand-100">
                 {post.badge || post.category}
               </span>
               <h4 className="font-bold text-xs text-slate-900 truncate leading-tight">
@@ -276,7 +276,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 className={`inline-flex items-center space-x-1 px-3 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer ${
                   copied 
                     ? 'bg-emerald-600 text-white' 
-                    : 'bg-red-600 hover:bg-red-700 active:scale-95 text-white'
+                    : 'bg-brand-600 hover:bg-brand-700 active:scale-95 text-white'
                 }`}
               >
                 {copied ? (
@@ -313,7 +313,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   onClick={() => onShared?.(platform.name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-col items-center p-1.5 sm:p-2 rounded-xl border border-slate-200 hover:border-red-300 hover:bg-slate-50 transition-all text-center"
+                  className="flex flex-col items-center p-1.5 sm:p-2 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-slate-50 transition-all text-center"
                 >
                   <div className={`p-1.5 rounded-lg mb-1 ${platform.color} shadow-2xs`}>
                     {platform.icon}
@@ -334,7 +334,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               onClick={handleNativeShare}
               className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-red-600" />
+              <Share2 className="w-3.5 h-3.5 text-brand-600" />
               <span>More Share Options...</span>
             </button>
           )}

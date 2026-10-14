@@ -10,14 +10,14 @@ interface BottomNavProps {
 
 type Tab = 'feed' | 'explore' | 'pricing' | 'liked';
 const TABS: { id: Tab; label: string; Icon: typeof Home }[] = [
-  { id: 'feed', label: 'Feed', Icon: Home },
+  { id: 'feed', label: 'Home', Icon: Home },
   { id: 'explore', label: 'Explore', Icon: Compass },
   { id: 'pricing', label: 'Pricing', Icon: ShieldCheck },
   { id: 'liked', label: 'Saved', Icon: Bookmark },
 ];
 
-// Floating "liquid glass" tab bar (iOS style): inset from the edges, above the home indicator,
-// with a highlight that slides to the active tab.
+// Floating tab bar: inset from the edges, above the home indicator, with a dark-green pill
+// that springs to the active tab.
 export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, likedCount }) => {
   const handleTabClick = (tab: Tab) => {
     setActiveTab(tab);
@@ -31,14 +31,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, l
     <nav
       id="bottom-navigation-bar"
       aria-label="Mobile Navigation"
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pointer-events-none"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pointer-events-none"
     >
       <div className="liquid-glass pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5">
         <div className="relative grid grid-cols-4">
           {activeIndex >= 0 && (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,0.45)] transition-transform duration-500 ease-[cubic-bezier(0.22,1.2,0.36,1)] dark-tab-thumb"
+              className="absolute inset-y-0 rounded-full bg-[#1f3d2c] shadow-[0_8px_18px_-8px_rgba(11,32,22,0.7)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] dark-tab-thumb"
               style={{ width: '25%', transform: `translateX(${activeIndex * 100}%)` }}
             />
           )}
@@ -52,13 +52,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, l
                 onClick={() => handleTabClick(id)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[50px] rounded-full transition-colors cursor-pointer ${
-                  active ? (id === 'liked' ? 'text-amber-600' : 'text-[var(--brand)]') : 'text-slate-500'
+                  active ? 'text-white tab-active' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <span className="relative">
-                  <Icon className={`w-[21px] h-[21px] ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'} ${id === 'liked' && active ? 'fill-amber-500' : ''}`} />
+                  <Icon className={`w-[21px] h-[21px] transition-transform duration-500 ${active ? 'stroke-[2.4] -translate-y-px scale-110' : 'stroke-[1.9]'} ${id === 'liked' && active ? 'fill-[var(--accent)] text-[var(--accent)]' : ''}`} />
                   {id === 'liked' && likedCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 text-white text-[8px] font-black flex items-center justify-center ring-2 ring-white">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--accent)] text-[#10241a] text-[8px] font-black flex items-center justify-center ring-2 ring-white">
                       {likedCount}
                     </span>
                   )}

@@ -27,10 +27,10 @@ export const LikedView: React.FC<LikedViewProps> = ({
   onGoToFeed,
 }) => {
   return (
-    <div id="liked-posts-view" className="space-y-6 w-full max-w-7xl mx-auto pb-16">
+    <div id="liked-posts-view" className="page-in space-y-6 w-full max-w-7xl mx-auto pb-16">
       <div className="flex items-center justify-between px-1 border-b border-slate-200/80 pb-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-red-600 tracking-tight">
+          <h2 className="font-display text-[22px] sm:text-[30px] text-[var(--ink)]">
             Saved Listings
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -54,7 +54,7 @@ export const LikedView: React.FC<LikedViewProps> = ({
           <button
             type="button"
             onClick={onGoToFeed}
-            className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-red-500/20 transition-all cursor-pointer"
+            className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-brand-500/20 transition-all cursor-pointer"
           >
             <span>Explore The Feed</span>
             <ArrowRight className="w-4 h-4" />

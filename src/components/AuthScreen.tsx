@@ -137,7 +137,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
   }
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-white to-red-50 relative">
+    <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-white to-brand-50 relative">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center text-center mb-6">
           <img src="/logo.png" alt="AgentsHQ" className="h-20 w-auto mb-2" />
@@ -316,7 +316,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                       resetFeedback();
                       setShowForgotPassword(true);
                     }}
-                    className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-brand-600 hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -329,14 +329,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                 type="checkbox"
                 checked={agreedToTerms}
                 onChange={(e) => setAgreedToTerms(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500/30 cursor-pointer shrink-0"
+                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer shrink-0"
               />
               <span className="text-[11px] text-slate-600 leading-relaxed">
                 I agree to AgentsHQ's{' '}
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); setLegalModalType('terms'); }}
-                  className="font-bold text-red-600 hover:underline cursor-pointer"
+                  className="font-bold text-brand-600 hover:underline cursor-pointer"
                 >
                   Terms of Service
                 </button>{' '}
@@ -344,7 +344,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess, onCancel,
                 <button
                   type="button"
                   onClick={(e) => { e.preventDefault(); setLegalModalType('privacy'); }}
-                  className="font-bold text-red-600 hover:underline cursor-pointer"
+                  className="font-bold text-brand-600 hover:underline cursor-pointer"
                 >
                   Privacy Policy
                 </button>

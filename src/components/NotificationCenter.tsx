@@ -68,7 +68,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       case 'inquiry':
         return 'bg-indigo-600';
       default:
-        return 'bg-red-600';
+        return 'bg-brand-600';
     }
   };
 
@@ -101,14 +101,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           {/* Header */}
           <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90">
             <div className="flex items-center space-x-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
                 <Bell className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <h3 className="font-black text-sm text-slate-900 flex items-center space-x-1.5 truncate">
                   <span>Alerts & Activity</span>
                   {unreadCount > 0 ? (
-                    <span className="text-[10px] font-black bg-red-600 text-white px-1.5 py-0.2 rounded-full shrink-0">
+                    <span className="text-[10px] font-black bg-brand-600 text-white px-1.5 py-0.2 rounded-full shrink-0">
                       {unreadCount} new
                     </span>
                   ) : (
@@ -193,7 +193,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     </div>
 
                     {/* Right Action Indicator */}
-                    <div className="flex items-center space-x-1 shrink-0 text-slate-400 group-hover:text-red-600 transition-colors">
+                    <div className="flex items-center space-x-1 shrink-0 text-slate-400 group-hover:text-brand-600 transition-colors">
                       {isUnread && (
                         <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mr-1" />
                       )}

@@ -89,7 +89,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       case 'solutions':
         return 'bg-indigo-50 text-indigo-700 border-indigo-200';
       default:
-        return 'bg-red-50 text-red-700 border-red-200';
+        return 'bg-brand-50 text-brand-700 border-brand-200';
     }
   };
 
@@ -100,21 +100,21 @@ export const PostCard: React.FC<PostCardProps> = ({
   };
 
   return (
+    <div data-reveal style={{ '--reveal-delay': `${(index % 3) * 90}ms` } as React.CSSProperties} className="h-full">
     <article
       id={`post-card-${post.id}`}
-      style={{ animationDelay: `${Math.min(index, 6) * 60}ms` }}
-      className={`feed-card rise-in glass-card glass-card-hover rounded-[28px] overflow-hidden flex flex-col group p-2 ${isFeaturedNow(post) ? 'featured-glow' : ''}`}
+      className={`feed-card h-full glass-card glass-card-hover rounded-[28px] overflow-hidden flex flex-col group p-2 ${isFeaturedNow(post) ? 'featured-glow' : ''}`}
     >
       {/* Photo */}
       <div className="relative w-full aspect-[4/3] rounded-[22px] bg-slate-200 overflow-hidden cursor-pointer select-none" onClick={() => onOpenDetail(post)}>
         <img
           src={post.images[currentImageIndex]}
           alt={post.title}
-          className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+          className="w-full h-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2 pointer-events-none">
           <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
@@ -123,31 +123,38 @@ export const PostCard: React.FC<PostCardProps> = ({
                 Featured
               </span>
             )}
-            <span className="photo-chip text-[11px] font-bold h-7 px-2.5 inline-flex items-center rounded-full max-w-full">
-              <span className="truncate">
-                {post.type} · <span className="capitalize">{typeLabel}</span>
-              </span>
-            </span>
           </div>
-          <button
-            id={`btn-bookmark-${post.id}`}
-            type="button"
-            onClick={handleBookmarkClick}
-            className={`pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${post.isBookmarked ? 'bg-amber-400 text-white shadow-lg' : 'photo-chip text-slate-800'}`}
-            title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
-            aria-label={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
-          >
-            <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-white' : ''}`} />
-          </button>
+<div className="flex flex-col items-center gap-1.5 shrink-0">
+            <button
+              id={`btn-like-${post.id}`}
+              type="button"
+              onClick={handleLikeClick}
+              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${hasLiked ? 'bg-[#1f3d2c] text-[#c8f07e]' : 'bg-[#ffffff] text-[#1f3d2c]'}`}
+              title={hasLiked ? 'You liked this listing' : 'Like this listing'}
+              aria-label={hasLiked ? 'Unlike listing' : 'Like listing'}
+              aria-pressed={!!hasLiked}
+            >
+              <Heart className={`w-[18px] h-[18px] ${hasLiked ? 'fill-current' : ''} ${likeAnimating ? 'heart-pop' : ''}`} />
+            </button>
+            <button
+              id={`btn-bookmark-${post.id}`}
+              type="button"
+              onClick={handleBookmarkClick}
+              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${post.isBookmarked ? 'bg-[#c8f07e] text-[#1f3d2c]' : 'bg-[#ffffff]/90 text-[#1f3d2c]'}`}
+              title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+              aria-label={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+            >
+              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-current' : ''}`} />
+            </button>
+          </div>
         </div>
 
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none">
-          <div className="photo-chip rounded-2xl px-3 py-1.5 flex items-baseline gap-1 max-w-[75%]">
-            <span className="text-[17px] font-black tracking-tight truncate">{price.text}</span>
-            {post.pricePeriod && <span className="text-[11px] font-semibold text-slate-500">{post.pricePeriod}</span>}
-          </div>
-          <span className="photo-chip-dark text-[10px] font-bold h-6 px-2 inline-flex items-center gap-1 rounded-full shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="name-tag max-w-[62%] shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5)]">
+            <span className="truncate">{post.type} · <span className="capitalize">{typeLabel}</span></span>
+          </span>
+          <span className="photo-chip text-[10px] font-bold h-6 px-2 inline-flex items-center gap-1 rounded-full shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
             {post.availability}
           </span>
         </div>
@@ -184,7 +191,13 @@ export const PostCard: React.FC<PostCardProps> = ({
       {/* Body */}
       <div className="px-2.5 pt-3 pb-1.5 flex-1 flex flex-col">
         <div onClick={() => onOpenDetail(post)} className="cursor-pointer">
-          <h3 className="text-[17px] font-black text-slate-950 tracking-tight leading-snug line-clamp-2">{post.title}</h3>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-[17px] font-black text-slate-950 tracking-tight leading-snug line-clamp-2 min-w-0">{post.title}</h3>
+            <p className="shrink-0 text-right leading-none pt-0.5">
+              <span className="block text-[18px] font-black tracking-tight text-[var(--ink)] max-w-[9.5rem] truncate">{price.text}</span>
+              {post.pricePeriod && <span className="block text-[11px] font-semibold text-slate-500 mt-0.5">{post.pricePeriod}</span>}
+            </p>
+          </div>
           <p className="flex items-center gap-1 text-[13px] text-slate-500 mt-1 font-medium truncate">
             <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="truncate">{[post.neighborhood, post.location].filter(Boolean).join(', ')}</span>
@@ -235,16 +248,10 @@ export const PostCard: React.FC<PostCardProps> = ({
           </button>
 
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              id={`btn-like-${post.id}`}
-              type="button"
-              onClick={handleLikeClick}
-              className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-bold transition-colors cursor-pointer ${hasLiked || likeAnimating ? 'text-[var(--brand)] bg-red-500/10' : 'text-slate-500 hover:bg-slate-900/5'}`}
-              title={hasLiked ? 'You liked this listing' : 'Like this listing'}
-            >
-              <Heart className={`w-4 h-4 transition-transform duration-300 ${hasLiked || likeAnimating ? 'fill-[var(--brand)]' : ''} ${likeAnimating ? 'scale-135' : 'scale-100'}`} />
-              <span>{post.likesCount}</span>
-            </button>
+            <span className="h-9 px-2 inline-flex items-center gap-1 text-xs font-bold text-slate-500" title={`${post.likesCount} likes`}>
+              <Heart className={`w-3.5 h-3.5 ${hasLiked ? 'fill-[var(--brand)] text-[var(--brand)]' : ''}`} />
+              {post.likesCount}
+            </span>
             <button
               id={`btn-share-post-${post.id}`}
               type="button"
@@ -268,5 +275,6 @@ export const PostCard: React.FC<PostCardProps> = ({
         </div>
       </div>
     </article>
+    </div>
   );
 };

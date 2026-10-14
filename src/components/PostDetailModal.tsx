@@ -340,7 +340,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   type="button"
                   onClick={() => setActiveImageIndex(i)}
                   className={`w-14 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-                    activeImageIndex === i ? 'border-red-500 scale-105 shadow-sm' : 'border-white/20 opacity-60 hover:opacity-100'
+                    activeImageIndex === i ? 'border-brand-500 scale-105 shadow-sm' : 'border-white/20 opacity-60 hover:opacity-100'
                   }`}
                 >
                   <img src={img} alt={`thumb-${i}`} className="w-full h-full object-cover" />
@@ -405,7 +405,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               {post.title}
             </h2>
             <div className="flex items-center space-x-2 text-sm text-slate-500 mt-2">
-              <MapPin className="w-4 h-4 text-red-600 shrink-0" />
+              <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
               <span>{post.location}</span>
               <span>•</span>
               <span className="font-semibold text-slate-700">{post.neighborhood}</span>
@@ -423,11 +423,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 <img
                   src={post.poster.avatar}
                   alt={post.poster.name}
-                  className="w-13 h-13 rounded-full object-cover ring-2 ring-red-500 shadow-sm group-hover/avatar:ring-red-600 active:scale-95 transition-all"
+                  className="w-13 h-13 rounded-full object-cover ring-2 ring-brand-500 shadow-sm group-hover/avatar:ring-brand-600 active:scale-95 transition-all"
                 />
                 {post.poster.verified && (
                   <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-xs">
-                    <CheckCircle className="w-4 h-4 text-red-600 fill-red-600 text-white" />
+                    <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
                   </div>
                 )}
               </div>
@@ -435,7 +435,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 <div className="flex items-center space-x-1.5">
                   <h4 
                     onClick={() => onOpenProfile?.(post.poster)}
-                    className="font-bold text-slate-950 hover:text-red-600 cursor-pointer transition-colors"
+                    className="font-bold text-slate-950 hover:text-brand-600 cursor-pointer transition-colors"
                   >
                     {post.poster.name}
                   </h4>
@@ -530,7 +530,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
           {/* Description */}
           <div>
-            <h3 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-2">
+            <h3 className="text-sm font-bold text-brand-600 uppercase tracking-wider mb-2">
               About this Listing
             </h3>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
@@ -540,7 +540,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
           {/* Key Features & Amenities */}
           <div>
-            <h3 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-2.5">
+            <h3 className="text-sm font-bold text-brand-600 uppercase tracking-wider mb-2.5">
               Features & Amenities
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -587,7 +587,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
           {/* Trust Guarantee Box */}
           <div className="p-3.5 rounded-2xl glass-card border border-white/60 flex items-center space-x-3 text-xs text-slate-600">
-            <ShieldCheck className="w-6 h-6 text-red-600 shrink-0" />
+            <ShieldCheck className="w-6 h-6 text-brand-600 shrink-0" />
             <div>
               <span className="font-bold text-slate-900 block">Stay safe</span>
               Contact details are added by the poster. Only accounts with the ✔ Verified tick have paid for
@@ -604,12 +604,12 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               onClick={() => onLikeToggle(post.id)}
               className={`flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 hasLiked
-                  ? 'glass-pill !text-red-600 !border-red-300'
-                  : 'glass-button text-slate-700 hover:text-red-600'
+                  ? 'glass-pill !text-brand-600 !border-brand-300'
+                  : 'glass-button text-slate-700 hover:text-brand-600'
               }`}
               title={hasLiked ? 'You liked this listing' : 'Like this listing'}
             >
-              <Heart className={`w-4 h-4 ${hasLiked ? 'fill-red-600 text-red-600' : ''}`} />
+              <Heart className={`w-4 h-4 ${hasLiked ? 'fill-brand-600 text-brand-600' : ''}`} />
               <span>{post.likesCount}</span>
             </button>
 

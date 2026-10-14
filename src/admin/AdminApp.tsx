@@ -758,7 +758,7 @@ const ListingsSection: React.FC = () => {
                 <p className="text-[11px] text-slate-400 truncate">
                   by {l.ownerName} · {when(l.createdAt)}
                 </p>
-                {l.hidden && l.hiddenReason && <p className="text-[11px] text-red-600 mt-1">Hidden: {l.hiddenReason}</p>}
+                {l.hidden && l.hiddenReason && <p className="text-[11px] text-brand-600 mt-1">Hidden: {l.hiddenReason}</p>}
               </div>
               <div className="flex gap-1.5 p-1.5">
                 <button type="button" disabled={busy === l.id} onClick={() => act(l, l.hidden ? 'unhide' : 'hide')} className="flex-1 h-9 rounded-xl text-[11px] font-black bg-white border border-slate-200 hover:bg-slate-50 inline-flex items-center justify-center gap-1 cursor-pointer">
@@ -1122,7 +1122,7 @@ const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
                   ))}
                 </ul>
               )}
-              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-red-600">Not found: {check.notFound.join(', ')}</p>}
+              {check.notFound && check.notFound.length > 0 && <p className="text-[11px] font-bold text-brand-600">Not found: {check.notFound.join(', ')}</p>}
             </div>
           )}
 

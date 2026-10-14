@@ -168,7 +168,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                 />
                 <div className="min-w-0 flex-1">
                   <h5 className="text-xs font-bold text-slate-900 truncate">{post.title}</h5>
-                  <div className="text-xs font-black text-red-600 mt-0.5">
+                  <div className="text-xs font-black text-brand-600 mt-0.5">
                     {formatPrice(post.price)}{post.pricePeriod}
                   </div>
                   <div className="text-[11px] text-slate-500 flex items-center space-x-1 mt-0.5">
@@ -213,7 +213,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center space-x-1.5">
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-red-100 text-red-700">
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-100 text-brand-700">
                       {post.type}
                     </span>
                     <span className="text-[10px] text-slate-500 font-medium">
@@ -221,7 +221,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                     </span>
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 truncate mt-0.5">{post.title}</h4>
-                  <div className="text-xs font-black text-red-600 mt-0.5">
+                  <div className="text-xs font-black text-brand-600 mt-0.5">
                     {formatPrice(post.price)}{post.pricePeriod}
                   </div>
                 </div>

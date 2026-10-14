@@ -79,7 +79,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
                 onClick={() => pick(c.code)}
                 aria-pressed={selected}
                 className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left border transition-colors cursor-pointer ${
-                  selected ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white hover:bg-slate-50'
+                  selected ? 'border-brand-300 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
                 <span className="text-2xl leading-none shrink-0" aria-hidden="true">
@@ -89,7 +89,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
                   <span className="flex items-center gap-1.5">
                     <span className="text-sm font-black text-slate-900">{c.code}</span>
                     <span className="text-xs font-bold text-slate-500">{c.symbol.trim()}</span>
-                    {selected && <Check className="w-4 h-4 text-red-600" />}
+                    {selected && <Check className="w-4 h-4 text-brand-600" />}
                   </span>
                   <span className="block text-xs text-slate-600 truncate">
                     {c.name} · {c.region}

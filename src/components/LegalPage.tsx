@@ -16,7 +16,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
   };
 
   return (
-    <div className="min-h-dvh w-full flex flex-col bg-gradient-to-br from-slate-50 via-white to-red-50">
+    <div className="min-h-dvh w-full flex flex-col bg-gradient-to-br from-slate-50 via-white to-brand-50">
       <header className="sticky top-0 z-10 glass-panel !border-t-0 !border-l-0 !border-r-0 !border-b !border-white/60 shadow-xs w-full">
         <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <button
@@ -29,7 +29,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
           <button
             type="button"
             onClick={goHome}
-            className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-600 hover:text-red-600 cursor-pointer"
+            className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-600 hover:text-brand-600 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to AgentsHQ</span>
