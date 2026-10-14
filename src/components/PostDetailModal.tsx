@@ -507,15 +507,15 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
           {/* Pay securely: naira (Paystack) or Hive, always into AgentsHQ escrow */}
           {!isOwner && (post.poster.acceptsNgn || post.poster.acceptsHive) && (
-            <div id="pay-options" className="rounded-[22px] p-1.5 bg-[#1f3d2c] grid grid-cols-2 gap-1.5">
+            <div id="pay-options" className="rounded-[22px] p-1.5 bg-[#e11d2e] grid grid-cols-2 gap-1.5">
               <button
                 id="btn-pay-with-ngn"
                 type="button"
                 disabled={!post.poster.acceptsNgn}
                 onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsNgnPayOpen(true); }}
-                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-[#c8f07e] text-[#1f3d2c] text-left cursor-pointer hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-[#ffe4e6] text-[#e11d2e] text-left cursor-pointer hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#1f3d2c] text-[#c8f07e] flex items-center justify-center shrink-0 font-black transition-transform group-hover:-rotate-6">₦</span>
+                <span className="w-9 h-9 rounded-xl bg-[#e11d2e] text-[#ffe4e6] flex items-center justify-center shrink-0 font-black transition-transform group-hover:-rotate-6">₦</span>
                 <span className="min-w-0">
                   <span className="block text-sm font-black">Pay with NGN</span>
                   <span className="block text-[10px] opacity-70 truncate">{post.poster.acceptsNgn ? 'Card · transfer · USSD' : 'Not available'}</span>
@@ -537,7 +537,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 </span>
               </button>
               <p className="col-span-2 px-2 pb-1 pt-0.5 text-[10px] text-white/70 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#c8f07e] shrink-0" /> You pay AgentsHQ Escrow, never the seller directly. Released after you confirm delivery.
+                <ShieldCheck className="w-3.5 h-3.5 text-[#ffe4e6] shrink-0" /> You pay AgentsHQ Escrow, never the seller directly. Released after you confirm delivery.
               </p>
             </div>
           )}

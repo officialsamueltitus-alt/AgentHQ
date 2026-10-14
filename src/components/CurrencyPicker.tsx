@@ -83,12 +83,12 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
                 onClick={() => pick(c.code)}
                 aria-pressed={selected}
                 className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left border transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                  selected ? 'border-brand-300 bg-brand-50' : isHive ? 'border-[#1f3d2c]/20 bg-[linear-gradient(120deg,#eef8e6,#ffffff)] hover:-translate-y-0.5' : 'border-slate-200 bg-white hover:bg-slate-50'
+                  selected ? 'border-brand-300 bg-brand-50' : isHive ? 'border-[#e11d2e]/20 bg-[linear-gradient(120deg,#fff1f2,#ffffff)] hover:-translate-y-0.5' : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
                 <span className="text-2xl leading-none shrink-0 w-7 flex justify-center" aria-hidden="true">
                   {isHive ? (
-                    <span className="w-7 h-7 rounded-lg bg-[#1f3d2c] flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-lg bg-[#e11d2e] flex items-center justify-center">
                       <HiveMark className="w-4 h-4" />
                     </span>
                   ) : (
@@ -99,7 +99,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
                   <span className="flex items-center gap-1.5">
                     <span className="text-sm font-black text-slate-900">{c.code}</span>
                     {!isHive && <span className="text-xs font-bold text-slate-500">{c.symbol.trim()}</span>}
-                    {isHive && <span className="text-[9px] font-black uppercase tracking-wider text-[#1f3d2c] bg-[#c8f07e] px-1.5 py-0.5 rounded-full">Live</span>}
+                    {isHive && <span className="text-[9px] font-black uppercase tracking-wider text-[#e11d2e] bg-[#ffe4e6] px-1.5 py-0.5 rounded-full">Live</span>}
                     {selected && <Check className="w-4 h-4 text-brand-600" />}
                   </span>
                   <span className="block text-xs text-slate-600 truncate">

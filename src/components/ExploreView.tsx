@@ -199,14 +199,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 data-reveal
                 id={`explore-cat-card-${cat.id}`}
                 onClick={() => onSelectCategory(cat.id)}
-                className="group relative rounded-3xl overflow-hidden shadow-xs hover:shadow-[0_30px_60px_-30px_rgba(16,36,26,0.7)] hover:-translate-y-1.5 transition-[box-shadow,translate] duration-500 border border-slate-100 cursor-pointer h-48 sm:h-52 flex flex-col justify-end p-5 sm:p-6"
+                className="group relative rounded-3xl overflow-hidden shadow-xs hover:shadow-[0_30px_60px_-30px_rgba(15,23,42,0.7)] hover:-translate-y-1.5 transition-[box-shadow,translate] duration-500 border border-slate-100 cursor-pointer h-48 sm:h-52 flex flex-col justify-end p-5 sm:p-6"
               >
                 <img
                   src={cat.bgImage}
                   alt={cat.title}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1a12]/95 via-[#10241a]/50 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#7a0f26]/95 via-[#0b0f19]/50 to-transparent" />
 
                 <div className="relative z-10 text-white">
                   <div className="flex items-center justify-between mb-2">

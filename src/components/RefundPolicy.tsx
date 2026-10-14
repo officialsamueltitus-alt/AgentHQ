@@ -8,7 +8,7 @@ import { ShieldCheck, Clock, Undo2, Ban, MessageCircle, Wallet } from 'lucide-re
 const Block: React.FC<{ n: string; title: string; Icon: typeof ShieldCheck; children: React.ReactNode }> = ({ n, title, Icon, children }) => (
   <section data-reveal className="relative rounded-[22px] bg-white/80 border border-[var(--hairline)] p-5 sm:p-6">
     <div className="flex items-start gap-3.5">
-      <span className="w-10 h-10 rounded-2xl bg-[#1f3d2c] text-[#c8f07e] flex items-center justify-center shrink-0">
+      <span className="w-10 h-10 rounded-2xl bg-[#e11d2e] text-[#ffe4e6] flex items-center justify-center shrink-0">
         <Icon className="w-[18px] h-[18px]" />
       </span>
       <div className="min-w-0">
@@ -22,8 +22,8 @@ const Block: React.FC<{ n: string; title: string; Icon: typeof ShieldCheck; chil
 
 export const RefundContent: React.FC = () => (
   <div className="space-y-4">
-    <div className="rounded-[22px] bg-[#1f3d2c] text-white p-5 sm:p-6">
-      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#c8f07e]">In short</p>
+    <div className="rounded-[22px] bg-[#e11d2e] text-white p-5 sm:p-6">
+      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#ffe4e6]">In short</p>
       <ul className="mt-2.5 space-y-1.5 text-[13.5px] leading-relaxed text-white/85">
         <li>• Crypto payments made through AgentsHQ checkout are held in escrow, not paid to the seller straight away.</li>
         <li>• If your order doesn't arrive or isn't as described, open a dispute before you confirm delivery.</li>

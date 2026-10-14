@@ -786,7 +786,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
       </div>
 
       {/* Bottom Assistance Banner in Glass Form */}
-      <div data-reveal className="p-6 sm:p-8 rounded-3xl bg-[#1f3d2c] backdrop-blur-md border border-white/20 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+      <div data-reveal className="p-6 sm:p-8 rounded-3xl bg-[#e11d2e] backdrop-blur-md border border-white/20 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1 text-center sm:text-left">
           <h4 className="text-base sm:text-lg font-black tracking-tight">Need an Agency or Custom Team Plan?</h4>
           <p className="text-xs text-slate-300 max-w-md">

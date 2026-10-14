@@ -32,10 +32,10 @@ export const FeedHero: React.FC<{
   return (
     <section
       id="feed-hero"
-      className="relative overflow-hidden rounded-[36px] px-5 pt-8 pb-7 sm:px-10 sm:pt-12 sm:pb-10 bg-[linear-gradient(160deg,#eef6f0_0%,#d9eadf_55%,#cfe4d6_100%)] border border-white/70 shadow-[0_40px_90px_-50px_rgba(16,36,26,0.55)]"
+      className="relative overflow-hidden rounded-[36px] px-5 pt-8 pb-7 sm:px-10 sm:pt-12 sm:pb-10 bg-[linear-gradient(160deg,#ffffff_0%,#ffffff_55%,#fff5f6_100%)] border border-white shadow-[0_40px_90px_-50px_rgba(15,23,42,0.55)]"
     >
-      <div aria-hidden="true" className="glow-pulse absolute -top-28 -right-20 w-[26rem] h-[26rem] rounded-full bg-[radial-gradient(circle,rgba(200,240,126,0.55),transparent_65%)]" />
-      <div aria-hidden="true" className="absolute -bottom-32 left-1/4 w-[30rem] h-[30rem] rounded-full bg-[radial-gradient(circle,rgba(47,134,87,0.18),transparent_65%)]" />
+      <div aria-hidden="true" className="glow-pulse absolute -top-28 -right-20 w-[26rem] h-[26rem] rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.22),transparent_65%)]" />
+      <div aria-hidden="true" className="absolute -bottom-32 left-1/4 w-[30rem] h-[30rem] rounded-full bg-[radial-gradient(circle,rgba(225,29,46,0.08),transparent_65%)]" />
       <svg aria-hidden="true" className="light-streak pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 1200 520" preserveAspectRatio="none" fill="none">
         <path d="M-40 380 C 260 250, 520 470, 820 260 S 1160 120, 1260 200" stroke="url(#streakA)" strokeWidth="2.5" strokeLinecap="round" />
         <path d="M-60 300 C 240 190, 560 400, 860 210 S 1150 60, 1260 120" stroke="url(#streakA)" strokeWidth="1.5" strokeLinecap="round" />
@@ -44,7 +44,7 @@ export const FeedHero: React.FC<{
           <linearGradient id="streakA" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
             <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#c8f07e" stopOpacity="0" />
+            <stop offset="1" stopColor="#ffe4e6" stopOpacity="0" />
           </linearGradient>
         </defs>
       </svg>
@@ -56,7 +56,7 @@ export const FeedHero: React.FC<{
             <button
               type="button"
               onClick={() => onOpenPost(spotlight[1])}
-              className="absolute -left-24 bottom-6 w-40 rounded-[22px] overflow-hidden bg-white p-1.5 shadow-[0_24px_50px_-24px_rgba(16,36,26,0.6)] rotate-[-7deg] hover:rotate-[-3deg] cursor-pointer float-y [animation-delay:-2s]"
+              className="absolute -left-24 bottom-6 w-40 rounded-[22px] overflow-hidden bg-white p-1.5 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.6)] rotate-[-7deg] hover:rotate-[-3deg] cursor-pointer float-y [animation-delay:-2s]"
               aria-label={`Open ${spotlight[1].title}`}
             >
               <img src={spotlight[1].images[0]} alt="" className="w-full h-32 object-cover rounded-[18px]" loading="lazy" />
@@ -66,7 +66,7 @@ export const FeedHero: React.FC<{
           <button
             type="button"
             onClick={() => onOpenPost(spotlight[0])}
-            className="zoom-photo float-y relative block w-full text-left rounded-[30px] bg-white p-2 shadow-[0_40px_80px_-36px_rgba(16,36,26,0.7)] rotate-[3deg] hover:rotate-0 cursor-pointer"
+            className="zoom-photo float-y relative block w-full text-left rounded-[30px] bg-white p-2 shadow-[0_40px_80px_-36px_rgba(15,23,42,0.7)] rotate-[3deg] hover:rotate-0 cursor-pointer"
             aria-label={`Open ${spotlight[0].title}`}
           >
             <div className="relative overflow-hidden rounded-[24px]">

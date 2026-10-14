@@ -152,7 +152,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
               {Object.entries(overview.balances || {}).map(([chain, b]) =>
                 b && !('error' in b) ? (
                   <div key={chain} className="col-span-4 rounded-2xl bg-white/[0.07] border border-white/10 px-3 py-2 flex items-center gap-2">
-                    {chain === 'ngn' ? <span className="text-xs font-black text-[#c8f07e]">₦</span> : <HiveMark className="w-4 h-4" />}
+                    {chain === 'ngn' ? <span className="text-xs font-black text-[#ffe4e6]">₦</span> : <HiveMark className="w-4 h-4" />}
                     <span className="text-[11px] text-white/80 font-bold truncate">
                       {chain === 'ngn' ? 'Paystack balance' : 'Hive escrow'}: {Object.entries(b).filter(([k]) => !['address', 'account'].includes(k)).map(([k, v]) => `${v} ${k}`).join(' · ')}
                     </span>
@@ -232,9 +232,9 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                     {expanded && (
                       <div className="px-3 pb-3 space-y-3 text-[11px]">
                         {o.summary && (
-                          <div className="admin-pay-summary rounded-2xl overflow-hidden border border-[#1f3d2c]/15">
-                            <div className="px-3 py-2 bg-[#1f3d2c] text-white flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#c8f07e]">Payment summary</span>
+                          <div className="admin-pay-summary rounded-2xl overflow-hidden border border-[#e11d2e]/15">
+                            <div className="px-3 py-2 bg-[#e11d2e] text-white flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#ffe4e6]">Payment summary</span>
                               <span className="text-[10px] font-bold text-white/70">{o.summary.method}</span>
                             </div>
                             <div className="grid sm:grid-cols-2 gap-px bg-slate-200">
@@ -267,7 +267,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                               <dt className="text-slate-500">AgentsHQ fee ($1)</dt>
                               <dd className="font-bold text-slate-800 text-right">{o.summary.platformFee ? `− ${amt(o.summary.platformFee)}` : '—'}</dd>
                               <dt className="font-black text-slate-900 border-t border-slate-100 pt-1">Seller receives</dt>
-                              <dd className="font-black text-[#1f3d2c] text-right border-t border-slate-100 pt-1">{amt(o.summary.sellerReceives)}</dd>
+                              <dd className="font-black text-[#e11d2e] text-right border-t border-slate-100 pt-1">{amt(o.summary.sellerReceives)}</dd>
                             </dl>
                           </div>
                         )}

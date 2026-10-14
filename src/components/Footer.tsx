@@ -74,8 +74,8 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'inline' }) => {
 
 // Big closing footer on the main site: oversized wordmark, links and contact.
 export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pricing') => void }> = ({ onNavigate }) => (
-  <footer id="site-footer" className="relative mt-16 overflow-hidden bg-[#10241a] text-white pb-28 lg:pb-0">
-    <div aria-hidden="true" className="glow-pulse absolute -top-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(200,240,126,0.22),transparent_65%)]" />
+  <footer id="site-footer" className="relative mt-16 overflow-hidden bg-[#0b0f19] text-white pb-28 lg:pb-0">
+    <div aria-hidden="true" className="glow-pulse absolute -top-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.22),transparent_65%)]" />
     <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-8">
       <div data-reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="max-w-md">

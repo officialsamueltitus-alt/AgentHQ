@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full pl-10 pr-14 py-2.5 text-sm rounded-full bg-white/80 border border-[var(--hairline)] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-500/30 focus:shadow-[0_0_0_4px_rgba(200,240,126,0.45)] transition-all duration-300"
+        className="w-full pl-10 pr-14 py-2.5 text-sm rounded-full bg-white/80 border border-[var(--hairline)] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-500/30 focus:shadow-[0_0_0_4px_rgba(255,77,94,0.45)] transition-all duration-300"
       />
       {searchQuery && (
         <button
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="Change currency"
               >
                 {activeConfig.code === 'HIVE' ? (
-                  <span className="w-5 h-5 rounded-md bg-[#1f3d2c] flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-md bg-[#e11d2e] flex items-center justify-center">
                     <HiveMark className="w-3 h-3" />
                   </span>
                 ) : (
@@ -258,11 +258,11 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
     return () => ro.disconnect();
   }, [active, likedCount]);
   return (
-    <nav ref={wrap} aria-label="Main" className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-0.5 p-1 rounded-full bg-white/90 shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-16px_rgba(16,36,26,0.4)]">
+    <nav ref={wrap} aria-label="Main" className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-0.5 p-1 rounded-full bg-white/90 shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-16px_rgba(15,23,42,0.4)]">
       {thumb && (
         <span
           aria-hidden="true"
-          className="dark-tab-thumb absolute top-1 bottom-1 rounded-full bg-[#1f3d2c] shadow-[0_8px_18px_-8px_rgba(11,32,22,0.7)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          className="dark-tab-thumb absolute top-1 bottom-1 rounded-full bg-[#e11d2e] shadow-[0_8px_18px_-8px_rgba(15,23,42,0.7)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
           style={{ left: thumb.left, width: thumb.width }}
         />
       )}
@@ -278,7 +278,7 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
         >
           {n.icon}
           <span>{n.label}</span>
-          {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-[var(--accent)] text-[#10241a] text-[10px] font-black">{likedCount}</span>}
+          {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-[var(--accent)] text-[#0b0f19] text-[10px] font-black">{likedCount}</span>}
         </button>
       ))}
     </nav>

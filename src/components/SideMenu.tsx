@@ -121,13 +121,13 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                       onClick={() => go(() => onSelectCategory(cat.id))}
                       style={{ animationDelay: `${60 + i * 35}ms` }}
                       className={`rise-in group relative text-left rounded-2xl p-3 min-h-[76px] flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-0.5 ${
-                        active ? 'btn-ink' : 'bg-white/80 border border-[var(--hairline)] hover:bg-white hover:shadow-[0_12px_24px_-16px_rgba(16,36,26,0.5)]'
+                        active ? 'btn-ink' : 'bg-white/80 border border-[var(--hairline)] hover:bg-white hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.5)]'
                       } ${cat.id === 'all' ? 'col-span-2 min-h-0 flex-row items-center' : ''}`}
                     >
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span
                           className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110 ${
-                            active ? 'menu-cat-icon bg-[#c8f07e] text-[#1f3d2c]' : 'bg-brand-50 text-brand-700'
+                            active ? 'menu-cat-icon bg-[#ffe4e6] text-[#e11d2e]' : 'bg-brand-50 text-brand-700'
                           }`}
                         >
                           {categoryIcon(cat.id, 'w-4 h-4')}
@@ -155,7 +155,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
           {/* Light / dark mode — remembered on this device */}
           <div className="flex items-center justify-between px-3 py-2.5 rounded-xl">
             <span className="flex items-center space-x-3">
-              {theme === 'dark' ? <Moon className="w-4 h-4 text-[#c8f07e]" /> : <Sun className="w-4 h-4 text-brand-600" />}
+              {theme === 'dark' ? <Moon className="w-4 h-4 text-[#ffe4e6]" /> : <Sun className="w-4 h-4 text-brand-600" />}
               <span className="text-sm font-bold text-slate-800">{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
             </span>
             <div
@@ -167,7 +167,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <span
                 aria-hidden="true"
                 className={`absolute top-1 bottom-1 w-9 rounded-full shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1.2,0.36,1)] ${
-                  theme === 'dark' ? 'left-[calc(100%-2.5rem)] bg-[#c8f07e]' : 'left-1 bg-[#1f3d2c]'
+                  theme === 'dark' ? 'left-[calc(100%-2.5rem)] bg-[#ffe4e6]' : 'left-1 bg-[#e11d2e]'
                 }`}
               />
               <button
@@ -189,7 +189,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 aria-label="Dark mode"
                 onClick={() => setTheme('dark')}
                 className={`relative z-10 w-9 h-7 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
-                  theme === 'dark' ? 'text-[#10241a]' : 'text-slate-400 hover:text-slate-600'
+                  theme === 'dark' ? 'text-[#0b0f19]' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Moon className="w-4 h-4" />

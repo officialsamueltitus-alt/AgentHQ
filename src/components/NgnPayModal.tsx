@@ -107,11 +107,11 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
         className="w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-300"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative px-5 pt-5 pb-5 text-white bg-[radial-gradient(130%_150%_at_0%_0%,#2f6b47_0%,#1a3326_50%,#0c1a12_100%)] overflow-hidden">
-          <div aria-hidden="true" className="glow-pulse absolute -top-16 -right-10 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(200,240,126,0.35),transparent_65%)]" />
+        <div className="relative px-5 pt-5 pb-5 text-white bg-[radial-gradient(130%_150%_at_0%_0%,#ff4d5e_0%,#c8102e_50%,#7a0f26_100%)] overflow-hidden">
+          <div aria-hidden="true" className="glow-pulse absolute -top-16 -right-10 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.35),transparent_65%)]" />
           <div className="relative flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-10 h-10 rounded-2xl bg-[#c8f07e] text-[#1f3d2c] flex items-center justify-center shrink-0 text-lg font-black">₦</span>
+              <span className="w-10 h-10 rounded-2xl bg-[#ffe4e6] text-[#e11d2e] flex items-center justify-center shrink-0 text-lg font-black">₦</span>
               <div className="min-w-0">
                 <h3 id="ngn-pay-title" className="text-base font-black leading-tight">
                   {paid ? 'Payment secured in escrow' : waiting ? 'Confirming your payment' : 'Pay with NGN'}
@@ -163,8 +163,8 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
                 ))}
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#1f3d2c] text-white">
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#c8f07e]">You're paying</p>
+              <div className="p-3.5 rounded-2xl bg-[#e11d2e] text-white">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#ffe4e6]">You're paying</p>
                 <p className="text-sm font-black mt-0.5">AgentsHQ Escrow</p>
                 <p className="text-[11px] text-white/75 mt-1 leading-relaxed">
                   Not the seller. AgentsHQ holds the money{quote.sellerName ? ` for ${quote.sellerName}` : ''} and releases it only after you confirm delivery, or refunds you if something goes wrong.
@@ -201,7 +201,7 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
 
           {paid && order && (
             <div className="text-center space-y-3 py-2 rise-in">
-              <span className="heart-pop inline-flex w-14 h-14 rounded-full bg-[#c8f07e] text-[#1f3d2c] items-center justify-center">
+              <span className="heart-pop inline-flex w-14 h-14 rounded-full bg-[#ffe4e6] text-[#e11d2e] items-center justify-center">
                 <CheckCircle2 className="w-7 h-7" />
               </span>
               <p className="font-display text-[28px] text-[var(--ink)]">{naira(order.amount)}</p>

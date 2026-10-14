@@ -31,7 +31,7 @@ export const PayChooser: React.FC<Props> = ({ post, onClose, onPayNgn, onPayHive
       on: Boolean(post.poster.acceptsNgn),
       onPick: onPayNgn,
       icon: <span className="text-lg font-black">₦</span>,
-      tone: 'bg-[#c8f07e] text-[#1f3d2c]',
+      tone: 'bg-[#ffe4e6] text-[#e11d2e]',
       title: 'Pay with NGN',
       sub: 'Card, bank transfer or USSD · Paystack',
     },
@@ -40,7 +40,7 @@ export const PayChooser: React.FC<Props> = ({ post, onClose, onPayNgn, onPayHive
       on: Boolean(post.poster.acceptsHive),
       onPick: onPayHive,
       icon: <HiveMark className="w-5 h-5" />,
-      tone: 'bg-[#1f3d2c] text-white',
+      tone: 'bg-[#e11d2e] text-white',
       title: 'Pay with Hive',
       sub: 'HBD or HIVE · Hive Keychain or any wallet',
     },
@@ -78,7 +78,7 @@ export const PayChooser: React.FC<Props> = ({ post, onClose, onPayNgn, onPayHive
               disabled={!o.on}
               onClick={o.onPick}
               style={{ animationDelay: `${80 + i * 70}ms` }}
-              className="rise-in group w-full flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--hairline)] bg-white text-left cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgba(16,36,26,0.6)] hover:border-brand-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
+              className="rise-in group w-full flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--hairline)] bg-white text-left cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgba(15,23,42,0.6)] hover:border-brand-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
               <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105 ${o.tone}`}>{o.icon}</span>
               <span className="min-w-0 flex-1">

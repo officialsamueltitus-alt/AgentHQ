@@ -44,7 +44,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, o
         <span className="relative">
           <Icon className={`w-[21px] h-[21px] transition-transform duration-500 ${active ? 'stroke-[2.4] -translate-y-px scale-110' : 'stroke-[1.9]'} ${id === 'liked' && active ? 'fill-[var(--accent)] text-[var(--accent)]' : ''}`} />
           {id === 'liked' && likedCount > 0 && (
-            <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--accent)] text-[#10241a] text-[8px] font-black flex items-center justify-center ring-2 ring-white">
+            <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--accent)] text-[#0b0f19] text-[8px] font-black flex items-center justify-center ring-2 ring-white">
               {likedCount}
             </span>
           )}
@@ -65,7 +65,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, o
           {activeIndex >= 0 && (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 rounded-full bg-[#1f3d2c] shadow-[0_8px_18px_-8px_rgba(11,32,22,0.7)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] dark-tab-thumb"
+              className="absolute inset-y-0 rounded-full bg-[#e11d2e] shadow-[0_8px_18px_-8px_rgba(15,23,42,0.7)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] dark-tab-thumb"
               style={{ width: '20%', transform: `translateX(${slot * 100}%)` }}
             />
           )}

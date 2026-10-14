@@ -129,7 +129,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               id={`btn-like-${post.id}`}
               type="button"
               onClick={handleLikeClick}
-              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${hasLiked ? 'bg-[#1f3d2c] text-[#c8f07e]' : 'bg-[#ffffff] text-[#1f3d2c]'}`}
+              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${hasLiked ? 'bg-[#e11d2e] text-[#ffe4e6]' : 'bg-[#ffffff] text-[#e11d2e]'}`}
               title={hasLiked ? 'You liked this listing' : 'Like this listing'}
               aria-label={hasLiked ? 'Unlike listing' : 'Like listing'}
               aria-pressed={!!hasLiked}
@@ -140,7 +140,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               id={`btn-bookmark-${post.id}`}
               type="button"
               onClick={handleBookmarkClick}
-              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${post.isBookmarked ? 'bg-[#c8f07e] text-[#1f3d2c]' : 'bg-[#ffffff]/90 text-[#1f3d2c]'}`}
+              className={`pointer-events-auto w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] hover:scale-110 cursor-pointer ${post.isBookmarked ? 'bg-[#ffe4e6] text-[#e11d2e]' : 'bg-[#ffffff]/90 text-[#e11d2e]'}`}
               title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
               aria-label={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
             >

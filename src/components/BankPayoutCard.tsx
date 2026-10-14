@@ -85,15 +85,15 @@ export const BankPayoutCard: React.FC = () => {
 
   return (
     <section id="bank-payout-card" className="rounded-[28px] border border-[var(--hairline)] bg-white/90 overflow-hidden">
-      <div className="p-4 flex items-center gap-3 bg-[radial-gradient(130%_160%_at_0%_0%,#2f6b47_0%,#1a3326_55%,#0c1a12_100%)] text-white">
-        <span className="w-10 h-10 rounded-2xl bg-[#c8f07e] text-[#1f3d2c] flex items-center justify-center shrink-0">
+      <div className="p-4 flex items-center gap-3 bg-[radial-gradient(130%_160%_at_0%_0%,#ff4d5e_0%,#c8102e_55%,#7a0f26_100%)] text-white">
+        <span className="w-10 h-10 rounded-2xl bg-[#ffe4e6] text-[#e11d2e] flex items-center justify-center shrink-0">
           <Landmark className="w-5 h-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black leading-tight">Naira payouts (bank account)</p>
           <p className="text-[11px] text-white/70">Get paid in NGN for sales and referral commissions</p>
         </div>
-        <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#c8f07e] bg-white/10 px-2 py-1 rounded-full shrink-0">
+        <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#ffe4e6] bg-white/10 px-2 py-1 rounded-full shrink-0">
           <Lock className="w-3 h-3" /> Private
         </span>
       </div>
@@ -184,7 +184,7 @@ export const BankPayoutCard: React.FC = () => {
                   type="button"
                   onClick={() => setBankCode(b.code)}
                   aria-pressed={bankCode === b.code}
-                  className={`w-full text-left px-3 py-2 text-xs cursor-pointer ${bankCode === b.code ? 'bg-[#1f3d2c] text-white font-black' : 'text-slate-800 hover:bg-slate-50'}`}
+                  className={`w-full text-left px-3 py-2 text-xs cursor-pointer ${bankCode === b.code ? 'bg-[#e11d2e] text-white font-black' : 'text-slate-800 hover:bg-slate-50'}`}
                 >
                   {b.name}
                 </button>
