@@ -3,6 +3,8 @@ import { Loader2, ExternalLink, ChevronDown, Truck, PackageCheck, PackageX, Link
 import { EscrowOrder, listEscrowOrders, confirmEscrowOrder, openEscrowDispute, sendEscrowMessage, onEscrowOrderUpdate } from '../../lib/escrow';
 import { OrderStatusChip, HiveMark } from './HiveMark';
 import { HivePayModal } from './HivePayModal';
+import { NgnPayModal } from '../NgnPayModal';
+import { formatMoney } from '../../utils/currency';
 
 const STEPS: { types: string[]; label: string }[] = [
   { types: ['created'], label: 'Order placed' },
@@ -24,7 +26,7 @@ const EVENT_LABEL: Record<string, string> = {
 
 const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-// Purchases and sales paid in Hive, held in AgentsHQ escrow until an admin releases them.
+// Purchases and sales (paid in naira or Hive), held in AgentsHQ escrow until an admin releases them.
 export const EscrowOrders: React.FC = () => {
   const [orders, setOrders] = useState<EscrowOrder[] | null>(null);
   const [tab, setTab] = useState<'all' | 'buyer' | 'seller'>('all');
@@ -117,13 +119,13 @@ export const EscrowOrders: React.FC = () => {
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-black text-slate-900 truncate">{o.listingTitle}</span>
                   <span className="block text-[11px] text-slate-500 truncate">
-                    {o.role === 'buyer' ? `From ${o.sellerName}` : `To ${o.buyerName}`} · {o.amount} {o.token}
+                    {o.role === 'buyer' ? `From ${o.sellerName}` : `To ${o.buyerName}`} · {o.token === 'NGN' ? formatMoney(Number(o.amount), 'NGN') : `${o.amount} ${o.token}`}
                   </span>
                   <span className="flex items-center gap-1.5 mt-1">
                     <OrderStatusChip status={o.status} />
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                      <HiveMark className="w-3 h-3" />
-                      Hive
+                      {o.chain === 'ngn' ? <span className="font-black">₦</span> : <HiveMark className="w-3 h-3" />}
+                      {o.chain === 'ngn' ? 'Naira' : 'Hive'}
                     </span>
                   </span>
                 </span>
@@ -376,7 +378,8 @@ export const EscrowOrders: React.FC = () => {
         })}
       </div>
 
-      {resume && (
+      {resume && resume.chain === 'ngn' && <NgnPayModal orderId={resume.id} onClose={() => { setResume(null); load(); }} />}
+      {resume && resume.chain !== 'ngn' && (
         <HivePayModal
           orderId={resume.id}
           onClose={() => {

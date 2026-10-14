@@ -495,10 +495,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          {/* Public Hive record: always visible, so anyone can check this person's track record */}
-          <div className="mt-5">
-            <HiveRecordCard uid={user.id} record={user.hiveRecord} name={user.businessName || user.name} own={isOwner} />
-          </div>
+          {/* Your own Hive payout record (private: buyers and visitors never see payout accounts) */}
+          {isOwner && (
+            <div className="mt-5">
+              <HiveRecordCard uid={user.id} record={user.hiveRecord ?? currentUser.hiveRecord} name={user.businessName || user.name} own />
+            </div>
+          )}
 
           {/* ========================================================================= */}
           {/* THE MASTER BUTTON: ALL PROFILE SECTIONS UNIFIED INTO ONE INTERACTIVE BUTTON */}

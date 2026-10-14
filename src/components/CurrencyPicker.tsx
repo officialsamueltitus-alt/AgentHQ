@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Check, RefreshCw } from 'lucide-react';
 import { useCurrency, formatMoney, CurrencyCode } from '../utils/currency';
 import { useBodyScrollLock } from '../lib/scrollLock';
+import { HiveMark } from './hive/HiveMark';
 
 interface CurrencyPickerProps {
   isOpen: boolean;
@@ -12,7 +13,7 @@ interface CurrencyPickerProps {
 // Centered currency chooser. Rendered into <body> (a portal) so it sits in the middle of
 // the screen — inside the blurred header it would be positioned relative to the header.
 export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose }) => {
-  const { currency, setCurrency, currencies, convert, ratesUpdatedAt, ratesLive } = useCurrency();
+  const { currency, setCurrency, currencies, convert, ratesUpdatedAt, ratesLive, hiveLive, hiveUsd, hiveUpdatedAt } = useCurrency();
 
   useBodyScrollLock(isOpen);
   useEffect(() => {
@@ -69,39 +70,63 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
         </div>
 
         <div className="overflow-y-auto p-3 space-y-1.5 overscroll-contain">
-          {currencies.map((c) => {
+          {[...currencies.filter((c) => c.code === 'HIVE'), ...currencies.filter((c) => c.code !== 'HIVE')].map((c) => {
             const selected = c.code === currency;
+            const isHive = c.code === 'HIVE';
+            const disabled = isHive && !hiveLive;
             return (
               <button
                 key={c.code}
                 id={`currency-option-${c.code.toLowerCase()}`}
                 type="button"
+                disabled={disabled}
                 onClick={() => pick(c.code)}
                 aria-pressed={selected}
-                className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left border transition-colors cursor-pointer ${
-                  selected ? 'border-brand-300 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50'
+                className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left border transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  selected ? 'border-brand-300 bg-brand-50' : isHive ? 'border-[#1f3d2c]/20 bg-[linear-gradient(120deg,#eef8e6,#ffffff)] hover:-translate-y-0.5' : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
-                <span className="text-2xl leading-none shrink-0" aria-hidden="true">
-                  {c.flag}
+                <span className="text-2xl leading-none shrink-0 w-7 flex justify-center" aria-hidden="true">
+                  {isHive ? (
+                    <span className="w-7 h-7 rounded-lg bg-[#1f3d2c] flex items-center justify-center">
+                      <HiveMark className="w-4 h-4" />
+                    </span>
+                  ) : (
+                    c.flag
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="text-sm font-black text-slate-900">{c.code}</span>
-                    <span className="text-xs font-bold text-slate-500">{c.symbol.trim()}</span>
+                    {!isHive && <span className="text-xs font-bold text-slate-500">{c.symbol.trim()}</span>}
+                    {isHive && <span className="text-[9px] font-black uppercase tracking-wider text-[#1f3d2c] bg-[#c8f07e] px-1.5 py-0.5 rounded-full">Live</span>}
                     {selected && <Check className="w-4 h-4 text-brand-600" />}
                   </span>
                   <span className="block text-xs text-slate-600 truncate">
-                    {c.name} · {c.region}
+                    {isHive ? (hiveLive ? `Hive · market price, updated ${hiveUpdatedAt ? new Date(hiveUpdatedAt).toLocaleTimeString(undefined, { timeStyle: 'short' }) : 'just now'}` : 'Hive · live price unavailable right now') : `${c.name} · ${c.region}`}
                   </span>
                 </span>
                 <span className="text-right shrink-0">
-                  {c.code === 'USD' ? (
-                    <span className="block text-[11px] font-bold text-slate-700">{formatMoney(convert(1, 'USD', 'NGN'), 'NGN')}</span>
+                  {isHive ? (
+                    hiveLive && hiveUsd ? (
+                      <>
+                        <span className="block text-[11px] font-bold text-slate-700">${hiveUsd.toLocaleString('en-US', { maximumFractionDigits: 4 })}</span>
+                        <span className="block text-[10px] text-slate-400">per HIVE · {formatMoney(convert(1, 'USD', 'NGN') * hiveUsd, 'NGN')}</span>
+                      </>
+                    ) : (
+                      <span className="block text-[10px] text-slate-400">—</span>
+                    )
+                  ) : c.code === 'USD' ? (
+                    <>
+                      <span className="block text-[11px] font-bold text-slate-700">{formatMoney(convert(1, 'USD', 'NGN'), 'NGN')}</span>
+                      <span className="block text-[10px] text-slate-400">per $1 in ₦</span>
+                    </>
                   ) : (
-                    <span className="block text-[11px] font-bold text-slate-700">{formatMoney(convert(1, 'USD', c.code), c.code)}</span>
+                    <>
+                      <span className="block text-[11px] font-bold text-slate-700">{formatMoney(convert(1, 'USD', c.code), c.code)}</span>
+                      <span className="block text-[10px] text-slate-400">per $1</span>
+                    </>
                   )}
-                  <span className="block text-[10px] text-slate-400">{c.code === 'USD' ? 'per $1 in ₦' : 'per $1'}</span>
                 </span>
               </button>
             );
@@ -109,8 +134,8 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
         </div>
 
         <p className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400">
-          Listings keep the currency they were posted in; prices are converted for you, and the original price is
-          shown alongside.
+          Listings keep the currency they were posted in; prices are converted for you at live rates, and the original
+          price is shown alongside. HIVE prices follow the live market and refresh every minute.
         </p>
       </div>
     </div>,

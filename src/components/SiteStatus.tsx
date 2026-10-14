@@ -11,6 +11,7 @@ export interface PublicSiteSettings {
   signupsOpen: boolean;
   postingOpen: boolean;
   cryptoPayments: boolean;
+  ngnPayments?: boolean;
   banners?: UpdateBanner[];
 }
 

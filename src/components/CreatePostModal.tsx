@@ -15,7 +15,7 @@ import {
 import { Category, CategoryItem, ListingPost, PosterProfile } from '../types';
 import { resolveCategory } from '../data/categories';
 import { uploadImage, NewListingInput } from '../lib/api';
-import { useCurrency, formatMoney, CurrencyCode, parsePrice, isCurrencyCode } from '../utils/currency';
+import { useCurrency, formatMoney, CurrencyCode, parsePrice, isCurrencyCode, LISTING_CURRENCIES } from '../utils/currency';
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -68,7 +68,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const [type, setType] = useState<'Rent' | 'Let' | 'Hire' | 'Buy' | 'Solution'>(editing?.type || 'Let');
   const { currency: viewerCurrency, currencies, convert, ratesLive } = useCurrency();
   const [price, setPrice] = useState(savedPrice ? formatTyping(String(savedPrice.amount)) : '');
-  const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(savedPrice?.currency || viewerCurrency);
+  const [priceCurrency, setPriceCurrency] = useState<CurrencyCode>(savedPrice?.currency || (viewerCurrency === 'HIVE' ? 'NGN' : viewerCurrency));
   const [pricePeriod, setPricePeriod] = useState(editing ? editing.pricePeriod || '' : '/month');
   const [location, setLocation] = useState(editing?.location || currentUser.location || '');
   const [neighborhood, setNeighborhood] = useState(editing?.neighborhood || '');
@@ -401,7 +401,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   onChange={(e) => setPriceCurrency(e.target.value as CurrencyCode)}
                   className="w-[5.5rem] text-xs font-bold glass-input rounded-xl px-2 py-2 text-slate-900"
                 >
-                  {currencies.map((c) => (
+                  {currencies.filter((c) => LISTING_CURRENCIES.includes(c.code)).map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.flag} {c.code}
                     </option>

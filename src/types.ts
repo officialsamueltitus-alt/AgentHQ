@@ -55,7 +55,8 @@ export interface PosterProfile {
   joinedAt?: number | null;
   acceptsHive?: boolean;          // seller has a Hive payout account
   hiveAccountVerified?: boolean;  // seller proved they own that account (Keychain signature)
-  hiveRecord?: { account: string; explorer: string; ownershipVerified?: boolean } | null; // public record: sales + commissions land here
+  acceptsNgn?: boolean;           // seller has a bank account for naira (Paystack) payments
+  hiveRecord?: { account: string; explorer: string; ownershipVerified?: boolean } | null; // your own Hive payout record (only in your own profile)
 }
 
 export interface AppNotification {

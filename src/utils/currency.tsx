@@ -3,9 +3,10 @@ import { BACKEND_URL } from '../lib/api';
 
 // Currencies a price can be listed in, and that visitors can view prices in. Every amount
 // keeps the currency it was posted in; visitors see it converted at live exchange rates
-// (fetched by the backend from open.er-api.com and refreshed every few hours).
+// (fetched by the backend: fiat from Coinbase, every few minutes; HIVE from the live market,
+// every minute). HIVE is view-only: listings are always priced in a fiat currency.
 
-export type CurrencyCode = 'NGN' | 'USD' | 'GBP' | 'EUR' | 'GHS' | 'KES' | 'ZAR' | 'CAD';
+export type CurrencyCode = 'NGN' | 'USD' | 'GBP' | 'EUR' | 'GHS' | 'KES' | 'ZAR' | 'CAD' | 'HIVE';
 
 export interface CurrencyConfig {
   code: CurrencyCode;
@@ -26,9 +27,13 @@ const BASE: Record<CurrencyCode, Omit<CurrencyConfig, 'rate'> & { fallbackRate: 
   KES: { code: 'KES', name: 'Kenyan Shilling', symbol: 'KSh ', flag: '🇰🇪', region: 'Kenya', locale: 'en-KE', fallbackRate: 129 },
   ZAR: { code: 'ZAR', name: 'South African Rand', symbol: 'R ', flag: '🇿🇦', region: 'South Africa', locale: 'en-ZA', fallbackRate: 17.6 },
   CAD: { code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$', flag: '🇨🇦', region: 'Canada', locale: 'en-CA', fallbackRate: 1.38 },
+  // Live market price only: there's no made-up fallback, so HIVE stays unavailable until it loads.
+  HIVE: { code: 'HIVE', name: 'Hive', symbol: '', flag: '⬢', region: 'Hive blockchain · live market price', locale: 'en-US', fallbackRate: 0 },
 };
 
 export const CURRENCY_CODES = Object.keys(BASE) as CurrencyCode[];
+/** Currencies a listing can be priced in (HIVE is for viewing prices only). */
+export const LISTING_CURRENCIES: CurrencyCode[] = CURRENCY_CODES.filter((c) => c !== 'HIVE');
 
 const fallbackRates = Object.fromEntries(CURRENCY_CODES.map((c) => [c, BASE[c].fallbackRate])) as Record<CurrencyCode, number>;
 
@@ -39,6 +44,11 @@ export function isCurrencyCode(v: unknown): v is CurrencyCode {
 // Formats an amount in a currency: "₦250,000", "$1,200", "£9.50" (decimals only when needed).
 export function formatMoney(amount: number, code: CurrencyCode): string {
   const cfg = BASE[code];
+  if (code === 'HIVE') {
+    if (!Number.isFinite(amount)) return '— HIVE';
+    const d = Math.abs(amount) >= 100 ? 2 : 3;
+    return `${amount.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })} HIVE`;
+  }
   const abs = Math.abs(amount);
   const digits = abs > 0 && abs < 100 && Math.round(abs) !== abs ? 2 : 0;
   const n = amount.toLocaleString(cfg.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -54,7 +64,7 @@ export function parsePrice(raw: string | undefined | null): { amount: number; cu
   const codeMatch = /^([A-Z]{3})\s*([\d.,]+)/.exec(s);
   let currency: CurrencyCode = 'USD';
   let numberPart = s;
-  if (codeMatch && isCurrencyCode(codeMatch[1])) {
+  if (codeMatch && isCurrencyCode(codeMatch[1]) && codeMatch[1] !== 'HIVE') {
     currency = codeMatch[1];
     numberPart = codeMatch[2];
   } else if (s.startsWith('CA$')) currency = 'CAD';
@@ -76,6 +86,10 @@ interface CurrencyContextType {
   rates: Record<CurrencyCode, number>;
   ratesUpdatedAt: number | null;
   ratesLive: boolean;
+  /** Live HIVE price loaded (HIVE can be chosen only then). */
+  hiveLive: boolean;
+  hiveUsd: number | null;
+  hiveUpdatedAt: number | null;
   convert: (amount: number, from: CurrencyCode, to?: CurrencyCode) => number;
   // A price string converted into the visitor's chosen currency.
   formatPrice: (rawPrice: string | undefined | null) => string;
@@ -88,14 +102,15 @@ const CurrencyContext = createContext<CurrencyContextType | null>(null);
 
 const STORAGE_KEY = 'agenthq_currency';
 const RATES_CACHE_KEY = 'agentshq_rates_v1';
-const REFRESH_MS = 3 * 60 * 60 * 1000;
+const REFRESH_MS = 10 * 60 * 1000;
+const HIVE_REFRESH_MS = 60 * 1000;
 
 function loadCachedRates(): { rates: Record<CurrencyCode, number>; updatedAt: number | null } | null {
   try {
     const raw = localStorage.getItem(RATES_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (CURRENCY_CODES.every((c) => Number(parsed.rates?.[c]) > 0)) return parsed;
+    if (LISTING_CURRENCIES.every((c) => Number(parsed.rates?.[c]) > 0)) return { rates: { ...parsed.rates, HIVE: 0 }, updatedAt: parsed.updatedAt };
   } catch {
     // ignore
   }
@@ -116,9 +131,10 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [rates, setRates] = useState<Record<CurrencyCode, number>>(cached?.rates || fallbackRates);
   const [ratesUpdatedAt, setRatesUpdatedAt] = useState<number | null>(cached?.updatedAt ?? null);
   const [ratesLive, setRatesLive] = useState(Boolean(cached));
+  const [hive, setHive] = useState<{ usd: number; updatedAt: number } | null>(null);
 
-  // Live rates from the backend (cached on the device so prices are right instantly on
-  // the next visit), refreshed every 3 hours while the site is open.
+  // Live rates from the backend (cached on the device so prices are right instantly on the
+  // next visit). Refreshed every 10 minutes, or every minute while prices are shown in HIVE.
   useEffect(() => {
     if (!BACKEND_URL) return;
     let cancelled = false;
@@ -126,11 +142,13 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         const res = await fetch(`${BACKEND_URL}/api/rates`);
         const data = await res.json();
-        if (cancelled || !data?.ok || !CURRENCY_CODES.every((c) => Number(data.rates?.[c]) > 0)) return;
-        const next = Object.fromEntries(CURRENCY_CODES.map((c) => [c, Number(data.rates[c])])) as Record<CurrencyCode, number>;
+        if (cancelled || !data?.ok || !LISTING_CURRENCIES.every((c) => Number(data.rates?.[c]) > 0)) return;
+        const hiveRate = Number(data.rates.HIVE) > 0 ? Number(data.rates.HIVE) : 0;
+        const next = Object.fromEntries(CURRENCY_CODES.map((c) => [c, c === 'HIVE' ? hiveRate : Number(data.rates[c])])) as Record<CurrencyCode, number>;
         setRates(next);
         setRatesUpdatedAt(data.updatedAt || null);
         setRatesLive(data.source !== 'fallback');
+        setHive(hiveRate && data.hive ? { usd: Number(data.hive.usd), updatedAt: Number(data.hive.updatedAt) } : null);
         try {
           if (data.source !== 'fallback') localStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ rates: next, updatedAt: data.updatedAt || null }));
         } catch {
@@ -141,12 +159,12 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     load();
-    const timer = setInterval(load, REFRESH_MS);
+    const timer = setInterval(load, currency === 'HIVE' ? HIVE_REFRESH_MS : REFRESH_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [currency]);
 
   const setCurrency = useCallback((code: CurrencyCode) => {
     setCurrencyState(code);
@@ -158,13 +176,16 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const value = useMemo<CurrencyContextType>(() => {
-    const convert = (amount: number, from: CurrencyCode, to: CurrencyCode = currency) =>
+    const hiveLive = rates.HIVE > 0;
+    // Until the live HIVE price arrives, prices show in their original currency.
+    const shown: CurrencyCode = currency === 'HIVE' && !hiveLive ? 'NGN' : currency;
+    const convert = (amount: number, from: CurrencyCode, to: CurrencyCode = shown) =>
       from === to ? amount : (amount / rates[from]) * rates[to];
-    const formatIn = (amount: number, from: CurrencyCode, to: CurrencyCode = currency) => formatMoney(convert(amount, from, to), to);
+    const formatIn = (amount: number, from: CurrencyCode, to: CurrencyCode = shown) => formatMoney(convert(amount, from, to), to);
     const describePrice = (raw: string | undefined | null) => {
       const parsed = parsePrice(raw);
       if (!parsed) return { text: raw || '', original: null };
-      if (parsed.currency === currency) return { text: formatMoney(parsed.amount, currency), original: null };
+      if (parsed.currency === shown || (currency === 'HIVE' && !hiveLive)) return { text: formatMoney(parsed.amount, parsed.currency), original: null };
       return { text: formatIn(parsed.amount, parsed.currency), original: formatMoney(parsed.amount, parsed.currency) };
     };
     const currencies = CURRENCY_CODES.map((c) => ({ ...BASE[c], rate: rates[c] }));
@@ -176,12 +197,15 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       rates,
       ratesUpdatedAt,
       ratesLive,
+      hiveLive,
+      hiveUsd: hive ? hive.usd : null,
+      hiveUpdatedAt: hive ? hive.updatedAt : null,
       convert,
       formatIn,
       describePrice,
       formatPrice: (raw) => describePrice(raw).text,
     };
-  }, [currency, rates, ratesUpdatedAt, ratesLive, setCurrency]);
+  }, [currency, rates, ratesUpdatedAt, ratesLive, hive, setCurrency]);
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 };

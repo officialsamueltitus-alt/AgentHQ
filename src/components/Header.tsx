@@ -17,6 +17,7 @@ import { NotificationCenter } from './NotificationCenter';
 import { useCurrency } from '../utils/currency';
 import { CurrencyPicker } from './CurrencyPicker';
 import { categoryIcon } from './categoryIcon';
+import { HiveMark } from './hive/HiveMark';
 
 interface HeaderProps {
   searchQuery: string;
@@ -154,7 +155,13 @@ export const Header: React.FC<HeaderProps> = ({
                 title={`Current Currency: ${activeConfig.name} (${activeConfig.code})`}
                 aria-label="Change currency"
               >
-                <span className="text-base leading-none">{activeConfig.flag}</span>
+                {activeConfig.code === 'HIVE' ? (
+                  <span className="w-5 h-5 rounded-md bg-[#1f3d2c] flex items-center justify-center">
+                    <HiveMark className="w-3 h-3" />
+                  </span>
+                ) : (
+                  <span className="text-base leading-none">{activeConfig.flag}</span>
+                )}
                 <span className="font-extrabold text-slate-900 hidden sm:inline">{activeConfig.code}</span>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isCurrencyOpen ? 'rotate-180' : ''}`} />
               </button>

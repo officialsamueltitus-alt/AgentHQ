@@ -54,6 +54,7 @@ export interface AdminUser {
   reviewCount: number;
   avatar: string;
   hivePayout: string | null;
+  bankPayout?: string | null;
   moderation: {
     status: 'active' | 'banned' | 'suspended' | 'frozen' | 'blocked';
     banned: { at: number; reason: string } | null;
@@ -91,6 +92,7 @@ export interface SiteSettings {
   signupsOpen: boolean;
   postingOpen: boolean;
   cryptoPayments: boolean;
+  ngnPayments?: boolean;
   banners?: { title: string; text: string; tone: 'hive' | 'emerald' | 'ink' | 'amber' | 'sky' }[];
 }
 

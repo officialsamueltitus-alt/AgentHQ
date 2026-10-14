@@ -4,6 +4,7 @@ import { useSiteSettings, AnnouncementBar, MaintenanceScreen } from './component
 import { UpdatesBanner } from './components/UpdatesBanner';
 import { FeedHero } from './components/FeedHero';
 import { SiteFooter } from './components/Footer';
+import { NgnPayModal, PAYSTACK_PENDING_KEY } from './components/NgnPayModal';
 import {
   Search,
   TrendingUp,
@@ -238,6 +239,21 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   const [activeTab, setActiveTab] = useState<Tab>('feed');
   const [headerHeight, setHeaderHeight] = useState(0);
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
+  // Back from Paystack (?paystack_order=…): show the order while the payment is confirmed.
+  const [paystackOrderId, setPaystackOrderId] = useState<string | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('paystack_order');
+      if (!id) return null;
+      ['paystack_order', 'reference', 'trxref'].forEach((k) => params.delete(k));
+      const qs = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+      sessionStorage.removeItem(PAYSTACK_PENDING_KEY);
+      return /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : null;
+    } catch {
+      return null;
+    }
+  });
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   // "Add Hive account" (affiliate-link warning, profile record card) opens the wallet.
@@ -1022,6 +1038,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
       )}
 
       {/* 6. Side Menu (Settings shortcuts, AI Agents teaser, Sign Out) */}
+      {paystackOrderId && !isGuest && <NgnPayModal orderId={paystackOrderId} onClose={() => setPaystackOrderId(null)} />}
+
       <SideMenu
         isOpen={isSideMenuOpen}
         onClose={() => setIsSideMenuOpen(false)}

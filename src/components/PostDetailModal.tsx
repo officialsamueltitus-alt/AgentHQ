@@ -33,6 +33,8 @@ import { ContactMeModal } from './ContactMeModal';
 import { ShareModal } from './ShareModal';
 import { BuyBookingModal } from './BuyBookingModal';
 import { HivePayModal } from './hive/HivePayModal';
+import { NgnPayModal } from './NgnPayModal';
+import { PayChooser } from './PayChooser';
 import { ChainRecordPanel } from './hive/ChainRecordPanel';
 import { HiveMark } from './hive/HiveMark';
 
@@ -86,6 +88,8 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [isHivePayOpen, setIsHivePayOpen] = useState(false);
+  const [isNgnPayOpen, setIsNgnPayOpen] = useState(false);
+  const [isChooserOpen, setIsChooserOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const modalBodyRef = useRef<HTMLDivElement>(null);
@@ -481,7 +485,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <button
                 id={`btn-detail-order-now-${post.id}`}
                 type="button"
-                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsBuyModalOpen(true); }}
+                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } if (isOwner) { setIsBuyModalOpen(true); return; } setIsChooserOpen(true); }}
                 className="inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer backdrop-blur-md border border-emerald-400/40"
                 title="Purchase or book this listing directly"
               >
@@ -501,25 +505,41 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Hive: pay in HBD or HIVE into AgentsHQ escrow */}
-          {post.poster.acceptsHive && !isOwner && (
-            <button
-              id="btn-pay-with-hive"
-              type="button"
-              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsHivePayOpen(true); }}
-              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-[radial-gradient(130%_160%_at_0%_0%,#5c0a1d_0%,#0f172a_60%,#1e1b4b_100%)] text-white text-left shadow-lg hover:shadow-xl transition-shadow cursor-pointer active:scale-[0.99]"
-            >
-              <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                <HiveMark className="w-5 h-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-black">Pay with Hive</span>
-                <span className="block text-[11px] text-white/70">HBD or HIVE · held in AgentsHQ escrow until delivery</span>
-              </span>
-              {post.poster.hiveAccountVerified && (
-                <span className="text-[10px] font-black text-emerald-300 bg-emerald-400/10 border border-emerald-300/30 px-2 py-1 rounded-full shrink-0">Verified account</span>
-              )}
-            </button>
+          {/* Pay securely: naira (Paystack) or Hive, always into AgentsHQ escrow */}
+          {!isOwner && (post.poster.acceptsNgn || post.poster.acceptsHive) && (
+            <div id="pay-options" className="rounded-[22px] p-1.5 bg-[#1f3d2c] grid grid-cols-2 gap-1.5">
+              <button
+                id="btn-pay-with-ngn"
+                type="button"
+                disabled={!post.poster.acceptsNgn}
+                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsNgnPayOpen(true); }}
+                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-[#c8f07e] text-[#1f3d2c] text-left cursor-pointer hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[#1f3d2c] text-[#c8f07e] flex items-center justify-center shrink-0 font-black transition-transform group-hover:-rotate-6">₦</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-black">Pay with NGN</span>
+                  <span className="block text-[10px] opacity-70 truncate">{post.poster.acceptsNgn ? 'Card · transfer · USSD' : 'Not available'}</span>
+                </span>
+              </button>
+              <button
+                id="btn-pay-with-hive"
+                type="button"
+                disabled={!post.poster.acceptsHive}
+                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsHivePayOpen(true); }}
+                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-white/10 text-white text-left cursor-pointer hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 transition-transform group-hover:-rotate-6">
+                  <HiveMark className="w-5 h-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-black">Pay with Hive</span>
+                  <span className="block text-[10px] text-white/70 truncate">{post.poster.acceptsHive ? 'HBD or HIVE' : 'Not available'}</span>
+                </span>
+              </button>
+              <p className="col-span-2 px-2 pb-1 pt-0.5 text-[10px] text-white/70 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#c8f07e] shrink-0" /> You pay AgentsHQ Escrow, never the seller directly. Released after you confirm delivery.
+              </p>
+            </div>
           )}
 
           {/* On-chain registry record */}
@@ -590,8 +610,8 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             <ShieldCheck className="w-6 h-6 text-brand-600 shrink-0" />
             <div>
               <span className="font-bold text-slate-900 block">Stay safe</span>
-              Contact details are added by the poster. Only accounts with the ✔ Verified tick have paid for
-              verification. Inspect in person and never send money before you've seen what you're paying for.
+              Pay only through AgentsHQ checkout (NGN or Hive): your money is held in escrow until you confirm delivery.
+              Never send money straight to a seller's bank account or wallet.
             </div>
           </div>
         </div>
@@ -639,7 +659,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           <div className="flex items-center space-x-2">
             <button
               type="button"
-              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsBuyModalOpen(true); }}
+              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } if (isOwner) { setIsBuyModalOpen(true); return; } setIsChooserOpen(true); }}
               className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer whitespace-nowrap backdrop-blur-md border border-emerald-400/40"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -680,6 +700,25 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       )}
 
       {isHivePayOpen && <HivePayModal post={post} onClose={() => setIsHivePayOpen(false)} />}
+      {isNgnPayOpen && <NgnPayModal post={post} onClose={() => setIsNgnPayOpen(false)} />}
+      {isChooserOpen && (
+        <PayChooser
+          post={post}
+          onClose={() => setIsChooserOpen(false)}
+          onPayNgn={() => {
+            setIsChooserOpen(false);
+            setIsNgnPayOpen(true);
+          }}
+          onPayHive={() => {
+            setIsChooserOpen(false);
+            setIsHivePayOpen(true);
+          }}
+          onBook={() => {
+            setIsChooserOpen(false);
+            setIsBuyModalOpen(true);
+          }}
+        />
+      )}
 
       {isBuyModalOpen && (
         <BuyBookingModal
