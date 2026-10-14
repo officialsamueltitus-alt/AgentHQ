@@ -97,20 +97,20 @@ export const Header: React.FC<HeaderProps> = ({
 
   const searchBox = (id: string, placeholder: string) => (
     <div className="relative group/search">
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within/search:text-brand-500 transition-colors pointer-events-none" />
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-slate-400 group-focus-within/search:text-brand-500 transition-colors pointer-events-none" />
       <input
         id={id}
         type="text"
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full pl-10 pr-14 py-2.5 text-sm rounded-full bg-white/80 border border-[var(--hairline)] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-500/30 focus:shadow-[0_0_0_4px_rgba(255,77,94,0.45)] transition-all duration-300"
+        className="w-full h-9 pl-9 pr-12 text-[13px] rounded-full bg-slate-900/[0.045] border border-transparent text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-500/25 focus:shadow-[0_0_0_3px_rgba(255,77,94,0.15)] transition-all duration-300"
       />
       {searchQuery && (
         <button
           type="button"
           onClick={() => setSearchQuery('')}
-          className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 cursor-pointer"
         >
           Clear
         </button>
@@ -118,123 +118,108 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  const iconBtn = 'relative w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:text-slate-950 hover:bg-white/80 transition-colors cursor-pointer shrink-0';
+  const iconBtn = 'relative w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-900/[0.05] transition-colors cursor-pointer shrink-0';
 
+  // One slim row: logo · (desktop) nav links · search · currency · notifications · menu · (desktop) Post.
   return (
-    <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 px-2.5 sm:px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 pointer-events-none pl-safe pr-safe">
-      <div id="app-header-shell" className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-[26px] px-3 sm:px-4 py-2.5">
-        {/* Brand · pill nav · actions */}
-        <div className="relative flex items-center justify-between gap-2 sm:gap-4">
-          <button type="button" onClick={() => goTab('feed')} className="flex items-center gap-2.5 min-w-0 cursor-pointer group shrink-0" aria-label="AgentsHQ home">
-            <img src="/logo.png" alt="AgentsHQ" className="h-9 sm:h-10 w-auto shrink-0 group-hover:scale-105 group-hover:-rotate-3 transition-transform duration-500" />
-            <span className="hidden xl:block text-left leading-tight">
-              <span className="block font-display text-[15px] text-[var(--ink)]">AgentsHQ</span>
-              <span className="block text-[10px] font-semibold text-slate-500">Shops · Homes · Barbers · Services</span>
-            </span>
-          </button>
+    <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 px-2 sm:px-4 pt-[max(8px,env(safe-area-inset-top))] pb-1.5 pointer-events-none pl-safe pr-safe">
+      <div id="app-header-shell" className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-2xl lg:rounded-full h-14 pl-2.5 pr-1.5 sm:pl-3.5 sm:pr-2 flex items-center gap-1.5 sm:gap-3">
+        <button type="button" onClick={() => goTab('feed')} className="flex items-center shrink-0 cursor-pointer group" aria-label="AgentsHQ home">
+          <img src="/logo.png" alt="AgentsHQ" className="h-7 sm:h-8 w-auto group-hover:scale-105 transition-transform duration-500" />
+        </button>
 
-          {setActiveTab && (
-            <PillNav
-              items={[
-                ...navItems,
-                { id: 'profile' as const, label: 'Profile', icon: currentUser ? <img src={currentUser.avatar} alt="" className="w-4 h-4 rounded-full object-cover" /> : <UserIcon className="w-3.5 h-3.5" /> },
-              ]}
-              active={activeTab}
-              likedCount={likedCount}
-              onSelect={goTab}
-            />
-          )}
+        {setActiveTab && (
+          <PillNav
+            items={[...navItems.map((n) => ({ ...n, icon: null })), { id: 'profile' as const, label: 'Profile', icon: null }]}
+            active={activeTab}
+            likedCount={likedCount}
+            onSelect={goTab}
+          />
+        )}
 
-          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
-            <div className="relative" ref={currencyDropdownRef}>
-              <button
-                id="btn-header-currency"
-                type="button"
-                onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-                className="h-10 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 text-slate-800 text-xs font-bold hover:bg-white/80 transition-colors cursor-pointer"
-                title={`Current Currency: ${activeConfig.name} (${activeConfig.code})`}
-                aria-label="Change currency"
-              >
-                {activeConfig.code === 'HIVE' ? (
-                  <span className="w-5 h-5 rounded-md bg-[#e11d2e] flex items-center justify-center">
-                    <HiveMark className="w-3 h-3" />
-                  </span>
-                ) : (
-                  <span className="text-base leading-none">{activeConfig.flag}</span>
-                )}
-                <span className="font-extrabold text-slate-900 hidden sm:inline">{activeConfig.code}</span>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isCurrencyOpen ? 'rotate-180' : ''}`} />
-              </button>
-              <CurrencyPicker isOpen={isCurrencyOpen} onClose={() => setIsCurrencyOpen(false)} />
-            </div>
+        <div className="flex-1 min-w-0 lg:max-w-xs lg:ml-auto">{searchBox('input-global-search', 'Search AgentsHQ…')}</div>
 
-            <button
-              id="btn-header-notifications"
-              type="button"
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className={iconBtn}
-              title="Notifications"
-              aria-label="View notifications"
-            >
-              <Bell className="w-[18px] h-[18px]" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 bg-[var(--brand)] text-white text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-white">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </button>
-
-            <NotificationCenter
-              isOpen={isNotificationsOpen}
-              onClose={() => setIsNotificationsOpen(false)}
-              notifications={notifications}
-              onMarkAllAsRead={() => {
-                onMarkAllAsRead?.();
-              }}
-              onMarkNotificationRead={onMarkNotificationRead}
-              onSelectNotification={(notif) => {
-                if (onMarkNotificationRead) onMarkNotificationRead(notif.id);
-              }}
-            />
-
-            {onOpenSideMenu && (
-              <button id="btn-header-side-menu" type="button" onClick={onOpenSideMenu} className={iconBtn} title="Menu" aria-label="Open menu">
-                <Menu className="w-[18px] h-[18px]" />
-              </button>
-            )}
-
-            <button
-              id="btn-header-post"
-              type="button"
-              onClick={onOpenCreate}
-              className="glass-button-primary ml-0.5 hidden lg:inline-flex items-center justify-center gap-1 h-10 px-3.5 sm:px-4.5 rounded-full active:scale-95 text-white font-black cursor-pointer shrink-0 whitespace-nowrap"
-              title="Post a Shop, Home, Barber, or Service"
-              aria-label="Post listing"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span className="text-[13px] font-black tracking-tight">Post</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Search (categories live in the side menu) */}
-        <div className="pt-2.5 flex items-center gap-2">
+        <div className="flex items-center gap-0.5 shrink-0">
           {onOpenSideMenu && (
             <button
               id="btn-header-categories"
               type="button"
               onClick={onOpenSideMenu}
-              className={`shrink-0 inline-flex items-center gap-1.5 h-[42px] pl-3 pr-3.5 rounded-full text-xs font-black cursor-pointer max-w-[42%] ${
-                selectedCategory === 'all' ? 'bg-white/80 border border-[var(--hairline)] text-slate-800 hover:bg-white' : 'btn-ink'
-              }`}
-              aria-label="Choose a category"
-              title="Categories"
+              className={`${iconBtn} hidden lg:flex ${selectedCategory !== 'all' ? 'text-brand-600 bg-brand-500/10' : ''}`}
+              aria-label={selectedCategory === 'all' ? 'Choose a category' : `Category: ${categories.find((c) => c.id === selectedCategory)?.label || ''}`}
+              title={selectedCategory === 'all' ? 'Categories' : categories.find((c) => c.id === selectedCategory)?.label || 'Categories'}
             >
-              <span className={selectedCategory === 'all' ? 'text-brand-600' : 'text-[var(--accent)]'}>{categoryIcon(selectedCategory, 'w-4 h-4')}</span>
-              <span className="truncate">{selectedCategory === 'all' ? 'Categories' : categories.find((c) => c.id === selectedCategory)?.label || 'Category'}</span>
+              {categoryIcon(selectedCategory, 'w-[17px] h-[17px]')}
             </button>
           )}
-          <div className="flex-1 min-w-0">{searchBox('input-global-search', 'Search homes, shops, barbers…')}</div>
+
+          <div className="relative" ref={currencyDropdownRef}>
+            <button
+              id="btn-header-currency"
+              type="button"
+              onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
+              className="h-9 px-2 rounded-full inline-flex items-center gap-1 text-slate-700 text-xs font-bold hover:bg-slate-900/[0.05] transition-colors cursor-pointer"
+              title={`Current Currency: ${activeConfig.name} (${activeConfig.code})`}
+              aria-label="Change currency"
+            >
+              {activeConfig.code === 'HIVE' ? (
+                <span className="w-[18px] h-[18px] rounded-md bg-[#e11d2e] flex items-center justify-center">
+                  <HiveMark className="w-2.5 h-2.5" />
+                </span>
+              ) : (
+                <span className="text-[15px] leading-none">{activeConfig.flag}</span>
+              )}
+              <span className="font-bold text-slate-800 hidden sm:inline">{activeConfig.code}</span>
+            </button>
+            <CurrencyPicker isOpen={isCurrencyOpen} onClose={() => setIsCurrencyOpen(false)} />
+          </div>
+
+          <button
+            id="btn-header-notifications"
+            type="button"
+            onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+            className={iconBtn}
+            title="Notifications"
+            aria-label="View notifications"
+          >
+            <Bell className="w-[17px] h-[17px]" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-[var(--brand)] text-white text-[8px] font-black rounded-full flex items-center justify-center ring-2 ring-white">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          <NotificationCenter
+            isOpen={isNotificationsOpen}
+            onClose={() => setIsNotificationsOpen(false)}
+            notifications={notifications}
+            onMarkAllAsRead={() => {
+              onMarkAllAsRead?.();
+            }}
+            onMarkNotificationRead={onMarkNotificationRead}
+            onSelectNotification={(notif) => {
+              if (onMarkNotificationRead) onMarkNotificationRead(notif.id);
+            }}
+          />
+
+          {onOpenSideMenu && (
+            <button id="btn-header-side-menu" type="button" onClick={onOpenSideMenu} className={iconBtn} title="Menu" aria-label="Open menu">
+              <Menu className="w-[17px] h-[17px]" />
+            </button>
+          )}
+
+          <button
+            id="btn-header-post"
+            type="button"
+            onClick={onOpenCreate}
+            className="glass-button-primary ml-1 hidden lg:inline-flex items-center justify-center gap-1 h-9 px-4 rounded-full active:scale-95 text-white cursor-pointer shrink-0 whitespace-nowrap"
+            title="Post a Shop, Home, Barber, or Service"
+            aria-label="Post listing"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+            <span className="text-[12.5px] font-bold">Post</span>
+          </button>
         </div>
       </div>
     </header>
@@ -243,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 type NavId = 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
 
-// Centered pill navigation (white pill bar, dark-green pill that slides to the active page).
+// Compact text navigation: a soft red highlight slides to the active page.
 const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNode }[]; active: NavId; likedCount: number; onSelect: (id: NavId) => void }> = ({ items, active, likedCount, onSelect }) => {
   const wrap = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -258,11 +243,11 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
     return () => ro.disconnect();
   }, [active, likedCount]);
   return (
-    <nav ref={wrap} aria-label="Main" className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-0.5 p-1 rounded-full bg-white/90 shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-16px_rgba(15,23,42,0.4)]">
+    <nav ref={wrap} aria-label="Main" className="relative hidden lg:flex items-center gap-0.5 ml-2">
       {thumb && (
         <span
           aria-hidden="true"
-          className="dark-tab-thumb absolute top-1 bottom-1 rounded-full bg-[#e11d2e] shadow-[0_8px_18px_-8px_rgba(15,23,42,0.7)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          className="dark-tab-thumb absolute top-0 bottom-0 rounded-full bg-brand-500/10 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
           style={{ left: thumb.left, width: thumb.width }}
         />
       )}
@@ -274,11 +259,11 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
           type="button"
           aria-pressed={active === n.id}
           onClick={() => onSelect(n.id)}
-          className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 lg:px-4 py-1.5 rounded-full text-[12.5px] font-bold transition-colors duration-300 cursor-pointer ${active === n.id ? 'text-white tab-active' : 'text-slate-600 hover:text-slate-950'}`}
+          className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-[13px] font-semibold transition-colors duration-300 cursor-pointer ${active === n.id ? 'text-brand-600 tab-active' : 'text-slate-500 hover:text-slate-900'}`}
         >
           {n.icon}
           <span>{n.label}</span>
-          {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-[var(--accent)] text-[#0b0f19] text-[10px] font-black">{likedCount}</span>}
+          {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-brand-500/10 text-brand-600 text-[10px] font-bold">{likedCount}</span>}
         </button>
       ))}
     </nav>
