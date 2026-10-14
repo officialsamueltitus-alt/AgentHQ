@@ -10,6 +10,7 @@ const ForgotPasswordScreen = lazy(() => import('./components/ForgotPasswordScree
 const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
 import { clearLegacyLocalData } from './lib/accountStorage.ts';
 import { initMotion } from './lib/motion.ts';
+import { LegalHost } from './components/LegalModal.tsx';
 
 clearLegacyLocalData();
 
@@ -93,6 +94,14 @@ const pathname = typeof window !== 'undefined' ? window.location.pathname.replac
 
 const rootElement = createRoot(document.getElementById('root')!);
 if (!framed) initMotion();
+// Terms, Privacy and Refund links anywhere on the site open the policy in a pop-up (the full
+// pages at /terms, /privacy-policy and /refund-policy keep working for direct visits).
+if (!framed && !['/terms', '/privacy-policy', '/refund-policy'].includes(pathname)) {
+  const host = document.createElement('div');
+  host.id = 'legal-host';
+  document.body.appendChild(host);
+  createRoot(host).render(<LegalHost />);
+}
 if (framed) throw new Error('AgentsHQ cannot be displayed inside another site.');
 
 // "Reset my password" link from the email: /?reset=<token>. The token is removed from
