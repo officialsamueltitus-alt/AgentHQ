@@ -101,13 +101,12 @@ export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pri
       </div>
       {/* Big wordmark: an SVG stretched to exactly the footer's width, so it always fits in
           full on any screen (phones included) instead of being cut off. */}
-      <div data-reveal data-wordmark className="mt-10 sm:mt-12 w-full select-none" aria-hidden="true">
+      <div data-reveal data-wordmark className="mt-8 sm:mt-12 mb-1 w-full select-none pointer-events-none" aria-hidden="true">
         <svg viewBox="0 0 1000 150" className="block w-full h-auto" preserveAspectRatio="xMidYMid meet">
           <defs>
             <linearGradient id="footer-wordmark" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
-              <stop offset="0.55" stopColor="#ff4d5e" stopOpacity="0.85" />
-              <stop offset="1" stopColor="#e11d2e" stopOpacity="0.25" />
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.11" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0.04" />
             </linearGradient>
           </defs>
           <text
@@ -123,7 +122,7 @@ export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pri
           </text>
         </svg>
       </div>
-      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/50 border-t border-white/10 pt-5">
+      <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/50 border-t border-white/10 pt-5">
         <span>© {new Date().getFullYear()} AgentsHQ · Built by SpiriTech Labs</span>
         <span>Receipts recorded on the Hive blockchain</span>
       </div>
