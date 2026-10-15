@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { categoryName } from '../data/categories';
 import { HiveRecordCard } from './hive/HiveRecordCard';
 import { 
   User, 
@@ -798,7 +799,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           />
                           <div className="min-w-0 flex-1">
                             <span className="inline-block text-[9px] font-bold uppercase text-brand-600 bg-brand-50 px-1.5 py-0.2 rounded border border-brand-100">
-                              {post.category}
+                              {categoryName(post)}
                             </span>
                             <h5 className="text-xs font-bold text-slate-900 group-hover:text-brand-600 truncate mt-0.5">
                               {post.title}

@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Category, CategoryItem, ListingPost, PosterProfile, AppNotification } from './types';
-import { DEFAULT_CATEGORIES } from './data/categories';
+import { DEFAULT_CATEGORIES, canonicalCategory } from './data/categories';
 import { freshProfile } from './lib/accountStorage';
 import { Header } from './components/Header';
 import { PostCard } from './components/PostCard';
@@ -223,7 +223,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
     const known = new Set(DEFAULT_CATEGORIES.map((c) => c.id));
     const custom: CategoryItem[] = [];
     for (const p of posts) {
-      if (!known.has(p.category)) {
+      if (!known.has(canonicalCategory(p.category))) {
         known.add(p.category);
         custom.push({ id: p.category, label: p.categoryLabel || p.category, isCustom: true });
       }
@@ -689,7 +689,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
   // from Verified accounts, then the rest — newest first within each group.
   const filteredPosts = useMemo(() => {
     return rankListings(posts).filter((post) => {
-      if (selectedCategory !== 'all' && post.category !== selectedCategory) return false;
+      if (selectedCategory !== 'all' && canonicalCategory(post.category) !== selectedCategory) return false;
       if (typeFilter !== 'all' && post.type.toLowerCase() !== typeFilter.toLowerCase()) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -717,7 +717,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: posts.length };
-    for (const p of posts) counts[p.category] = (counts[p.category] || 0) + 1;
+    for (const p of posts) counts[canonicalCategory(p.category)] = (counts[canonicalCategory(p.category)] || 0) + 1;
     return counts;
   }, [posts]);
   const bookmarkedPosts = useMemo(() => posts.filter((p) => p.isBookmarked), [posts]);
@@ -758,7 +758,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           onOpenSideMenu={() => setIsSideMenuOpen(true)}
         />
 
-        {/* Main Content Area: Responsive container up to max-w-7xl on desktop */}
+        {/* On desktop the page sits on one large rounded sheet over a soft grey backdrop. */}
+        <div id="page-sheet" className="page-sheet flex-1 flex flex-col">
         <main
           className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-10"
           style={{ paddingTop: headerHeight ? headerHeight + 20 : undefined }}
@@ -942,6 +943,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           )}
           </Suspense>
         </main>
+        </div>
         <SiteFooter
           onNavigate={(tab) => {
             handleSetActiveTab(tab);

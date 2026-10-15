@@ -313,6 +313,9 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                     } else if (cat === 'services') {
                       setType('Hire');
                       setPricePeriod('/hour');
+                    } else if (cat === 'realestate') {
+                      setType('Buy');
+                      setPricePeriod('');
                     } else if (cat === 'solutions') {
                       setType('Solution');
                       setPricePeriod('/day');

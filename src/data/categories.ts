@@ -5,10 +5,31 @@ export const DEFAULT_CATEGORIES: CategoryItem[] = [
   { id: 'foodies', label: 'Shopping & Foodies' },
   { id: 'shops', label: 'Let Shops' },
   { id: 'property', label: 'Rent Homes' },
+  { id: 'realestate', label: 'Real Estate' },
   { id: 'barbers', label: 'Barbers & Stylists' },
   { id: 'services', label: 'Services' },
   { id: 'solutions', label: 'Solutions' },
 ];
+
+// Listings posted under a custom "Real Estate" category before it was built in.
+const LEGACY_ALIASES: Record<string, string> = {
+  'cat-real-estate': 'realestate',
+  'cat-real-estates': 'realestate',
+  'cat-realestate': 'realestate',
+  'cat-real-estate-agents': 'realestate',
+};
+
+/** The built-in category a listing belongs to (folds old custom duplicates into it). */
+export function canonicalCategory(id: string): string {
+  return LEGACY_ALIASES[id] || id;
+}
+
+/** A listing's category name for display ("Real Estate", "Rent Homes", or its custom label). */
+export function categoryName(post: { category: string; categoryLabel?: string }): string {
+  if (post.categoryLabel) return post.categoryLabel;
+  const id = canonicalCategory(post.category);
+  return DEFAULT_CATEGORIES.find((c) => c.id === id && id !== 'all')?.label || post.category;
+}
 
 /**
  * Normalizes and matches or creates a category
@@ -67,7 +88,18 @@ export function resolveCategory(
     flat: 'property',
     home: 'property',
     rent: 'property',
-    realestate: 'property',
+    realestate: 'realestate',
+    'real estate': 'realestate',
+    'real-estate': 'realestate',
+    estate: 'realestate',
+    estates: 'realestate',
+    land: 'realestate',
+    lands: 'realestate',
+    plot: 'realestate',
+    plots: 'realestate',
+    'land for sale': 'realestate',
+    'house for sale': 'realestate',
+    'property for sale': 'realestate',
     service: 'services',
     solution: 'solutions',
     tool: 'solutions',

@@ -1,23 +1,12 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { 
-  
-  Search, 
-  Plus, 
-  Home as HomeIcon, 
-  Compass,
-  Bookmark,
-  User as UserIcon,
-  Bell,
-  Menu,
-  ChevronDown,
-  ShieldCheck
-} from 'lucide-react';
+import { Search, Plus, User as UserIcon, Bell, Menu, Sun, Moon } from 'lucide-react';
 import { Category, CategoryItem, PosterProfile, AppNotification } from '../types';
 import { NotificationCenter } from './NotificationCenter';
 import { useCurrency } from '../utils/currency';
 import { CurrencyPicker } from './CurrencyPicker';
 import { categoryIcon } from './categoryIcon';
 import { HiveMark } from './hive/HiveMark';
+import { useTheme } from '../lib/theme';
 
 interface HeaderProps {
   searchQuery: string;
@@ -63,6 +52,17 @@ export const Header: React.FC<HeaderProps> = ({
   const currencyDropdownRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const { activeConfig } = useCurrency();
+  const [theme, setTheme] = useTheme();
+
+  // Flat and see-through at the top of the page (part of the page, as in the reference);
+  // frosted glass once the page scrolls under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Report the header's real rendered height so the page content can pad itself
   // correctly underneath it (the header is fixed, so it no longer pushes content down
@@ -88,11 +88,11 @@ export const Header: React.FC<HeaderProps> = ({
     document.body.scrollTop = 0;
   };
 
-  const navItems = [
-    { id: 'feed' as const, label: 'Home', icon: <HomeIcon className="w-3.5 h-3.5" /> },
-    { id: 'explore' as const, label: 'Explore', icon: <Compass className="w-3.5 h-3.5" /> },
-    { id: 'pricing' as const, label: 'Pricing', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
-    { id: 'liked' as const, label: 'Saved', icon: <Bookmark className="w-3.5 h-3.5" /> },
+  const navItems: { id: NavId; label: string }[] = [
+    { id: 'feed', label: 'Home' },
+    { id: 'explore', label: 'Explore' },
+    { id: 'pricing', label: 'Pricing' },
+    { id: 'liked', label: 'Saved' },
   ];
 
   const searchBox = (id: string, placeholder: string) => (
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full h-9 pl-9 pr-12 text-[13px] rounded-full bg-slate-900/[0.045] border border-transparent text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-500/25 focus:shadow-[0_0_0_3px_rgba(255,77,94,0.15)] transition-all duration-300"
+        className="hdr-search w-full h-9 lg:h-10 pl-9 pr-12 text-[13px] rounded-full bg-white ring-1 ring-slate-900/[0.07] border border-transparent text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-brand-500/30 focus:shadow-[0_0_0_4px_rgba(255,77,94,0.12)] transition-all duration-300"
       />
       {searchQuery && (
         <button
@@ -118,34 +118,42 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  const iconBtn = 'relative w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-900/[0.05] transition-colors cursor-pointer shrink-0';
+  // Round white icon buttons with a hairline ring, as in the reference layout.
+  const iconBtn =
+    'hdr-icon relative w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center bg-white text-slate-600 ring-1 ring-slate-900/[0.07] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.35)] hover:text-slate-950 hover:-translate-y-px transition-all duration-300 cursor-pointer shrink-0';
 
-  // One slim row: logo · (desktop) nav links · search · currency · notifications · menu · (desktop) Post.
+  const profileActive = activeTab === 'profile';
+
+  // One row: logo + name · (desktop) text links · search · round icon buttons · (desktop) Post.
   return (
-    <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 px-2 sm:px-4 pt-[max(8px,env(safe-area-inset-top))] pb-1.5 pointer-events-none pl-safe pr-safe">
-      <div id="app-header-shell" className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-2xl lg:rounded-full h-14 pl-2.5 pr-1.5 sm:pl-3.5 sm:pr-2 flex items-center gap-1.5 sm:gap-3">
-        <button type="button" onClick={() => goTab('feed')} className="flex items-center shrink-0 cursor-pointer group" aria-label="AgentsHQ home">
-          <img src="/logo.png" alt="AgentsHQ" className="h-7 sm:h-8 w-auto group-hover:scale-105 transition-transform duration-500" />
+    <header ref={headerRef} className="fixed top-0 inset-x-0 z-40 px-2 sm:px-4 lg:px-7 pt-[max(8px,env(safe-area-inset-top))] lg:pt-4 pb-1.5 pointer-events-none pl-safe pr-safe">
+      <div
+        id="app-header-shell"
+        data-scrolled={scrolled ? 'true' : 'false'}
+        className={`pointer-events-auto max-w-7xl mx-auto rounded-2xl lg:rounded-full h-14 lg:h-16 pl-2.5 pr-1.5 sm:pl-3.5 sm:pr-2 lg:pl-5 lg:pr-2.5 flex items-center gap-1.5 sm:gap-3 border transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500 ${
+          scrolled ? 'liquid-glass' : 'hdr-flat border-transparent'
+        }`}
+      >
+        <button type="button" onClick={() => goTab('feed')} className="flex items-center gap-2 shrink-0 cursor-pointer group" aria-label="AgentsHQ home">
+          <img src="/logo.png" alt="AgentsHQ" className="h-7 sm:h-8 w-auto group-hover:rotate-[-6deg] group-hover:scale-105 transition-transform duration-500" />
+          <span id="header-wordmark" className="hidden sm:inline lg:hidden xl:inline font-display text-[18px] lg:text-[19px] !font-bold !tracking-[-0.035em] text-[var(--ink)]">
+            AgentsHQ
+          </span>
         </button>
 
-        {setActiveTab && (
-          <PillNav
-            items={[...navItems.map((n) => ({ ...n, icon: null })), { id: 'profile' as const, label: 'Profile', icon: null }]}
-            active={activeTab}
-            likedCount={likedCount}
-            onSelect={goTab}
-          />
-        )}
+        {setActiveTab && <TextNav items={navItems} active={activeTab} likedCount={likedCount} onSelect={goTab} />}
 
-        <div className="flex-1 min-w-0 lg:max-w-xs lg:ml-auto">{searchBox('input-global-search', 'Search AgentsHQ…')}</div>
+        <div className="flex-1 min-w-0 lg:flex-none lg:w-40 xl:w-56 lg:focus-within:w-56 xl:focus-within:w-72 transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:ml-auto lg:ml-0">
+          {searchBox('input-global-search', 'Search AgentsHQ…')}
+        </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenSideMenu && (
             <button
               id="btn-header-categories"
               type="button"
               onClick={onOpenSideMenu}
-              className={`${iconBtn} hidden lg:flex ${selectedCategory !== 'all' ? 'text-brand-600 bg-brand-500/10' : ''}`}
+              className={`${iconBtn} hidden lg:flex ${selectedCategory !== 'all' ? '!text-brand-600 !ring-brand-500/30' : ''}`}
               aria-label={selectedCategory === 'all' ? 'Choose a category' : `Category: ${categories.find((c) => c.id === selectedCategory)?.label || ''}`}
               title={selectedCategory === 'all' ? 'Categories' : categories.find((c) => c.id === selectedCategory)?.label || 'Categories'}
             >
@@ -158,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="btn-header-currency"
               type="button"
               onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-              className="h-9 px-2 rounded-full inline-flex items-center gap-1 text-slate-700 text-xs font-bold hover:bg-slate-900/[0.05] transition-colors cursor-pointer"
+              className="hdr-icon h-9 lg:h-10 min-w-9 lg:min-w-10 px-2 sm:px-2.5 rounded-full inline-flex items-center justify-center gap-1 bg-white ring-1 ring-slate-900/[0.07] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.35)] text-slate-700 text-xs font-bold hover:-translate-y-px transition-all duration-300 cursor-pointer"
               title={`Current Currency: ${activeConfig.name} (${activeConfig.code})`}
               aria-label="Change currency"
             >
@@ -184,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Bell className="w-[17px] h-[17px]" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-[var(--brand)] text-white text-[8px] font-black rounded-full flex items-center justify-center ring-2 ring-white">
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-[var(--brand)] text-white text-[8px] font-black rounded-full flex items-center justify-center ring-2 ring-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -203,6 +211,32 @@ export const Header: React.FC<HeaderProps> = ({
             }}
           />
 
+          <button
+            id="btn-header-theme"
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className={`${iconBtn} hidden sm:flex lg:hidden xl:flex overflow-hidden`}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <Sun className={`absolute w-[17px] h-[17px] transition-all duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-50 opacity-0'}`} />
+            <Moon className={`absolute w-[16px] h-[16px] transition-all duration-500 ${theme === 'dark' ? '-rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'}`} />
+          </button>
+
+          {setActiveTab && (
+            <button
+              id="desktop-nav-profile"
+              type="button"
+              aria-pressed={profileActive}
+              onClick={() => goTab('profile')}
+              className={`${iconBtn} hidden lg:flex overflow-hidden ${profileActive ? '!ring-2 !ring-brand-500/60' : ''}`}
+              title="Your profile"
+              aria-label="Your profile"
+            >
+              {currentUser?.avatar ? <img src={currentUser.avatar} alt="" className="w-full h-full object-cover" /> : <UserIcon className="w-[17px] h-[17px]" />}
+            </button>
+          )}
+
           {onOpenSideMenu && (
             <button id="btn-header-side-menu" type="button" onClick={onOpenSideMenu} className={iconBtn} title="Menu" aria-label="Open menu">
               <Menu className="w-[17px] h-[17px]" />
@@ -213,12 +247,12 @@ export const Header: React.FC<HeaderProps> = ({
             id="btn-header-post"
             type="button"
             onClick={onOpenCreate}
-            className="glass-button-primary ml-1 hidden lg:inline-flex items-center justify-center gap-1 h-9 px-4 rounded-full active:scale-95 text-white cursor-pointer shrink-0 whitespace-nowrap"
+            className="glass-button-primary ml-1 hidden lg:inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-full active:scale-95 text-white cursor-pointer shrink-0 whitespace-nowrap"
             title="Post a Shop, Home, Barber, or Service"
             aria-label="Post listing"
           >
             <Plus className="w-3.5 h-3.5 stroke-[3]" />
-            <span className="text-[12.5px] font-bold">Post</span>
+            <span className="text-[13px] font-semibold">Post</span>
           </button>
         </div>
       </div>
@@ -228,14 +262,14 @@ export const Header: React.FC<HeaderProps> = ({
 
 type NavId = 'feed' | 'explore' | 'pricing' | 'liked' | 'profile';
 
-// Compact text navigation: a soft red highlight slides to the active page.
-const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNode }[]; active: NavId; likedCount: number; onSelect: (id: NavId) => void }> = ({ items, active, likedCount, onSelect }) => {
+// Plain text links, as in the reference. A small red dot glides under the active page.
+const TextNav: React.FC<{ items: { id: NavId; label: string }[]; active: NavId; likedCount: number; onSelect: (id: NavId) => void }> = ({ items, active, likedCount, onSelect }) => {
   const wrap = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+  const [dot, setDot] = useState<number | null>(null);
   useLayoutEffect(() => {
     const measure = () => {
       const el = wrap.current?.querySelector<HTMLButtonElement>(`[data-nav="${active}"]`);
-      if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+      setDot(el ? el.offsetLeft + el.offsetWidth / 2 : null);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -243,12 +277,12 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
     return () => ro.disconnect();
   }, [active, likedCount]);
   return (
-    <nav ref={wrap} aria-label="Main" className="relative hidden lg:flex items-center gap-0.5 ml-2">
-      {thumb && (
+    <nav ref={wrap} aria-label="Main" className="relative hidden lg:flex items-center gap-1 ml-auto mr-1">
+      {dot !== null && (
         <span
           aria-hidden="true"
-          className="dark-tab-thumb absolute top-0 bottom-0 rounded-full bg-brand-500/10 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
-          style={{ left: thumb.left, width: thumb.width }}
+          className="nav-dot absolute -bottom-1 w-1.5 h-1.5 -ml-[3px] rounded-full bg-brand-500 transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
+          style={{ left: dot }}
         />
       )}
       {items.map((n) => (
@@ -259,9 +293,10 @@ const PillNav: React.FC<{ items: { id: NavId; label: string; icon: React.ReactNo
           type="button"
           aria-pressed={active === n.id}
           onClick={() => onSelect(n.id)}
-          className={`relative z-10 inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-[13px] font-semibold transition-colors duration-300 cursor-pointer ${active === n.id ? 'text-brand-600 tab-active' : 'text-slate-500 hover:text-slate-900'}`}
+          className={`relative inline-flex items-center gap-1.5 px-3 h-9 rounded-full text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-300 cursor-pointer ${
+            active === n.id ? 'text-[var(--ink)] font-semibold tab-active' : 'text-slate-500 hover:text-[var(--ink)]'
+          }`}
         >
-          {n.icon}
           <span>{n.label}</span>
           {n.id === 'liked' && likedCount > 0 && <span className="px-1.5 rounded-full bg-brand-500/10 text-brand-600 text-[10px] font-bold">{likedCount}</span>}
         </button>

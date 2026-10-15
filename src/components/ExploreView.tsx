@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { canonicalCategory } from '../data/categories';
 import { 
   Store, 
   Home, 
@@ -13,8 +14,7 @@ import {
   Star,
   UtensilsCrossed,
   Search,
-  X
-} from 'lucide-react';
+  X, Building2 } from 'lucide-react';
 import { Category, ListingPost, PosterProfile } from '../types';
 
 interface ExploreViewProps {
@@ -62,6 +62,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       gradient: 'from-brand-600 to-brand-800',
       icon: <Home className="w-6 h-6 text-white" />,
       bgImage: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&auto=format&fit=crop&q=80',
+    },
+    {
+      id: 'realestate' as Category,
+      title: 'Real Estate',
+      count: posts.filter((p) => canonicalCategory(p.category) === 'realestate').length,
+      desc: 'Houses, duplexes, land & plots for sale, estates and investment properties',
+      gradient: 'from-violet-600 to-slate-900',
+      icon: <Building2 className="w-6 h-6 text-white" />,
+      bgImage: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=600&auto=format&fit=crop&q=80',
     },
     {
       id: 'barbers' as Category,
@@ -137,7 +146,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 Explore Categories
               </h2>
               <span className="inline-flex items-center text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-2xs whitespace-nowrap">
-                6 Core Market Hubs
+                7 Core Market Hubs
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 truncate max-w-lg">
