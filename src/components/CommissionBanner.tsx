@@ -49,7 +49,7 @@ export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 
             ) : (
               <p className="text-base font-black text-emerald-700">{note}</p>
             )}
-            <p className="text-xs text-emerald-900/70 mt-1">
+            <p className="commission-note text-xs text-emerald-900/70 mt-1">
               Paid by the poster to anyone who brings a paying buyer, tenant or client for this listing.
               {earn && note ? ` ${note}.` : ''}
             </p>

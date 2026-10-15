@@ -318,6 +318,23 @@
   color: #0b0f19;
   box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
 }
+/* Listing detail: a light sheet with a gallery photo that crossfades between shots. */
+.detail-sheet {
+  background: var(--sheet, #f6f6f8);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8), 0 40px 100px -30px rgba(2, 6, 23, 0.6);
+}
+.detail-actions {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+@keyframes photoIn {
+  from { opacity: 0.35; transform: scale(1.035); }
+  to { opacity: 1; transform: none; }
+}
+.detail-photo { animation: photoIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .detail-photo { animation: none; } }
+
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
   display: inline-flex;
@@ -787,7 +804,10 @@ html.dark .listing-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 2
 html.dark .listing-card:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 60px -34px rgba(0, 0, 0, 0.95); }
 html.dark .listing-card .ring-white { --tw-ring-color: #111a2c; }
 html.dark .card-chip, html.dark .card-round { background: rgba(10, 15, 28, 0.72); color: #f1f5f9; }
+html.dark .commission-note { color: rgba(167, 243, 208, 0.72); }
 html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
+html.dark .detail-sheet { background: #0b1120; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.9); }
+html.dark .detail-actions { background: rgba(11, 17, 32, 0.88); }
 html.dark .card-price { background: #f8fafc; color: #0b0f19; }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 

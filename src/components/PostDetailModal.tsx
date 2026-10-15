@@ -1,30 +1,26 @@
 import { isFeaturedNow } from '../lib/api';
 import { CommissionBanner } from './CommissionBanner';
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  X as CloseIcon, 
-  Heart, 
-  Bookmark, 
-  Share2, 
-  MessageCircle, 
-  MapPin, 
-  CheckCircle, 
-  ShieldCheck, 
-  ChevronLeft, 
-  ChevronRight, 
-  Clock, 
-  Sparkles, 
-  Calendar, 
-  Check, 
+import {
+  X as CloseIcon,
+  Heart,
+  Bookmark,
+  Share2,
+  MessageCircle,
+  MapPin,
+  CheckCircle,
+  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  Check,
   Users,
   ShoppingBag,
-  DollarSign,
-  Crown,
   Award,
   Trash2,
   Pencil,
   AlertTriangle,
-  Maximize2
+  Maximize2,
+  Star,
 } from 'lucide-react';
 import { ListingPost, PosterProfile } from '../types';
 import { useCurrency } from '../utils/currency';
@@ -97,7 +93,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   // Scrolling the details folds the photo into a small thumbnail docked at the top-right;
   // scrolling back to the top (or tapping the thumbnail) restores it.
   const [heroFolded, setHeroFolded] = useState(false);
-  const { formatPrice, describePrice } = useCurrency();
+  const { describePrice } = useCurrency();
   const isOwner = !!currentUser && currentUser.id === post?.poster.id;
 
   useEffect(() => {
@@ -122,6 +118,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   // that for the length of the fold animation so it isn't mistaken for scrolling back up.
   const foldedAtRef = useRef(0);
   const touchStartYRef = useRef<number | null>(null);
+  const swipeXRef = useRef<number | null>(null);
 
   const handleBodyScroll = () => {
     const body = modalBodyRef.current;
@@ -165,36 +162,56 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
   if (!isOpen || !post) return null;
 
+  const price = describePrice(post.price);
+  const tierDef = TIER_DEFINITIONS[(post.poster.tier ?? 0) as 0 | 1 | 2] || TIER_DEFINITIONS[0];
+  const place = [post.neighborhood, post.location].filter(Boolean).join(', ');
+  const count = post.images.length;
+  const go = (d: number) => setActiveImageIndex((prev) => (prev + d + count) % count);
+  const openBuy = () => {
+    if (isGuest) return onRequireAuth?.();
+    if (isOwner) return setIsBuyModalOpen(true);
+    setIsChooserOpen(true);
+  };
+  const openContact = () => {
+    if (isGuest) return onRequireAuth?.();
+    setIsContactOpen(true);
+  };
+  // Swipe left/right on the photo to move through the gallery.
+  const onPhotoTouchStart = (e: React.TouchEvent) => {
+    swipeXRef.current = e.touches[0]?.clientX ?? null;
+  };
+  const onPhotoTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeXRef.current;
+    const x = e.changedTouches[0]?.clientX;
+    swipeXRef.current = null;
+    if (start == null || x == null || count < 2) return;
+    if (Math.abs(x - start) > 40) go(x < start ? 1 : -1);
+  };
+
   return (
-    <div 
+    <div
       id="post-detail-modal-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
       onClick={onClose}
     >
-      <div 
+      <div
         id="post-detail-card"
-        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl glass-panel sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in zoom-in-95 duration-250 relative"
+        className="detail-sheet w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl rounded-t-[30px] sm:rounded-[32px] overflow-hidden mt-auto sm:my-auto max-h-[96dvh] sm:max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] relative"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Delete Confirmation Overlay */}
+        {/* Delete confirmation */}
         {isDeleteConfirmOpen && (
           <div className="absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-5">
-            <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
-              <div className="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+            <div className="w-full max-w-sm bg-white rounded-[24px] shadow-2xl p-5 sm:p-6 space-y-4 rise-in">
+              <div className="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-base font-black text-slate-900">Delete this listing?</h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  This will permanently remove "{post.title}" from the marketplace. This can't be undone.
-                </p>
+                <h4 className="text-base font-semibold text-slate-900">Delete this listing?</h4>
+                <p className="text-xs text-slate-500 mt-1">This will permanently remove "{post.title}" from the marketplace. This can't be undone.</p>
               </div>
               <div className="flex items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteConfirmOpen(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer transition-colors"
-                >
+                <button type="button" onClick={() => setIsDeleteConfirmOpen(false)} className="flex-1 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer transition-colors">
                   Cancel
                 </button>
                 <button
@@ -203,7 +220,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                     onDeletePost?.(post.id);
                     setIsDeleteConfirmOpen(false);
                   }}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-black cursor-pointer transition-colors"
+                  className="flex-1 h-11 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-semibold cursor-pointer transition-colors"
                 >
                   Delete
                 </button>
@@ -212,6 +229,9 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
         )}
 
+        {/* Phone grabber */}
+        <span aria-hidden="true" className="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 z-10 w-10 h-1 rounded-full bg-white/70 shadow" />
+
         {/* Folded photo: a slim bar with the title and a tiny thumbnail docked on the right */}
         <div
           id="detail-folded-bar"
@@ -219,11 +239,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${heroFolded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="flex items-center gap-3 px-4 sm:px-5 py-2.5 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
+            <div className="flex items-center gap-3 px-4 sm:px-5 py-2.5 border-b border-[var(--hairline)] bg-white/90 backdrop-blur-md">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-slate-950 truncate">{post.title}</p>
-                <p className="text-xs font-bold text-slate-500 truncate">
-                  {describePrice(post.price).text} {post.pricePeriod}
+                <p className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink)] truncate">{post.title}</p>
+                <p className="text-xs font-semibold text-slate-500 truncate">
+                  {price.text} {post.pricePeriod}
                 </p>
               </div>
               <button
@@ -252,128 +272,137 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
         </div>
 
-        {/* Full-size photo (folds away while the details are scrolled) */}
-        <div
-          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${heroFolded ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
-        >
-        <div ref={heroRef} id="detail-hero" className="relative min-h-0 overflow-hidden">
-          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-black">
-            <img
-              src={post.images[activeImageIndex]}
-              alt={post.title}
-              onClick={() => setIsLightboxOpen(true)}
-              className="w-full h-full object-cover cursor-zoom-in"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 pointer-events-none" />
+        {/* Photo gallery (folds away while the details are scrolled) */}
+        <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${heroFolded ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}>
+          <div ref={heroRef} id="detail-hero" className="relative min-h-0 overflow-hidden">
+            <div className="p-2 sm:p-2.5 pb-0 sm:pb-0">
+              <div
+                className="relative w-full aspect-[4/3] sm:aspect-[16/9] rounded-[24px] overflow-hidden bg-slate-900 group/photo"
+                onTouchStart={onPhotoTouchStart}
+                onTouchEnd={onPhotoTouchEnd}
+              >
+                <img
+                  key={activeImageIndex}
+                  src={post.images[activeImageIndex]}
+                  alt={post.title}
+                  onClick={() => setIsLightboxOpen(true)}
+                  className="detail-photo w-full h-full object-cover cursor-zoom-in"
+                />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_28%,transparent_62%,rgba(0,0,0,0.45)_100%)] pointer-events-none" />
 
-            {/* Expand Hint */}
-            <button
-              type="button"
-              onClick={() => setIsLightboxOpen(true)}
-              aria-label="Expand image"
-              title="View full image"
-              className="absolute bottom-4 right-4 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-zoom-in"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
+                {/* Top: what it is · close */}
+                <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    {isFeaturedNow(post) && (
+                      <span className="featured-badge-glow text-[10px] font-black tracking-wide px-2.5 h-7 inline-flex items-center rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white">
+                        Featured
+                      </span>
+                    )}
+                    <span className="card-chip h-7 px-2.5 inline-flex items-center rounded-full text-[11px] font-semibold">{post.type}</span>
+                    {post.availability && (
+                      <span className="card-chip h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full text-[11px] font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                        {post.availability}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    id="btn-close-detail-modal"
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close"
+                    className="card-round shrink-0 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer hover:rotate-90 transition-transform duration-500"
+                  >
+                    <CloseIcon className="w-5 h-5" />
+                  </button>
+                </div>
 
-            {/* Close Button */}
-            <button
-              id="btn-close-detail-modal"
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/20 cursor-pointer"
-            >
-              <CloseIcon className="w-5 h-5" />
-            </button>
-
-            {/* Badges */}
-            <div className="absolute top-4 left-4 flex items-center space-x-2">
-              {isFeaturedNow(post) && (
-                <span className="featured-badge-glow text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md">
-                  🔥 FEATURED
-                </span>
-              )}
-              <span className="glass-button-primary text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
-                {post.type}
-              </span>
-              <span className="glass-pill text-slate-900 text-xs font-bold px-3 py-1 rounded-full shadow-md border border-white/60">
-                {post.availability}
-              </span>
-            </div>
-
-            {/* Image Navigation Controls */}
-            {post.images.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveImageIndex((prev) => (prev - 1 + post.images.length) % post.images.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center transition-colors border border-white/20 cursor-pointer"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveImageIndex((prev) => (prev + 1) % post.images.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-button !bg-black/50 hover:!bg-black/80 text-white flex items-center justify-center transition-colors border border-white/20 cursor-pointer"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </>
-            )}
-
-            {/* Bottom Title on Image */}
-            <div className="absolute bottom-4 left-4 right-4 text-white">
-              <div className="flex items-baseline space-x-2">
-                <span className="text-2xl sm:text-3xl font-black">{describePrice(post.price).text}</span>
-                <span className="text-sm font-medium text-slate-200">{post.pricePeriod}</span>
-                {describePrice(post.price).original && (
-                  <span className="text-xs font-bold text-slate-200">(listed at {describePrice(post.price).original})</span>
+                {count > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous photo"
+                      onClick={() => go(-1)}
+                      className="card-round absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer opacity-0 group-hover/photo:opacity-100 [@media(hover:none)]:hidden transition-opacity"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next photo"
+                      onClick={() => go(1)}
+                      className="card-round absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer opacity-0 group-hover/photo:opacity-100 [@media(hover:none)]:hidden transition-opacity"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                    <div className="absolute bottom-[4.25rem] left-1/2 -translate-x-1/2 flex items-center gap-1 pointer-events-none">
+                      {post.images.map((_, i) => (
+                        <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === activeImageIndex ? 'bg-white w-5' : 'bg-white/55 w-1.5'}`} />
+                      ))}
+                    </div>
+                  </>
                 )}
+
+                {/* Bottom: price · photo count · expand */}
+                <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                  <span className="card-price inline-flex items-baseline gap-1.5 h-11 px-4 rounded-full max-w-[78%]">
+                    <span className="text-[19px] font-bold tracking-[-0.03em] truncate leading-[2.75rem]">{price.text}</span>
+                    {post.pricePeriod && <span className="text-[12px] font-semibold opacity-60 shrink-0">{post.pricePeriod}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsLightboxOpen(true)}
+                    aria-label="Expand image"
+                    title="View full image"
+                    className="card-round shrink-0 h-10 pl-3 pr-3.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-semibold cursor-zoom-in"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                    {count > 1 ? `${activeImageIndex + 1}/${count}` : 'View'}
+                  </button>
+                </div>
               </div>
             </div>
+
+            {/* Thumbnails */}
+            {count > 1 && (
+              <div className="flex gap-2 px-2.5 sm:px-3 pt-2.5 overflow-x-auto no-scrollbar">
+                {post.images.map((img, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setActiveImageIndex(i)}
+                    aria-label={`Photo ${i + 1}`}
+                    className={`w-16 h-12 rounded-xl overflow-hidden shrink-0 cursor-pointer transition-all duration-300 ${
+                      activeImageIndex === i ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : 'opacity-55 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
-          {/* Thumbnail Strip */}
-          {post.images.length > 1 && (
-            <div className="flex space-x-2 p-3 bg-black/40 backdrop-blur-md overflow-x-auto border-t border-b border-white/10">
-              {post.images.map((img, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setActiveImageIndex(i)}
-                  className={`w-14 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-                    activeImageIndex === i ? 'border-brand-500 scale-105 shadow-sm' : 'border-white/20 opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  <img src={img} alt={`thumb-${i}`} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
-        </div>
-
-        {/* Scrollable Body Content */}
+        {/* Scrollable details */}
         <div
           ref={modalBodyRef}
           onScroll={handleBodyScroll}
           onWheel={handleBodyWheel}
           onTouchStart={handleBodyTouchStart}
           onTouchMove={handleBodyTouchMove}
-          className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-6 flex-1">
+          className="px-4 sm:px-7 pt-5 pb-6 overflow-y-auto overscroll-contain space-y-6 flex-1"
+        >
           {/* Your listing: edit, boost or delete it */}
           {isOwner && (onEditPost || onBoostPost || onDeletePost) && (
             <div id="owner-listing-actions" className="flex flex-wrap items-center gap-2 -mt-1">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-1">Your listing</span>
+              <span className="text-[12px] font-semibold text-slate-500 mr-1">Your listing</span>
               {onEditPost && (
                 <button
                   id="btn-edit-listing"
                   type="button"
                   onClick={() => onEditPost(post)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer transition-colors"
+                  className="btn-ink inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   Edit
@@ -384,7 +413,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   type="button"
                   onClick={() => onBoostPost(post)}
                   title={isFeaturedNow(post) ? 'Extend Featured Boost' : 'Boost this listing'}
-                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-black cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-4 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer transition-colors"
                 >
                   🔥 {isFeaturedNow(post) ? 'Extend boost' : 'Boost'}
                 </button>
@@ -394,7 +423,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   id="btn-delete-listing"
                   type="button"
                   onClick={() => setIsDeleteConfirmOpen(true)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-black cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-red-50 hover:bg-red-100 text-red-700 ring-1 ring-red-200 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete
@@ -403,141 +432,113 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           )}
 
-          {/* Main Title & Address */}
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight leading-tight">
-              {post.title}
-            </h2>
-            <div className="flex items-center space-x-2 text-sm text-slate-500 mt-2">
-              <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
-              <span>{post.location}</span>
-              <span>•</span>
-              <span className="font-semibold text-slate-700">{post.neighborhood}</span>
+          {/* Title, place and price */}
+          <div className="rise-in">
+            <h2 className="font-display text-[28px] sm:text-[38px] text-[var(--ink)] break-words">{post.title}</h2>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-[13.5px] text-slate-500">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
+                <span className="truncate">{place}</span>
+              </span>
+              <span className="w-1 h-1 rounded-full bg-slate-300" />
+              <span className="font-semibold text-slate-800">
+                {price.text}
+                {post.pricePeriod && <span className="font-normal text-slate-500"> {post.pricePeriod}</span>}
+              </span>
+              {price.original && <span className="text-slate-400">(listed at {price.original})</span>}
             </div>
+            <button
+              type="button"
+              onClick={() => setIsShareOpen(true)}
+              className="mt-3 h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 bg-white ring-1 ring-[var(--hairline)] text-[12.5px] font-semibold text-slate-700 hover:text-slate-950 hover:-translate-y-px cursor-pointer transition-all"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share link
+            </button>
           </div>
 
-          {/* Poster Card with Contact Me Trigger & Profile View */}
-          <div className="p-4 rounded-2xl glass-panel-subtle border border-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3.5">
-              <div 
-                onClick={() => onOpenProfile?.(post.poster)}
-                className="relative cursor-pointer group/avatar shrink-0"
-                title={`View ${post.poster.name}'s Profile`}
-              >
-                <img
-                  src={post.poster.avatar}
-                  alt={post.poster.name}
-                  className="w-13 h-13 rounded-full object-cover ring-2 ring-brand-500 shadow-sm group-hover/avatar:ring-brand-600 active:scale-95 transition-all"
-                />
-                {post.poster.verified && (
-                  <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-xs">
-                    <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
-                  </div>
-                )}
+          {/* Seller */}
+          <div className="rise-in [animation-delay:80ms] p-3.5 sm:p-4 rounded-[22px] bg-white ring-1 ring-[var(--hairline)] flex items-center gap-3.5">
+            <button type="button" onClick={() => onOpenProfile?.(post.poster)} className="relative shrink-0 cursor-pointer" title={`View ${post.poster.name}'s profile`}>
+              <img src={post.poster.avatar} alt={post.poster.name} className="w-12 h-12 rounded-full object-cover ring-2 ring-white shadow-md" />
+              {post.poster.verified && (
+                <span className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full">
+                  <CheckCircle className="w-4 h-4 text-[var(--brand)] fill-[var(--brand)] stroke-white" />
+                </span>
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" onClick={() => onOpenProfile?.(post.poster)} className="font-semibold text-[15px] text-[var(--ink)] hover:underline cursor-pointer truncate max-w-full text-left">
+                  {post.poster.name}
+                </button>
+                {post.poster.verified && <span className="text-[10.5px] font-semibold text-brand-700 bg-brand-500/10 px-2 py-0.5 rounded-full">Verified</span>}
               </div>
-              <div>
-                <div className="flex items-center space-x-1.5">
-                  <h4 
-                    onClick={() => onOpenProfile?.(post.poster)}
-                    className="font-bold text-slate-950 hover:text-brand-600 cursor-pointer transition-colors"
-                  >
-                    {post.poster.name}
-                  </h4>
-                  {post.poster.verified && (
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300/50">
-                      ✔ Verified Agent
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-500">{post.poster.headline}</p>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
-                  <span 
-                    onClick={() => onOpenProfile?.(post.poster)}
-                    className="text-amber-600 font-bold cursor-pointer hover:underline"
-                  >
-                    ★ {post.poster.rating.toFixed(1)} ({post.poster.reviewCount} reviews)
-                  </span>
-                  <span>•</span>
-                  {(() => {
-                    const posterTierDef = TIER_DEFINITIONS[(post.poster.tier ?? 0) as 0 | 1 | 2] || TIER_DEFINITIONS[0];
-                    return (
-                      <span 
-                        onClick={() => onOpenProfile?.(post.poster)}
-                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
-                          post.poster.tier === 2
-                            ? 'text-amber-800 bg-amber-50 border border-amber-300 hover:bg-amber-100'
-                            : post.poster.tier === 1
-                            ? 'text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100'
-                            : 'text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200'
-                        }`}
-                        title={`Role: ${posterTierDef.title}`}
-                      >
-                        <Award className="w-3 h-3 text-current" />
-                        <span>{posterTierDef.title}</span>
-                      </span>
-                    );
-                  })()}
-                </div>
+              {post.poster.headline && <p className="text-xs text-slate-500 truncate">{post.poster.headline}</p>}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-500 mt-0.5">
+                <span className="inline-flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  {post.poster.rating.toFixed(1)} ({post.poster.reviewCount} reviews)
+                </span>
+                <span className="inline-flex items-center gap-1" title={`Role: ${tierDef.title}`}>
+                  <Award className="w-3 h-3" />
+                  {tierDef.title}
+                </span>
               </div>
             </div>
-
-            <div className="flex items-center space-x-2">
-              <button
-                id={`btn-detail-order-now-${post.id}`}
-                type="button"
-                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } if (isOwner) { setIsBuyModalOpen(true); return; } setIsChooserOpen(true); }}
-                className="inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer backdrop-blur-md border border-emerald-400/40"
-                title="Purchase or book this listing directly"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Buy / Book Now</span>
-              </button>
-
-              <button
-                id={`btn-detail-contact-me-${post.id}`}
-                type="button"
-                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsContactOpen(true); }}
-                className="glass-button-primary inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Contact</span>
-              </button>
-            </div>
+            <button
+              id={`btn-detail-contact-me-${post.id}`}
+              type="button"
+              onClick={openContact}
+              aria-label="Message the seller"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 h-10 w-10 sm:w-auto sm:px-4 rounded-full bg-slate-900/[0.05] hover:bg-slate-900/[0.09] text-slate-800 text-[13px] font-semibold cursor-pointer transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span className="hidden sm:inline">Message</span>
+            </button>
           </div>
 
           {/* Pay securely: naira (Paystack) or Hive, always into AgentsHQ escrow */}
           {!isOwner && (post.poster.acceptsNgn || post.poster.acceptsHive) && (
-            <div id="pay-options" className="rounded-[22px] p-1.5 bg-[#e11d2e] grid grid-cols-2 gap-1.5">
-              <button
-                id="btn-pay-with-ngn"
-                type="button"
-                disabled={!post.poster.acceptsNgn}
-                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsNgnPayOpen(true); }}
-                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-[#ffe4e6] text-[#e11d2e] text-left cursor-pointer hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <span className="w-9 h-9 rounded-xl bg-[#e11d2e] text-[#ffe4e6] flex items-center justify-center shrink-0 font-black transition-transform group-hover:-rotate-6">₦</span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-black">Pay with NGN</span>
-                  <span className="block text-[10px] opacity-70 truncate">{post.poster.acceptsNgn ? 'Card · transfer · USSD' : 'Not available'}</span>
-                </span>
-              </button>
-              <button
-                id="btn-pay-with-hive"
-                type="button"
-                disabled={!post.poster.acceptsHive}
-                onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsHivePayOpen(true); }}
-                className="group flex items-center gap-2.5 p-3 rounded-[18px] bg-white/10 text-white text-left cursor-pointer hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <span className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 transition-transform group-hover:-rotate-6">
-                  <HiveMark className="w-5 h-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-black">Pay with Hive</span>
-                  <span className="block text-[10px] text-white/70 truncate">{post.poster.acceptsHive ? 'HBD or HIVE' : 'Not available'}</span>
-                </span>
-              </button>
-              <p className="col-span-2 px-2 pb-1 pt-0.5 text-[10px] text-white/70 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#ffe4e6] shrink-0" /> You pay AgentsHQ Escrow, never the seller directly. Released after you confirm delivery.
+            <div id="pay-options" className="rise-in [animation-delay:140ms] rounded-[24px] p-1.5 bg-brand-500/[0.07] ring-1 ring-brand-500/15">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <button
+                  id="btn-pay-with-ngn"
+                  type="button"
+                  disabled={!post.poster.acceptsNgn}
+                  onClick={() => {
+                    if (isGuest) return onRequireAuth?.();
+                    setIsNgnPayOpen(true);
+                  }}
+                  className="pay-tile group flex items-center gap-2.5 p-3 rounded-[19px] bg-white text-left cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-18px_rgba(15,23,42,0.5)] transition-all disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                >
+                  <span className="w-10 h-10 rounded-2xl bg-[#ffe4e6] text-[#e11d2e] flex items-center justify-center shrink-0 text-lg font-black transition-transform duration-500 group-hover:-rotate-6">₦</span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold text-[var(--ink)]">Pay with NGN</span>
+                    <span className="block text-[10.5px] text-slate-500 truncate">{post.poster.acceptsNgn ? 'Card · transfer · USSD' : 'Not available'}</span>
+                  </span>
+                </button>
+                <button
+                  id="btn-pay-with-hive"
+                  type="button"
+                  disabled={!post.poster.acceptsHive}
+                  onClick={() => {
+                    if (isGuest) return onRequireAuth?.();
+                    setIsHivePayOpen(true);
+                  }}
+                  className="group flex items-center gap-2.5 p-3 rounded-[19px] bg-[#e11d2e] text-white text-left cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-16px_rgba(225,29,46,0.8)] transition-all disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                >
+                  <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:-rotate-6">
+                    <HiveMark className="w-5 h-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold">Pay with Hive</span>
+                    <span className="block text-[10.5px] text-white/75 truncate">{post.poster.acceptsHive ? 'HBD or HIVE' : 'Not available'}</span>
+                  </span>
+                </button>
+              </div>
+              <p className="px-2.5 pt-2 pb-1 text-[11px] text-slate-600 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-brand-600 shrink-0" /> You pay AgentsHQ Escrow, never the seller directly. Released after you confirm delivery.
               </p>
             </div>
           )}
@@ -545,136 +546,114 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           {/* On-chain registry record */}
           <ChainRecordPanel post={post} />
 
-          {/* Optional Affiliate Commission Announcement */}
+          {/* Referral commission */}
           <CommissionBanner post={post} variant="detail" />
 
           {/* Description */}
-          <div>
-            <h3 className="text-sm font-bold text-brand-600 uppercase tracking-wider mb-2">
-              About this Listing
-            </h3>
-            <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
-              {post.description}
-            </p>
-          </div>
+          {post.description && (
+            <section data-reveal>
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink)] mb-2">About this listing</h3>
+              <p className="text-[14.5px] sm:text-[15px] text-slate-600 leading-relaxed whitespace-pre-line">{post.description}</p>
+            </section>
+          )}
 
-          {/* Key Features & Amenities */}
-          <div>
-            <h3 className="text-sm font-bold text-brand-600 uppercase tracking-wider mb-2.5">
-              Features & Amenities
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {post.features.map((feature, i) => (
-                <div
-                  key={i}
-                  className="flex items-center space-x-2.5 p-2.5 rounded-xl glass-card border border-white/60 text-xs font-semibold text-slate-800"
-                >
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{feature}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* Features */}
+          {post.features.length > 0 && (
+            <section data-reveal>
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink)] mb-2.5">Features & amenities</h3>
+              <div className="flex flex-wrap gap-2">
+                {post.features.map((feature, i) => (
+                  <span key={i} className="inline-flex items-center gap-1.5 h-9 pl-2 pr-3.5 rounded-full bg-white ring-1 ring-[var(--hairline)] text-[13px] font-medium text-slate-700">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/12 text-emerald-600 flex items-center justify-center">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    {feature}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
-          {/* Active Referral Credit Banner */}
+          {/* Active referral credit */}
           {activeReferral && (
-            <div className="p-3.5 rounded-2xl glass-panel-subtle border border-emerald-300/80 flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center space-x-2 text-emerald-900 font-medium">
+            <div className="p-3.5 rounded-[20px] bg-emerald-500/[0.07] ring-1 ring-emerald-500/25 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-900 font-medium">
                 <Users className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  Referred by <strong>{activeReferral.name}</strong> (Code: <code className="font-bold text-emerald-700">{activeReferral.code}</code>).
-                  Purchasing records an Affiliate Sale for them!
+                  Referred by <strong>{activeReferral.name}</strong> (Code: <code className="font-bold text-emerald-700">{activeReferral.code}</code>). Purchasing records an Affiliate Sale for them!
                 </span>
               </div>
-              <span className="text-[10px] font-black uppercase text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded shrink-0">
-                Affiliate Tagged
-              </span>
+              <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-500/15 px-2 py-0.5 rounded-full shrink-0">Affiliate tagged</span>
             </div>
           )}
 
-          {/* Purchased Success Banner */}
+          {/* Order placed */}
           {purchased && (
-            <div className="p-3.5 rounded-2xl bg-emerald-600 text-white flex items-center justify-between text-xs animate-in zoom-in-95">
-              <div className="flex items-center space-x-2">
-                <Check className="w-5 h-5 text-emerald-200" />
-                <div>
-                  <strong className="block font-black">Order Placed & Affiliate Recorded!</strong>
-                  <span>{post.poster.name} has been notified that {activeReferral ? activeReferral.name : 'a partner agent'} referred you.</span>
-                </div>
+            <div className="p-3.5 rounded-[20px] bg-emerald-600 text-white flex items-center gap-2 text-xs rise-in">
+              <Check className="w-5 h-5 text-emerald-200 shrink-0" />
+              <div>
+                <strong className="block font-semibold">Order placed & affiliate recorded!</strong>
+                <span>
+                  {post.poster.name} has been notified that {activeReferral ? activeReferral.name : 'a partner agent'} referred you.
+                </span>
               </div>
             </div>
           )}
 
-          {/* Trust Guarantee Box */}
-          <div className="p-3.5 rounded-2xl glass-card border border-white/60 flex items-center space-x-3 text-xs text-slate-600">
-            <ShieldCheck className="w-6 h-6 text-brand-600 shrink-0" />
+          {/* Stay safe */}
+          <div className="p-4 rounded-[20px] bg-slate-900/[0.035] flex items-start gap-3 text-[12.5px] text-slate-600">
+            <ShieldCheck className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-slate-900 block">Stay safe</span>
-              Pay only through AgentsHQ checkout (NGN or Hive): your money is held in escrow until you confirm delivery.
-              Never send money straight to a seller's bank account or wallet.
+              <span className="font-semibold text-slate-900 block">Stay safe</span>
+              Pay only through AgentsHQ checkout (NGN or Hive): your money is held in escrow until you confirm delivery. Never send money straight to a seller's bank account or wallet.
             </div>
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="p-3 sm:p-5 glass-panel-subtle border-t border-white/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
-          <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={() => onLikeToggle(post.id)}
-              className={`flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                hasLiked
-                  ? 'glass-pill !text-brand-600 !border-brand-300'
-                  : 'glass-button text-slate-700 hover:text-brand-600'
-              }`}
-              title={hasLiked ? 'You liked this listing' : 'Like this listing'}
-            >
-              <Heart className={`w-4 h-4 ${hasLiked ? 'fill-brand-600 text-brand-600' : ''}`} />
-              <span>{post.likesCount}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onBookmarkToggle?.(post.id)}
-              className={`flex items-center justify-center w-10 h-10 rounded-xl transition-all cursor-pointer ${
-                post.isBookmarked
-                  ? 'glass-pill text-amber-600 border border-amber-300'
-                  : 'glass-button text-slate-700 hover:text-amber-600'
-              }`}
-              title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
-            >
-              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-amber-500 text-amber-600' : ''}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsShareOpen(true)}
-              className="glass-button flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>Share Link</span>
-            </button>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } if (isOwner) { setIsBuyModalOpen(true); return; } setIsChooserOpen(true); }}
-              className="flex-1 sm:flex-none flex items-center justify-center space-x-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer whitespace-nowrap backdrop-blur-md border border-emerald-400/40"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span>Buy / Book Now</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { if (isGuest) { onRequireAuth?.(); return; } setIsContactOpen(true); }}
-              className="glass-button-primary flex-1 sm:flex-none flex items-center justify-center space-x-2 px-3 sm:px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all active:scale-97 cursor-pointer whitespace-nowrap"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Contact Me</span>
-            </button>
-          </div>
+        {/* Sticky action bar */}
+        <div className="detail-actions px-3 sm:px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-[var(--hairline)] flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onLikeToggle(post.id)}
+            aria-pressed={!!hasLiked}
+            className={`h-11 shrink-0 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold transition-all cursor-pointer ring-1 ${
+              hasLiked ? 'bg-[#e11d2e] text-white ring-[#e11d2e]' : 'bg-white text-slate-700 ring-[var(--hairline)] hover:text-brand-600'
+            }`}
+            title={hasLiked ? 'You liked this listing' : 'Like this listing'}
+          >
+            <Heart className={`w-4 h-4 ${hasLiked ? 'fill-current' : ''}`} />
+            <span>{post.likesCount}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onBookmarkToggle?.(post.id)}
+            className={`w-11 h-11 shrink-0 rounded-full inline-flex items-center justify-center transition-all cursor-pointer ring-1 ${
+              post.isBookmarked ? 'bg-[#ffe4e6] text-[#e11d2e] ring-[#fecdd3]' : 'bg-white text-slate-700 ring-[var(--hairline)] hover:text-brand-600'
+            }`}
+            title={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+            aria-label={post.isBookmarked ? 'Remove from Saved' : 'Save for later'}
+          >
+            <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-current' : ''}`} />
+          </button>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={openContact}
+            className="hidden min-[360px]:inline-flex sm:hidden w-11 h-11 shrink-0 rounded-full items-center justify-center bg-slate-900/[0.06] text-slate-800 cursor-pointer"
+            aria-label="Message the seller"
+          >
+            <MessageCircle className="w-4 h-4" />
+          </button>
+          <button
+            id={`btn-detail-order-now-${post.id}`}
+            type="button"
+            onClick={openBuy}
+            className="glass-button-primary shrink-0 h-11 pl-4 pr-5 rounded-full inline-flex items-center gap-2 text-white text-[13.5px] font-semibold cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+            title="Purchase or book this listing directly"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            Buy / Book Now
+          </button>
         </div>
       </div>
 
