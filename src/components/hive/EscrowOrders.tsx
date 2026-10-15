@@ -68,15 +68,15 @@ export const EscrowOrders: React.FC = () => {
   const shown = (orders || []).filter((o) => tab === 'all' || o.role === tab);
 
   return (
-    <div id="escrow-orders" className="rounded-[28px] border border-white/70 bg-white/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] overflow-hidden">
-      <div className="px-4 py-3 flex items-center justify-between border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center">
-            <Lock className="w-3.5 h-3.5 text-white" />
+    <div id="escrow-orders" className="rounded-[26px] bg-white ring-1 ring-[var(--hairline)] shadow-[0_18px_40px_-32px_rgba(15,23,42,0.5)] overflow-hidden">
+      <div className="px-4 py-3.5 flex items-center justify-between border-b border-[var(--hairline)]">
+        <div className="flex items-center gap-2.5">
+          <span className="w-10 h-10 rounded-2xl bg-[#0b0f19] flex items-center justify-center">
+            <Lock className="w-4 h-4 text-white" />
           </span>
           <div>
-            <p className="text-sm font-black text-slate-900 leading-tight">Escrow orders</p>
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[15px] font-semibold tracking-[-0.02em] text-slate-900 leading-tight">Escrow orders</p>
+            <p className="text-[11px] text-slate-500">
               Protected by AgentsHQ escrow ·{' '}
               <a href="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
                 Refund policy
@@ -84,40 +84,45 @@ export const EscrowOrders: React.FC = () => {
             </p>
           </div>
         </div>
-        <button type="button" onClick={load} aria-label="Refresh" className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+        <button type="button" onClick={load} aria-label="Refresh" className="w-9 h-9 rounded-full ring-1 ring-[var(--hairline)] hover:bg-slate-50 flex items-center justify-center cursor-pointer transition-transform hover:rotate-90 duration-500">
           <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
         </button>
       </div>
 
-      <div className="px-4 pt-3 flex gap-1.5">
+      <div className="px-4 pt-3">
+        <div className="segmented inline-flex" role="group" aria-label="Order type">
         {(['all', 'buyer', 'seller'] as const).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`px-3 py-1 rounded-full text-[11px] font-black cursor-pointer ${tab === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+            aria-pressed={tab === t}
+            className="cursor-pointer"
           >
             {t === 'all' ? 'All' : t === 'buyer' ? 'Purchases' : 'Sales'}
           </button>
         ))}
+        </div>
       </div>
 
       <div className="p-4 space-y-2.5">
         {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-        {!orders && <div className="h-14 rounded-xl bg-slate-100 animate-pulse" />}
-        {orders && !shown.length && <p className="text-xs text-slate-500 text-center py-4">No escrow orders yet.</p>}
+        {!orders && <div className="h-20 rounded-[20px] bg-slate-100 animate-pulse" />}
+        {orders && !shown.length && <p className="text-[13px] text-slate-500 text-center py-6">No escrow orders yet.</p>}
 
         {shown.map((o) => {
           const expanded = open === o.id;
           const done = new Set<string>(o.events.map((e) => e.type));
           const active = ['held', 'disputed'].includes(o.status);
           const extra = o.events.filter((e) => EVENT_LABEL[e.type]);
+          // Furthest step reached, for the progress bar on the closed card.
+          const stage = STEPS.reduce((acc, st, n) => (st.types.some((t) => done.has(t)) ? n : acc), 0);
           return (
-            <div key={o.id} className="escrow-order rounded-2xl border border-slate-200 bg-white overflow-hidden">
-              <button type="button" onClick={() => setOpen(expanded ? null : o.id)} className="w-full flex items-center gap-3 p-3 text-left cursor-pointer hover:bg-slate-50">
-                {o.listingImage ? <img src={o.listingImage} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" decoding="async" /> : <span className="w-11 h-11 rounded-xl bg-slate-100 shrink-0" />}
+            <div key={o.id} className={`escrow-order rounded-[20px] ring-1 bg-white overflow-hidden transition-shadow duration-500 ${expanded ? 'ring-slate-300 shadow-[0_18px_36px_-26px_rgba(15,23,42,0.6)]' : 'ring-[var(--hairline)]'}`}>
+              <button type="button" onClick={() => setOpen(expanded ? null : o.id)} aria-expanded={expanded} className="w-full flex items-center gap-3 p-3 text-left cursor-pointer hover:bg-slate-50/70 transition-colors">
+                {o.listingImage ? <img src={o.listingImage} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" loading="lazy" decoding="async" /> : <span className="w-14 h-14 rounded-2xl bg-slate-100 shrink-0" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-black text-slate-900 truncate">{o.listingTitle}</span>
+                  <span className="block text-[13.5px] font-semibold tracking-[-0.01em] text-slate-900 truncate">{o.listingTitle}</span>
                   <span className="block text-[11px] text-slate-500 truncate">
                     {o.role === 'buyer' ? `From ${o.sellerName}` : `To ${o.buyerName}`} · {o.token === 'NGN' ? formatMoney(Number(o.amount), 'NGN') : `${o.amount} ${o.token}`}
                   </span>
@@ -128,6 +133,16 @@ export const EscrowOrders: React.FC = () => {
                       {o.chain === 'ngn' ? 'Naira' : 'Hive'}
                     </span>
                   </span>
+                  {/* Progress: placed → paid → sent → received → settled */}
+                  <span className="flex items-center gap-1 mt-2" aria-label={`Step ${stage + 1} of 5`}>
+                    {[0, 1, 2, 3, 4].map((n) => (
+                      <span
+                        key={n}
+                        style={{ transitionDelay: `${n * 80}ms` }}
+                        className={`h-1 flex-1 rounded-full transition-colors duration-500 ${n <= stage ? (o.status === 'refunded' || o.status === 'disputed' ? 'bg-amber-500' : 'bg-[#e11d2e]') : 'bg-slate-200'}`}
+                      />
+                    ))}
+                  </span>
                 </span>
                 <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ${expanded ? 'rotate-180' : ''}`} />
               </button>
@@ -135,8 +150,8 @@ export const EscrowOrders: React.FC = () => {
               {expanded && (
                 <div className="px-3 pb-3 space-y-3">
                   {active && (
-                    <div className="flex items-start gap-2 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-[11px] text-violet-900">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-violet-600" />
+                    <div className="flex items-start gap-2 p-3 rounded-2xl bg-brand-500/[0.06] ring-1 ring-brand-500/15 text-[11.5px] text-slate-700">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-brand-600" />
                       <span>
                         {o.role === 'buyer'
                           ? 'Your money is held safely by AgentsHQ. It goes to the seller only after you confirm delivery and an admin approves, or back to you if there is a problem.'
@@ -188,8 +203,8 @@ export const EscrowOrders: React.FC = () => {
                       const hit = s.types.some((t) => done.has(t));
                       return (
                         <li key={s.label} className="pl-4 relative">
-                          <span className={`absolute -left-[7px] top-0.5 w-3 h-3 rounded-full border-2 ${hit ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-slate-300'}`} />
-                          <p className={`text-[11px] font-black ${hit ? 'text-slate-900' : 'text-slate-400'}`}>{s.label}</p>
+                          <span className={`absolute -left-[7px] top-0.5 w-3 h-3 rounded-full border-2 transition-colors duration-500 ${hit ? 'bg-[#e11d2e] border-[#e11d2e] shadow-[0_0_0_4px_rgba(225,29,46,0.15)]' : 'bg-white border-slate-300'}`} />
+                          <p className={`text-[12px] font-semibold ${hit ? 'text-slate-900' : 'text-slate-400'}`}>{s.label}</p>
                           {evs.map((ev, i) => (
                             <p key={i} className="text-[10px] text-slate-500 flex flex-wrap items-center gap-x-2">
                               {when(ev.at)}
@@ -271,7 +286,7 @@ export const EscrowOrders: React.FC = () => {
                         type="button"
                         disabled={busy === o.id || o.buyerConfirmation?.status === 'received'}
                         onClick={() => act(o.id, () => confirmEscrowOrder(o.id, 'received'))}
-                        className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                       >
                         <PackageCheck className="w-3.5 h-3.5" /> {o.buyerConfirmation?.status === 'received' ? 'Marked received' : 'I received it'}
                       </button>
@@ -279,7 +294,7 @@ export const EscrowOrders: React.FC = () => {
                         type="button"
                         disabled={busy === o.id || o.buyerConfirmation?.status === 'not_received'}
                         onClick={() => act(o.id, () => confirmEscrowOrder(o.id, 'not_received'))}
-                        className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-red-200 text-red-700 hover:bg-red-50 text-[11px] font-black cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full bg-white ring-1 ring-red-200 text-red-700 hover:bg-red-50 text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                       >
                         <PackageX className="w-3.5 h-3.5" /> Not received
                       </button>
@@ -293,14 +308,14 @@ export const EscrowOrders: React.FC = () => {
                         onChange={(e) => setNote(e.target.value)}
                         maxLength={280}
                         placeholder="Optional: courier, tracking number or pickup note"
-                        className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
+                        className="w-full text-[13px] glass-input rounded-full px-4 h-11 text-slate-900"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={busy === o.id}
                           onClick={() => act(o.id, () => confirmEscrowOrder(o.id, 'sent', note)).then((ok) => ok && setNote(''))}
-                          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-50"
+                          className="btn-ink inline-flex items-center justify-center gap-1.5 h-11 rounded-full text-[12.5px] font-semibold cursor-pointer disabled:opacity-50"
                         >
                           <Truck className="w-3.5 h-3.5" /> Mark sent
                         </button>
@@ -308,7 +323,7 @@ export const EscrowOrders: React.FC = () => {
                           type="button"
                           disabled={busy === o.id}
                           onClick={() => act(o.id, () => confirmEscrowOrder(o.id, 'delivered', note)).then((ok) => ok && setNote(''))}
-                          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-black cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full bg-white ring-1 ring-[var(--hairline)] text-slate-800 hover:bg-slate-50 text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                         >
                           <PackageCheck className="w-3.5 h-3.5" /> Mark delivered
                         </button>
@@ -356,13 +371,13 @@ export const EscrowOrders: React.FC = () => {
                         </div>
                       </div>
                     ) : (
-                      <button type="button" onClick={() => setDisputeFor(o.id)} className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold text-red-600 hover:bg-red-50 cursor-pointer">
+                      <button type="button" onClick={() => setDisputeFor(o.id)} className="w-full inline-flex items-center justify-center gap-1.5 h-10 rounded-full text-[12px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer transition-colors">
                         <ShieldAlert className="w-3.5 h-3.5" /> Report a problem / open dispute
                       </button>
                     )
                   )}
                   {o.role === 'buyer' && (o.status === 'awaiting_payment' || o.status === 'confirming') && (
-                    <button type="button" onClick={() => setResume(o)} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer">
+                    <button type="button" onClick={() => setResume(o)} className="glass-button-primary w-full h-11 rounded-full text-white text-[13px] font-semibold cursor-pointer">
                       {o.status === 'confirming' ? 'View payment' : 'Continue payment'}
                     </button>
                   )}

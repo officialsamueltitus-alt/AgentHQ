@@ -343,6 +343,17 @@
 .hub-tile:hover { transform: translateY(-5px); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 40px 60px -34px rgba(15, 23, 42, 0.6); }
 @media (hover: none) { .hub-tile:hover { transform: none; } }
 
+/* Profile + wallet */
+.profile-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 24px 60px -40px rgba(15, 23, 42, 0.5);
+}
+.profile-avatar { --tw-ring-color: #fff; }
+.wallet-balance {
+  background: radial-gradient(130% 120% at 100% 0%, #3b0a14 0%, #0b0f19 55%, #05070d 100%);
+  box-shadow: 0 30px 60px -36px rgba(11, 15, 25, 0.9);
+}
+
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
   display: inline-flex;
@@ -524,7 +535,8 @@ html.dark .post-fab { border-color: #070b14; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
-.page-in { animation: pageIn 0.55s var(--ease-out) both; }
+/* "backwards", not "both": holding the end frame would leave a transform that traps fixed pop-ups inside the page. */
+.page-in { animation: pageIn 0.55s var(--ease-out) backwards; }
 
 /* Heart "pop" when liked */
 @keyframes heartPop {
@@ -815,6 +827,9 @@ html.dark .card-chip, html.dark .card-round { background: rgba(10, 15, 28, 0.72)
 html.dark .commission-note { color: rgba(167, 243, 208, 0.72); }
 html.dark .menu-cat-active { background: rgba(239, 68, 68, 0.14); }
 html.dark .menu-cat-active .text-brand-700 { color: #fca5a5; }
+html.dark .profile-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px -40px rgba(0, 0, 0, 0.9); }
+html.dark .profile-avatar { --tw-ring-color: #111a2c; }
+html.dark .wallet-balance { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 60px -36px rgba(0, 0, 0, 0.9); }
 html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
 html.dark .detail-sheet { background: #0b1120; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.9); }
 html.dark .detail-actions { background: rgba(11, 17, 32, 0.88); }
