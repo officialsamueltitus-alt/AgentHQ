@@ -330,6 +330,8 @@ html.dark .post-fab { border-color: #070b14; }
   mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 75%);
 }
 .hero-fan {
+  translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 8px);
+  transition: translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   --card-w: clamp(84px, 22vw, 188px);
   --card-h: calc(var(--card-w) * 1.2);
   --step: clamp(44px, 11.5vw, 118px);
@@ -406,6 +408,7 @@ html.dark .post-fab { border-color: #070b14; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fan-card, .fan-bubble { transition: none !important; }
+  .hero-fan { translate: none; transition: none; }
   .hero-fan.is-spread .fan-bubble { animation: none; }
 }
 
@@ -738,11 +741,7 @@ html.dark .bg-white\/80 { background-color: rgba(23, 31, 49, 0.78); }
 html.dark .bg-slate-900\/\[0\.045\],
 html.dark .bg-slate-900\/\[0\.05\],
 html.dark .bg-slate-900\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.07); }
-html.dark #feed-hero {
-  background: linear-gradient(160deg, rgba(23, 31, 49, 0.85), rgba(12, 17, 30, 0.85));
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -40px rgba(0, 0, 0, 0.8);
-}
+html.dark .hero-grain { background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px); }
 html.dark .hero-ink-btn { background: #f8fafc; color: #0b0f19; }
 html.dark .fan-bubble-ink { background: #f8fafc; color: #0b0f19; }
 html.dark .hdr-icon.hdr-icon { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); }

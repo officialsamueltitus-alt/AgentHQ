@@ -768,8 +768,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           {/* Active Tab Routing */}
           {activeTab === 'feed' && (
             <div id="feed-view-container" className="space-y-6 page-in">
-              {/* Rotating updates (three banners, editable in /admin) */}
-              {!!siteSettings?.banners?.length && <UpdatesBanner banners={siteSettings.banners} />}
               {/* Hero */}
               {selectedCategory === 'all' && !searchQuery && (
                 <FeedHero
@@ -779,6 +777,9 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                   onOpenPost={handleOpenDetail}
                 />
               )}
+
+              {/* Rotating updates (three banners, editable in /admin), under the hero */}
+              {!!siteSettings?.banners?.length && <UpdatesBanner banners={siteSettings.banners} />}
 
               {/* Results bar + type filter (iOS segmented control) */}
               <div id="feed-grid" className="scroll-mt-40 flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-3">
