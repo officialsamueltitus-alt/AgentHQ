@@ -5,7 +5,7 @@ import { useCurrency, formatMoney } from '../utils/currency';
 
 // What a promoter earns for bringing a buyer/tenant/client — shown so the amount is clear
 // at a glance: "Earn ₦50,000", with the equivalent in the visitor's currency and any note.
-export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 'detail' }> = ({ post, variant = 'card' }) => {
+export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 'detail' | 'chip' }> = ({ post, variant = 'card' }) => {
   const { currency, convert, hiveLive } = useCurrency();
   const amount = post.affiliateCommissionAmount;
   const code = post.affiliateCommissionCurrency;
@@ -15,6 +15,22 @@ export const CommissionBanner: React.FC<{ post: ListingPost; variant?: 'card' | 
   const earn = amount && code ? formatMoney(amount, code) : null;
   const equivalent = amount && code && currency !== code && (currency !== 'HIVE' || hiveLive) ? formatMoney(convert(amount, code, currency), currency) : null;
   const note = post.affiliateCommission;
+
+  // One slim line for listing cards.
+  if (variant === 'chip') {
+    return (
+      <span className="mt-2.5 inline-flex max-w-full items-center gap-1.5 h-7 pl-1 pr-2.5 rounded-full bg-emerald-500/[0.09] text-emerald-800 text-[11.5px] font-semibold" title="Referral commission: paid by the poster to anyone who brings a paying buyer, tenant or client">
+        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+          <Sparkles className="w-3 h-3" />
+        </span>
+        <span className="truncate">
+          {earn ? `Earn ${earn}` : note}
+          {equivalent && <span className="chip-sub font-medium text-emerald-700/70"> ≈ {equivalent}</span>}
+          <span className="chip-sub font-medium text-emerald-700/70"> · refer & earn</span>
+        </span>
+      </span>
+    );
+  }
 
   if (variant === 'detail') {
     return (

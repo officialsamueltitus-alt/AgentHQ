@@ -243,20 +243,24 @@
   padding: 4px;
   gap: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 0 1px var(--hairline);
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 6px 16px -12px rgba(15, 23, 42, 0.35);
 }
 .segmented > button,
 .segmented > a {
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 7px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--ink-2);
   transition: background 0.35s var(--ease-out), color 0.25s ease, box-shadow 0.35s var(--ease-out), transform 0.3s var(--ease-out);
 }
 .segmented > button:hover,
 .segmented > a:hover { color: var(--ink); }
+@media (max-width: 639px) {
+  .segmented > button,
+  .segmented > a { padding: 7px 11px; }
+}
 .segmented > button[aria-pressed='true'],
 .segmented > a[aria-current='page'] {
   background: #e11d2e;
@@ -289,6 +293,30 @@
   background: rgba(15, 23, 42, 0.82);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+/* Listing cards (gallery style): white card, big photo, price pill on the photo. */
+.listing-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 18px 40px -30px rgba(15, 23, 42, 0.45);
+  transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.listing-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 40px 60px -34px rgba(15, 23, 42, 0.5);
+}
+@media (hover: none) { .listing-card:hover { transform: none; } }
+.card-chip,
+.card-round {
+  background: rgba(255, 255, 255, 0.86);
+  color: #0b0f19;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.5);
+}
+.card-price {
+  background: #fff;
+  color: #0b0f19;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
 }
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
@@ -514,7 +542,7 @@ html.is-scrolled #app-header-shell { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7
 @media (prefers-reduced-motion: reduce) {
   .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after, .post-fab-ring { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .zoom-photo:hover img, .glass-card-hover:hover { transform: none !important; }
+  .zoom-photo:hover img, .glass-card-hover:hover, .listing-card:hover { transform: none !important; }
   :where(button:not(:disabled)):active { transform: none; }
 }
 
@@ -755,6 +783,12 @@ html.dark { --sheet: #0b1120; --backdrop: #04070d; }
 }
 html.dark .hdr-search { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); color: #f1f5f9; }
 html.dark .nav-dot { background: #f87171; }
+html.dark .listing-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -30px rgba(0, 0, 0, 0.9); }
+html.dark .listing-card:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 60px -34px rgba(0, 0, 0, 0.95); }
+html.dark .listing-card .ring-white { --tw-ring-color: #111a2c; }
+html.dark .card-chip, html.dark .card-round { background: rgba(10, 15, 28, 0.72); color: #f1f5f9; }
+html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
+html.dark .card-price { background: #f8fafc; color: #0b0f19; }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 
 html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }
