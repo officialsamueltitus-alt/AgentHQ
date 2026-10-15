@@ -118,7 +118,9 @@ export const Header: React.FC<HeaderProps> = ({
     </div>
   );
 
-  const iconBtn = 'relative w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-900/[0.05] transition-colors cursor-pointer shrink-0';
+  // Round white icon buttons with a hairline ring, as in the reference layout.
+  const iconBtn =
+    'hdr-icon relative w-9 h-9 rounded-full flex items-center justify-center bg-white text-slate-600 ring-1 ring-slate-900/[0.07] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.35)] hover:text-slate-950 hover:-translate-y-px transition-all duration-300 cursor-pointer shrink-0';
 
   // One slim row: logo · (desktop) nav links · search · currency · notifications · menu · (desktop) Post.
   return (
@@ -126,6 +128,9 @@ export const Header: React.FC<HeaderProps> = ({
       <div id="app-header-shell" className="liquid-glass pointer-events-auto max-w-7xl mx-auto rounded-2xl lg:rounded-full h-14 pl-2.5 pr-1.5 sm:pl-3.5 sm:pr-2 flex items-center gap-1.5 sm:gap-3">
         <button type="button" onClick={() => goTab('feed')} className="flex items-center shrink-0 cursor-pointer group" aria-label="AgentsHQ home">
           <img src="/logo.png" alt="AgentsHQ" className="h-7 sm:h-8 w-auto group-hover:scale-105 transition-transform duration-500" />
+          <span id="header-wordmark" className="hidden xl:inline ml-2 font-display text-[19px] !font-bold text-[var(--ink)]">
+            AgentsHQ
+          </span>
         </button>
 
         {setActiveTab && (
@@ -139,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         <div className="flex-1 min-w-0 lg:max-w-xs lg:ml-auto">{searchBox('input-global-search', 'Search AgentsHQ…')}</div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenSideMenu && (
             <button
               id="btn-header-categories"
@@ -158,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="btn-header-currency"
               type="button"
               onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-              className="h-9 px-2 rounded-full inline-flex items-center gap-1 text-slate-700 text-xs font-bold hover:bg-slate-900/[0.05] transition-colors cursor-pointer"
+              className="hdr-icon h-9 min-w-9 px-2 sm:px-2.5 rounded-full inline-flex items-center justify-center gap-1 bg-white ring-1 ring-slate-900/[0.07] shadow-[0_4px_10px_-6px_rgba(15,23,42,0.35)] text-slate-700 text-xs font-bold hover:-translate-y-px transition-all duration-300 cursor-pointer"
               title={`Current Currency: ${activeConfig.name} (${activeConfig.code})`}
               aria-label="Change currency"
             >

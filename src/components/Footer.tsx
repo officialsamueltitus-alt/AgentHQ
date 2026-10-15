@@ -116,9 +116,9 @@ export const SiteFooter: React.FC<{ onNavigate?: (tab: 'feed' | 'explore' | 'pri
             textLength="990"
             lengthAdjust="spacingAndGlyphs"
             fill="url(#footer-wordmark)"
-            style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 150, fontStretch: '125%', letterSpacing: '-0.01em' }}
+            style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 160, letterSpacing: '-0.05em' }}
           >
-            AGENTSHQ
+            AgentsHQ
           </text>
         </svg>
       </div>

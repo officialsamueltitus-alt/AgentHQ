@@ -35,7 +35,7 @@
   --color-brand-800: var(--color-red-800);
   --color-brand-900: var(--color-red-900);
   --color-brand-950: var(--color-red-950);
-  --font-display: 'Archivo', 'Outfit', system-ui, sans-serif;
+  --font-display: 'Inter Tight', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 :root {
@@ -48,7 +48,7 @@
   /* Accent: soft red tint used for chips and highlights on white */
   --accent: #ffe4e6;
   --accent-ink: #e11d2e;
-  --canvas: #f4f4f7;
+  --canvas: #f1f1f4;
   --surface: #ffffff;
   --radius-xl: 28px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -64,9 +64,9 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42rem 30rem at 0% -5%, rgba(255, 77, 94, 0.16), transparent 60%),
-    radial-gradient(38rem 28rem at 105% 0%, rgba(124, 58, 237, 0.12), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 110%, rgba(245, 158, 11, 0.10), transparent 60%),
+    radial-gradient(48rem 34rem at 50% -12%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(40rem 30rem at 0% 10%, rgba(255, 77, 94, 0.07), transparent 60%),
+    radial-gradient(40rem 30rem at 100% 20%, rgba(148, 163, 184, 0.12), transparent 60%),
     var(--canvas);
 }
 
@@ -243,14 +243,12 @@
   box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.6);
 }
 
-/* Oversized wide display type (THE ART OF … style) */
+/* Big, tight, sentence-case display type */
 .font-display {
   font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.015em;
-  line-height: 0.92;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 }
 .display-gradient {
   background: linear-gradient(120deg, #0b0f19 15%, #e11d2e 50%, #ef4444 100%);
@@ -302,6 +300,92 @@
 .post-fab-ring { animation: fabRing 2.8s var(--ease-out) infinite; }
 html.dark .menu-cat-icon { background: #fff; color: #e11d2e; }
 html.dark .post-fab { border-color: #070b14; }
+
+/* ---------- Homepage hero: fanned stack of listing cards ---------- */
+.hero-grain {
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+  background-size: 3px 3px;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 75%);
+}
+.hero-fan {
+  --card-w: clamp(84px, 22vw, 188px);
+  --card-h: calc(var(--card-w) * 1.2);
+  --step: clamp(44px, 11.5vw, 118px);
+  height: calc(var(--card-h) + 60px);
+  max-width: 100%;
+}
+.fan-card {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: var(--card-w);
+  height: var(--card-h);
+  opacity: 0;
+  transform: translateX(-50%) translateY(26px) rotate(0deg) scale(0.9);
+  transition: transform 0.9s var(--ease-spring), opacity 0.6s var(--ease-out), filter 0.4s ease;
+  transition-delay: var(--delay, 0ms);
+}
+.hero-fan.is-spread .fan-card {
+  opacity: 1;
+  transform: translateX(calc(-50% + var(--o) * var(--step))) translateY(var(--y)) rotate(var(--r)) scale(1);
+}
+.hero-fan.is-spread .fan-card:hover,
+.hero-fan.is-spread .fan-card:focus-within {
+  z-index: 40 !important;
+  transition-delay: 0ms;
+  transform: translateX(calc(-50% + var(--o) * var(--step))) translateY(calc(var(--y) - 18px)) rotate(0deg) scale(1.07);
+}
+.fan-face {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 22px 40px -22px rgba(15, 23, 42, 0.55), 0 2px 8px -4px rgba(15, 23, 42, 0.2);
+  transition: box-shadow 0.4s ease;
+}
+.fan-card:hover .fan-face { box-shadow: 0 30px 50px -22px rgba(15, 23, 42, 0.6), 0 0 0 3px rgba(225, 29, 46, 0.12); }
+.fan-bubble {
+  position: absolute;
+  z-index: 45;
+  top: -6px;
+  left: calc(50% + var(--o) * var(--step));
+  transform: translateX(-50%) scale(0.6);
+  opacity: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: clamp(11px, 1.6vw, 15px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.6s var(--ease-spring);
+  transition-delay: var(--bd, 600ms);
+  box-shadow: 0 10px 22px -12px rgba(15, 23, 42, 0.6);
+}
+.fan-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
+}
+.fan-bubble-red { background: #e11d2e; }
+.fan-bubble-ink { background: #0b0f19; }
+.hero-fan.is-spread .fan-bubble { opacity: 1; transform: translateX(-50%) scale(1); animation: bubbleBob 4.5s ease-in-out 1.6s infinite; }
+@keyframes bubbleBob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+@media (max-width: 639px) {
+  /* Only the five centre cards on phones */
+  .hero-fan .fan-bubble { top: -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan-card, .fan-bubble { transition: none !important; }
+  .hero-fan.is-spread .fan-bubble { animation: none; }
+}
 
 /* ============================================================================
    MOTION
@@ -558,8 +642,8 @@ p, li, h1, h2, h3, h4, h5, h6, dd, blockquote {
 /* Dark mode lives in theme-dark.css (toggled from the side menu). */
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Archivo', 'Outfit', 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
-  letter-spacing: -0.02em;
+  font-family: 'Inter Tight', 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 ::selection { background: #ef4444; color: #fff; }
@@ -637,6 +721,9 @@ html.dark #feed-hero {
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -40px rgba(0, 0, 0, 0.8);
 }
+html.dark .hero-ink-btn { background: #f8fafc; color: #0b0f19; }
+html.dark .fan-bubble-ink { background: #f8fafc; color: #0b0f19; }
+html.dark .hdr-icon.hdr-icon { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 
 html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }
