@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Mail, ShieldCheck, AlertCircle, Landmark, Lock, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Mail, ShieldCheck, AlertCircle, Landmark, Lock, Search, ChevronDown, Check } from 'lucide-react';
 import { BankPayout, getMyNgn, getNgnBanks, startNgnPayout, confirmNgnPayout, removeNgnPayout } from '../lib/escrow';
 
 type Step = 'loading' | 'view' | 'edit' | 'code';
@@ -16,6 +16,10 @@ export const BankPayoutCard: React.FC = () => {
   const [banks, setBanks] = useState<{ name: string; code: string }[] | null>(null);
   const [bankQuery, setBankQuery] = useState('');
   const [bankCode, setBankCode] = useState('');
+  // Bank picker: a search box that shows the chosen bank; the list opens on tap or typing.
+  const [bankListOpen, setBankListOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const bankBoxRef = useRef<HTMLDivElement>(null);
   const [accountNumber, setAccountNumber] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,10 +48,34 @@ export const BankPayoutCard: React.FC = () => {
     getNgnBanks().then((r) => setBanks(r.ok ? r.banks || [] : []));
   }, [step, banks]);
 
+  const selectedBank = useMemo(() => (banks || []).find((b) => b.code === bankCode) || null, [banks, bankCode]);
   const shownBanks = useMemo(() => {
     const q = bankQuery.trim().toLowerCase();
-    return (banks || []).filter((b) => !q || b.name.toLowerCase().includes(q)).slice(0, 60);
-  }, [banks, bankQuery]);
+    // With a bank chosen and its name still in the box, show the whole list to pick another.
+    const filter = selectedBank && bankQuery === selectedBank.name ? '' : q;
+    const words = filter.split(/\s+/).filter(Boolean);
+    return (banks || []).filter((b) => words.every((w) => b.name.toLowerCase().includes(w))).slice(0, 60);
+  }, [banks, bankQuery, selectedBank]);
+
+  const pickBank = (b: { name: string; code: string }) => {
+    setBankCode(b.code);
+    setBankQuery(b.name);
+    setBankListOpen(false);
+  };
+
+  // Close the list when tapping anywhere else; put the chosen bank's name back if the box
+  // was left with half-typed text.
+  useEffect(() => {
+    if (!bankListOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (bankBoxRef.current && !bankBoxRef.current.contains(e.target as Node)) {
+        setBankListOpen(false);
+        setBankQuery((q) => (selectedBank ? selectedBank.name : q));
+      }
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [bankListOpen, selectedBank]);
 
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
@@ -84,8 +112,8 @@ export const BankPayoutCard: React.FC = () => {
     });
 
   return (
-    <section id="bank-payout-card" className="rounded-[28px] border border-[var(--hairline)] bg-white/90 overflow-hidden">
-      <div className="p-4 flex items-center gap-3 bg-[radial-gradient(130%_160%_at_0%_0%,#ff4d5e_0%,#c8102e_55%,#7a0f26_100%)] text-white">
+    <section id="bank-payout-card" className="relative rounded-[28px] border border-[var(--hairline)] bg-white/90">
+      <div className="p-4 flex items-center gap-3 rounded-t-[28px] bg-[radial-gradient(130%_160%_at_0%_0%,#ff4d5e_0%,#c8102e_55%,#7a0f26_100%)] text-white">
         <span className="w-10 h-10 rounded-2xl bg-[#ffe4e6] text-[#e11d2e] flex items-center justify-center shrink-0">
           <Landmark className="w-5 h-5" />
         </span>
@@ -128,7 +156,17 @@ export const BankPayoutCard: React.FC = () => {
               Buyers never see this. They pay AgentsHQ escrow, and we send your share here after the buyer confirms delivery. Changing it pauses payouts for 48 hours for safety.
             </p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setStep('edit')} className="h-9 px-3.5 rounded-xl btn-ink text-xs font-black cursor-pointer">
+              <button
+                type="button"
+                onClick={() => {
+                  // Start from the current bank; tap the box to pick another.
+                  setBankCode(payout.bankCode || '');
+                  setBankQuery(payout.bankCode ? payout.bankName : '');
+                  setAccountNumber('');
+                  setStep('edit');
+                }}
+                className="h-9 px-3.5 rounded-xl btn-ink text-xs font-black cursor-pointer"
+              >
                 Change account
               </button>
               <button
@@ -163,32 +201,96 @@ export const BankPayoutCard: React.FC = () => {
 
         {step === 'edit' && (
           <div className="space-y-2.5">
-            <label className="block text-[11px] font-black text-slate-700">Bank</label>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                id="input-bank-search"
-                type="text"
-                value={bankQuery}
-                onChange={(e) => setBankQuery(e.target.value)}
-                placeholder={banks ? 'Search your bank…' : 'Loading banks…'}
-                className="w-full pl-8 pr-3 py-2 text-xs glass-input rounded-xl text-slate-900"
-              />
-            </div>
-            <div id="bank-list" className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
-              {!banks && <div className="p-3 text-xs text-slate-500 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading banks…</div>}
-              {banks && !shownBanks.length && <div className="p-3 text-xs text-slate-500">No bank matches “{bankQuery}”.</div>}
-              {shownBanks.map((b) => (
+            <label className="block text-[11px] font-black text-slate-700" htmlFor="input-bank-search">
+              Bank
+            </label>
+            <div ref={bankBoxRef} className="relative">
+              <div className="relative">
+                {selectedBank && !bankListOpen ? (
+                  <Check className="w-3.5 h-3.5 text-brand-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                ) : (
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                )}
+                <input
+                  id="input-bank-search"
+                  type="text"
+                  role="combobox"
+                  aria-expanded={bankListOpen}
+                  aria-controls="bank-list"
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  value={bankQuery}
+                  onFocus={(e) => {
+                    setBankListOpen(true);
+                    setActiveIdx(0);
+                    e.currentTarget.select();
+                  }}
+                  onClick={() => setBankListOpen(true)}
+                  onChange={(e) => {
+                    setBankQuery(e.target.value);
+                    setBankListOpen(true);
+                    setActiveIdx(0);
+                    // The chosen bank stays chosen until another one is picked from the list.
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setBankListOpen(true);
+                      setActiveIdx((i) => Math.min(i + 1, Math.max(shownBanks.length - 1, 0)));
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setActiveIdx((i) => Math.max(i - 1, 0));
+                    } else if (e.key === 'Enter' && bankListOpen && shownBanks[activeIdx]) {
+                      e.preventDefault();
+                      pickBank(shownBanks[activeIdx]);
+                    } else if (e.key === 'Escape') {
+                      setBankListOpen(false);
+                      if (selectedBank) setBankQuery(selectedBank.name);
+                    }
+                  }}
+                  placeholder={banks ? 'Search or choose your bank…' : 'Loading banks…'}
+                  className={`w-full pl-8 pr-9 py-2.5 text-xs glass-input rounded-xl text-slate-900 ${selectedBank && !bankListOpen ? 'font-bold' : ''}`}
+                />
                 <button
-                  key={b.code}
                   type="button"
-                  onClick={() => setBankCode(b.code)}
-                  aria-pressed={bankCode === b.code}
-                  className={`w-full text-left px-3 py-2 text-xs cursor-pointer ${bankCode === b.code ? 'bg-[#e11d2e] text-white font-black' : 'text-slate-800 hover:bg-slate-50'}`}
+                  tabIndex={-1}
+                  aria-label={bankListOpen ? 'Close bank list' : 'Show all banks'}
+                  onClick={() => setBankListOpen((o) => !o)}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
-                  {b.name}
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${bankListOpen ? 'rotate-180' : ''}`} />
                 </button>
-              ))}
+              </div>
+              {bankListOpen && (
+                <div
+                  id="bank-list"
+                  role="listbox"
+                  className="absolute left-0 right-0 top-full mt-1 z-20 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)] divide-y divide-slate-100 animate-in fade-in slide-in-from-top-1 duration-150"
+                >
+                  {!banks && (
+                    <div className="p-3 text-xs text-slate-500 flex items-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading banks…
+                    </div>
+                  )}
+                  {banks && !shownBanks.length && <div className="p-3 text-xs text-slate-500">No bank matches “{bankQuery}”.</div>}
+                  {shownBanks.map((b, i) => (
+                    <button
+                      key={b.code}
+                      type="button"
+                      role="option"
+                      aria-selected={bankCode === b.code}
+                      onMouseEnter={() => setActiveIdx(i)}
+                      onClick={() => pickBank(b)}
+                      className={`w-full flex items-center justify-between gap-2 text-left px-3 py-2.5 text-xs cursor-pointer ${
+                        bankCode === b.code ? 'text-brand-700 font-black bg-brand-50' : i === activeIdx ? 'bg-slate-50 text-slate-900' : 'text-slate-800'
+                      }`}
+                    >
+                      <span className="truncate">{b.name}</span>
+                      {bankCode === b.code && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <label className="block text-[11px] font-black text-slate-700" htmlFor="input-account-number">
               Account number (NUBAN)
