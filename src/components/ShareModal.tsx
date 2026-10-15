@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { categoryName } from '../data/categories';
 import { 
   X as CloseIcon, 
   Copy, 
@@ -191,7 +192,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             />
             <div className="flex-1 min-w-0">
               <span className="inline-block text-[9px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-1.5 py-0.2 rounded mb-0.5 border border-brand-100">
-                {post.badge || post.category}
+                {post.badge || categoryName(post)}
               </span>
               <h4 className="font-bold text-xs text-slate-900 truncate leading-tight">
                 {post.title}

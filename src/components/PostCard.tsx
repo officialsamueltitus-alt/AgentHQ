@@ -18,6 +18,7 @@ import {
   Award
 } from 'lucide-react';
 import { ListingPost, PosterProfile } from '../types';
+import { canonicalCategory } from '../data/categories';
 import { useCurrency } from '../utils/currency';
 import { TIER_DEFINITIONS } from '../utils/tierSystem';
 
@@ -82,6 +83,8 @@ export const PostCard: React.FC<PostCardProps> = ({
         return 'bg-amber-50 text-amber-700 border-amber-200';
       case 'property':
         return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'realestate':
+        return 'bg-violet-50 text-violet-700 border-violet-200';
       case 'barbers':
         return 'bg-rose-50 text-rose-700 border-rose-200';
       case 'services':
@@ -93,7 +96,7 @@ export const PostCard: React.FC<PostCardProps> = ({
     }
   };
 
-  const typeLabel = (post.categoryLabel || post.category).replace(new RegExp(`^${post.type}\\s+`, 'i'), '');
+  const typeLabel = (post.categoryLabel || (canonicalCategory(post.category) === 'realestate' ? 'Real Estate' : post.category)).replace(new RegExp(`^${post.type}\\s+`, 'i'), '');
   const stop = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
     fn();

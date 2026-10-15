@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Scissors, Store, Home, Wrench, Cpu, Tag, UtensilsCrossed } from 'lucide-react';
+import { Sparkles, Scissors, Store, Home, Wrench, Cpu, Tag, UtensilsCrossed, Building2 } from 'lucide-react';
 
 // One icon per listing category (custom categories get a tag).
 export function categoryIcon(catId: string, className = 'w-3.5 h-3.5'): React.ReactNode {
@@ -12,6 +12,8 @@ export function categoryIcon(catId: string, className = 'w-3.5 h-3.5'): React.Re
       return <Store className={className} />;
     case 'property':
       return <Home className={className} />;
+    case 'realestate':
+      return <Building2 className={className} />;
     case 'barbers':
       return <Scissors className={className} />;
     case 'services':
