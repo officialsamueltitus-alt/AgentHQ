@@ -81,12 +81,24 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
       setError(r.error || 'We could not start the payment. Please try again.');
       return;
     }
+    // Only ever leave the site for a real https checkout page (never a javascript: or other link).
+    let checkout: URL | null = null;
+    try {
+      checkout = new URL(r.order.payUrl);
+    } catch {
+      checkout = null;
+    }
+    if (!checkout || (checkout.protocol !== 'https:' && !(checkout.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(checkout.hostname)))) {
+      setBusy(false);
+      setError('We could not open the payment page. Please try again.');
+      return;
+    }
     try {
       sessionStorage.setItem(PENDING_KEY, r.order.id);
     } catch {
       // the return link carries the order id anyway
     }
-    window.location.assign(r.order.payUrl);
+    window.location.assign(checkout.toString());
   };
 
   const paid = order && ['held', 'disputed', 'releasing', 'released', 'refunding', 'refunded', 'payout_failed'].includes(order.status);

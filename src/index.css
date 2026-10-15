@@ -616,7 +616,8 @@ h1, h2, h3, h4, h5, h6 {
   contain-intrinsic-size: auto 560px;
 }
 
-html.dark .dark-tab-thumb { background: #e11d2e; }
+html.dark .dark-tab-thumb { background: rgba(239, 68, 68, 0.16); }
+html.dark .tab-active { color: #fca5a5; }
 
 /* Dark mode for the redesign's translucent surfaces */
 html.dark {

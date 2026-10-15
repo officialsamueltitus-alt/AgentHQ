@@ -1,70 +1,127 @@
-import React from 'react';
-import { X, FileText, ShieldCheck } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X, FileText, ShieldCheck, Undo2 } from 'lucide-react';
+import { useBodyScrollLock } from '../lib/scrollLock';
+import { RefundContent } from './RefundPolicy';
+
+export type LegalType = 'terms' | 'privacy' | 'refund';
 
 interface LegalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  type: 'terms' | 'privacy';
+  type: LegalType;
   zIndex?: string;
 }
 
-const LAST_UPDATED = 'September 2026';
+const INFO: Record<LegalType, { title: string; updated: string; Icon: typeof FileText; href: string }> = {
+  terms: { title: 'Terms of Service', updated: 'September 2026', Icon: FileText, href: '/terms' },
+  privacy: { title: 'Privacy Policy', updated: 'September 2026', Icon: ShieldCheck, href: '/privacy-policy' },
+  refund: { title: 'Refund Policy', updated: 'October 2026', Icon: Undo2, href: '/refund-policy' },
+};
 
-export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type, zIndex = 'z-[75]' }) => {
+// Opens any policy anywhere on the site (dispatched by links; see LegalHost).
+export const openLegal = (type: LegalType) => window.dispatchEvent(new CustomEvent('agentshq-open-legal', { detail: type }));
+
+// Rendered into <body> (a portal) above everything else, so no parent layout, animation or
+// stacking order can hide or clip it.
+export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type }) => {
   if (!isOpen) return null;
+  return <LegalSheet type={type} onClose={onClose} />;
+};
 
-  const isTerms = type === 'terms';
+const LegalSheet: React.FC<{ type: LegalType; onClose: () => void }> = ({ type, onClose }) => {
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const info = INFO[type] || INFO.terms;
 
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200`}
+      id="legal-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-title"
+      className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl glass-panel rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92dvh] flex flex-col animate-in zoom-in-95 duration-200"
+        className="w-full sm:max-w-2xl bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-300"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-slate-100 shrink-0">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-              {isTerms ? <FileText className="w-4.5 h-4.5" /> : <ShieldCheck className="w-4.5 h-4.5" />}
+        <div className="flex items-center justify-between gap-3 p-5 sm:p-6 border-b border-slate-100 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0" style={{ background: 'var(--brand-grad)' }}>
+              <info.Icon className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-lg font-black text-slate-900 leading-tight">
-                {isTerms ? 'Terms of Service' : 'Privacy Policy'}
+            <div className="min-w-0">
+              <h3 id="legal-modal-title" className="text-lg font-black text-slate-900 leading-tight">
+                {info.title}
               </h3>
-              <p className="text-[11px] text-slate-400">Last updated: {LAST_UPDATED}</p>
+              <p className="text-[11px] text-slate-400">Last updated: {info.updated}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm text-slate-700 leading-relaxed overscroll-contain">
-          {isTerms ? <TermsContent /> : <PrivacyContent />}
+          {type === 'terms' ? <TermsContent /> : type === 'privacy' ? <PrivacyContent /> : <RefundContent />}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-slate-100 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition-colors cursor-pointer"
-          >
-            I Understand, Close
+        <div className="p-4 sm:p-5 border-t border-slate-100 shrink-0 flex gap-2">
+          <a href={info.href} target="_blank" rel="noopener noreferrer" data-legal-page className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold text-center">
+            Open full page
+          </a>
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 px-4 rounded-xl glass-button-primary text-white text-xs font-black cursor-pointer">
+            I understand, close
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
+};
+
+// Shows a policy whenever any link to /terms, /privacy-policy or /refund-policy is clicked
+// (footers, side menu, checkout, sign-up…) and whenever openLegal() is called.
+export const LegalHost: React.FC = () => {
+  const [type, setType] = React.useState<LegalType | null>(null);
+  useEffect(() => {
+    const onOpen = (e: Event) => setType((e as CustomEvent<LegalType>).detail || 'terms');
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.hasAttribute('data-legal-page')) return;
+      let url: URL;
+      try {
+        url = new URL(a.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      const path = url.pathname.replace(/\/+$/, '');
+      const t: LegalType | null = path === '/terms' ? 'terms' : path === '/privacy-policy' ? 'privacy' : path === '/refund-policy' ? 'refund' : null;
+      if (!t) return;
+      e.preventDefault();
+      setType(t);
+    };
+    window.addEventListener('agentshq-open-legal', onOpen);
+    document.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('agentshq-open-legal', onOpen);
+      document.removeEventListener('click', onClick);
+    };
+  }, []);
+  return type ? <LegalSheet type={type} onClose={() => setType(null)} /> : null;
 };
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
