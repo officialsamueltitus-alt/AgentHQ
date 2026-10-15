@@ -758,7 +758,8 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           onOpenSideMenu={() => setIsSideMenuOpen(true)}
         />
 
-        {/* Main Content Area: Responsive container up to max-w-7xl on desktop */}
+        {/* On desktop the page sits on one large rounded sheet over a soft grey backdrop. */}
+        <div id="page-sheet" className="page-sheet flex-1 flex flex-col">
         <main
           className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-10"
           style={{ paddingTop: headerHeight ? headerHeight + 20 : undefined }}
@@ -942,6 +943,7 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           )}
           </Suspense>
         </main>
+        </div>
         <SiteFooter
           onNavigate={(tab) => {
             handleSetActiveTab(tab);

@@ -70,6 +70,27 @@
     var(--canvas);
 }
 
+/* Desktop page frame: the site sits on one large rounded sheet over a soft grey backdrop. */
+:root { --sheet: #f6f6f8; --backdrop: #e4e4e9; }
+@media (min-width: 1024px) {
+  .aurora-canvas {
+    background:
+      radial-gradient(60rem 40rem at 50% -20%, rgba(255, 255, 255, 0.7), transparent 70%),
+      radial-gradient(40rem 30rem at 0% 30%, rgba(255, 77, 94, 0.05), transparent 60%),
+      var(--backdrop);
+  }
+  .page-sheet {
+    margin: 12px 16px 16px;
+    border-radius: 40px;
+    background:
+      radial-gradient(56rem 30rem at 50% 0%, rgba(255, 255, 255, 0.95), transparent 70%),
+      var(--sheet);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 40px 90px -50px rgba(15, 23, 42, 0.35);
+  }
+}
+/* Header at the top of the page: no box of its own, it reads as part of the sheet. */
+.hdr-flat { background: transparent; box-shadow: none; }
+
 /* Frosted chrome: header and floating tab bar. */
 .liquid-glass {
   position: relative;
@@ -345,7 +366,8 @@ html.dark .post-fab { border-color: #070b14; }
   position: absolute;
   z-index: 45;
   top: -6px;
-  left: calc(50% + var(--o) * var(--step));
+  /* Kept inside the hero on narrow screens. */
+  left: clamp(68px, calc(50% + var(--o) * var(--step)), calc(100% - 68px));
   transform: translateX(-50%) scale(0.6);
   opacity: 0;
   padding: 0.35rem 0.8rem;
@@ -724,6 +746,16 @@ html.dark #feed-hero {
 html.dark .hero-ink-btn { background: #f8fafc; color: #0b0f19; }
 html.dark .fan-bubble-ink { background: #f8fafc; color: #0b0f19; }
 html.dark .hdr-icon.hdr-icon { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); }
+html.dark { --sheet: #0b1120; --backdrop: #04070d; }
+@media (min-width: 1024px) {
+  html.dark .page-sheet {
+    background: radial-gradient(56rem 30rem at 50% 0%, rgba(255, 255, 255, 0.04), transparent 70%), var(--sheet);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 40px 90px -50px rgba(0, 0, 0, 0.9);
+  }
+  html.dark .aurora-canvas { background: radial-gradient(40rem 30rem at 0% 30%, rgba(255, 77, 94, 0.06), transparent 60%), var(--backdrop); }
+}
+html.dark .hdr-search { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); color: #f1f5f9; }
+html.dark .nav-dot { background: #f87171; }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 
 html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }

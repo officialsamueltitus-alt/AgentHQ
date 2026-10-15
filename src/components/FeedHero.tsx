@@ -92,7 +92,7 @@ export const FeedHero: React.FC<{
         {stats.listings} live {stats.listings === 1 ? 'listing' : 'listings'} · {stats.sellers} {stats.sellers === 1 ? 'seller' : 'sellers'}
       </span>
 
-      <h1 className="font-display relative mt-5 mx-auto max-w-4xl text-[38px] leading-[1.02] sm:text-[60px] lg:text-[76px] text-[var(--ink)]">
+      <h1 className="font-display relative mt-5 mx-auto max-w-4xl text-[31px] min-[360px]:text-[36px] min-[400px]:text-[40px] leading-[1.02] sm:text-[60px] lg:text-[76px] text-[var(--ink)]">
         {headline.map((line, li) => (
           <span key={li} className="block overflow-hidden pb-[0.08em]">
             {line.map((word) => (
