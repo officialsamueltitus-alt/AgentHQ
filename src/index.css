@@ -335,6 +335,14 @@
 .detail-photo { animation: photoIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .detail-photo { animation: none; } }
 
+/* Explore hub tiles */
+.hub-tile {
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 22px 44px -30px rgba(15, 23, 42, 0.55);
+  transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.hub-tile:hover { transform: translateY(-5px); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 40px 60px -34px rgba(15, 23, 42, 0.6); }
+@media (hover: none) { .hub-tile:hover { transform: none; } }
+
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
   display: inline-flex;
@@ -559,7 +567,7 @@ html.is-scrolled #app-header-shell { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7
 @media (prefers-reduced-motion: reduce) {
   .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after, .post-fab-ring { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .zoom-photo:hover img, .glass-card-hover:hover, .listing-card:hover { transform: none !important; }
+  .zoom-photo:hover img, .glass-card-hover:hover, .listing-card:hover, .hub-tile:hover { transform: none !important; }
   :where(button:not(:disabled)):active { transform: none; }
 }
 
@@ -805,6 +813,8 @@ html.dark .listing-card:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 
 html.dark .listing-card .ring-white { --tw-ring-color: #111a2c; }
 html.dark .card-chip, html.dark .card-round { background: rgba(10, 15, 28, 0.72); color: #f1f5f9; }
 html.dark .commission-note { color: rgba(167, 243, 208, 0.72); }
+html.dark .menu-cat-active { background: rgba(239, 68, 68, 0.14); }
+html.dark .menu-cat-active .text-brand-700 { color: #fca5a5; }
 html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
 html.dark .detail-sheet { background: #0b1120; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.9); }
 html.dark .detail-actions { background: rgba(11, 17, 32, 0.88); }
