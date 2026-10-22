@@ -142,7 +142,7 @@ export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -150,24 +150,24 @@ export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }
     >
       <div
         id="hive-pay-modal"
-        className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
+        className="w-full sm:max-w-md max-h-[94dvh] detail-sheet rounded-t-[30px] sm:rounded-[30px] overflow-hidden flex flex-col mt-auto sm:my-auto animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative px-5 pt-5 pb-4 text-white bg-[radial-gradient(120%_140%_at_0%_0%,#5c0a1d_0%,#0f172a_60%,#1e1b4b_100%)]">
+        <div className="relative m-2 mb-0 rounded-[24px] px-4 pt-4 pb-4 text-white bg-[radial-gradient(120%_140%_at_0%_0%,#c8102e_0%,#3b0a14_45%,#0b0f19_100%)] overflow-hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
                 <HiveMark className="w-5 h-5" />
               </span>
               <div className="min-w-0">
-                <h3 id="hive-pay-title" className="text-base font-black leading-tight">
+                <h3 id="hive-pay-title" className="text-[17px] font-semibold tracking-[-0.02em] leading-tight">
                   {paid ? 'Payment secured in escrow' : 'Pay with Hive'}
                 </h3>
                 <p className="text-[11px] text-white/70 truncate">{title}</p>
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">
+            <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 hover:rotate-90 flex items-center justify-center cursor-pointer shrink-0 transition-all duration-500">
               <X className="w-4 h-4" />
             </button>
           </div>

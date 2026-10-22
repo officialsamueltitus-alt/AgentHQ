@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Category, CategoryItem, ListingPost, PosterProfile } from '../types';
 import { resolveCategory } from '../data/categories';
+import { categoryIcon } from './categoryIcon';
 import { uploadImage, NewListingInput } from '../lib/api';
 import { useCurrency, formatMoney, CurrencyCode, parsePrice, isCurrencyCode, LISTING_CURRENCIES } from '../utils/currency';
 
@@ -44,6 +45,23 @@ function formatTyping(text: string): string {
   const withCommas = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return cleaned.includes('.') ? `${withCommas}.${decimals}` : withCommas;
 }
+
+// One numbered card of the listing form. Defined outside the form so typing never remounts it.
+const Step: React.FC<{ n: number; title: string; hint?: string; children: React.ReactNode; aside?: React.ReactNode }> = ({ n, title, hint, children, aside }) => (
+  <section className="post-step rise-in rounded-[24px] bg-white ring-1 ring-[var(--hairline)] p-4 sm:p-5" style={{ animationDelay: `${n * 60}ms` }}>
+    <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="flex items-start gap-2.5 min-w-0">
+        <span className="w-7 h-7 rounded-full bg-[#e11d2e] text-white text-[12px] font-bold flex items-center justify-center shrink-0">{n}</span>
+        <div className="min-w-0">
+          <h4 className="text-[15px] font-semibold tracking-[-0.02em] text-slate-900 leading-7">{title}</h4>
+          {hint && <p className="text-[12px] text-slate-500 -mt-0.5">{hint}</p>}
+        </div>
+      </div>
+      {aside}
+    </div>
+    {children}
+  </section>
+);
 
 export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   isOpen,
@@ -230,48 +248,94 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
   const selectableCategories = categories.filter((c) => c.id !== 'all');
 
+  // Choosing a category also picks the usual listing type and price period for it.
+  const pickCategory = (cat: string) => {
+    setSelectedCatId(cat);
+    if (cat === 'shops') {
+      setType('Let');
+      setPricePeriod('/month');
+    } else if (cat === 'property') {
+      setType('Rent');
+      setPricePeriod('/month');
+    } else if (cat === 'barbers') {
+      setType('Hire');
+      setPricePeriod('/session');
+    } else if (cat === 'services') {
+      setType('Hire');
+      setPricePeriod('/hour');
+    } else if (cat === 'realestate') {
+      setType('Buy');
+      setPricePeriod('');
+    } else if (cat === 'solutions') {
+      setType('Solution');
+      setPricePeriod('/day');
+    }
+  };
+
+
   return (
     <div 
       id="create-post-modal-backdrop"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
         id="create-post-dialog"
-        className="w-full sm:max-w-2xl md:max-w-3xl glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
+        className="detail-sheet relative w-full sm:max-w-2xl md:max-w-3xl rounded-t-[30px] sm:rounded-[32px] overflow-hidden mt-auto sm:my-auto max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/50 flex items-center justify-between bg-gradient-to-r from-brand-500/10 via-white/40 to-transparent">
-          <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 glass-pill border border-brand-200/60 px-2 py-0.5 rounded-md">
-              AgentsHQ Publisher
+        <span aria-hidden="true" className="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-slate-300" />
+        <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-[var(--hairline)] flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+              {editing ? 'Edit listing' : 'New listing'}
             </span>
-            <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">
-              {editing ? 'Edit Your Listing' : 'Post a New Listing or Service'}
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-600">
-              {editing
-                ? 'Update the details, price or photos — changes show on AgentsHQ straight away'
-                : 'Let shops, rent homes, offer barber services or solutions'}
+            <h3 className="font-display text-[26px] sm:text-[32px] text-[var(--ink)] mt-0.5">{editing ? 'Update your listing.' : 'List something.'}</h3>
+            <p className="text-[12.5px] text-slate-500 mt-1">
+              {editing ? 'Changes show on AgentsHQ straight away.' : 'Shops, homes, land, barbers, services or equipment. It takes about a minute.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-full glass-button transition-colors cursor-pointer"
+            className="hdr-icon w-10 h-10 shrink-0 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form ref={formRef} onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <form id="create-post-form" ref={formRef} onSubmit={handleSubmit} className="p-3 sm:p-5 overflow-y-auto overscroll-contain space-y-3 flex-1">
+          <Step n={1} title="What are you listing?" hint="Pick a category. The usual type and price period are filled in for you.">
+            <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Quick category">
+              {selectableCategories.filter((c) => !c.isCustom).map((c) => {
+                const on = !isCustomCategoryMode && selectedCatId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setIsCustomCategoryMode(false);
+                      pickCategory(c.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 h-9 pl-2 pr-3 rounded-full text-[12.5px] font-semibold transition-all duration-300 cursor-pointer ${
+                      on ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]' : 'bg-slate-900/[0.045] text-slate-700 hover:bg-slate-900/[0.08]'
+                    }`}
+                  >
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center ${on ? 'bg-white/20' : 'bg-white text-brand-600'}`}>{categoryIcon(c.id, 'w-3 h-3')}</span>
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
           {/* Category Selection & Dynamic Creation */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider">
+              <label className="block text-[12.5px] font-semibold text-slate-700">
                 Category
               </label>
               <button
@@ -280,7 +344,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   setIsCustomCategoryMode(!isCustomCategoryMode);
                   setCustomCategoryInput('');
                 }}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1"
+                className="text-[12px] font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 cursor-pointer h-8 px-3 rounded-full bg-brand-500/10"
               >
                 {isCustomCategoryMode ? (
                   <span>Choose from existing list</span>
@@ -298,30 +362,8 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 <select
                   id="select-category"
                   value={selectedCatId}
-                  onChange={(e) => {
-                    const cat = e.target.value;
-                    setSelectedCatId(cat);
-                    if (cat === 'shops') {
-                      setType('Let');
-                      setPricePeriod('/month');
-                    } else if (cat === 'property') {
-                      setType('Rent');
-                      setPricePeriod('/month');
-                    } else if (cat === 'barbers') {
-                      setType('Hire');
-                      setPricePeriod('/session');
-                    } else if (cat === 'services') {
-                      setType('Hire');
-                      setPricePeriod('/hour');
-                    } else if (cat === 'realestate') {
-                      setType('Buy');
-                      setPricePeriod('');
-                    } else if (cat === 'solutions') {
-                      setType('Solution');
-                      setPricePeriod('/day');
-                    }
-                  }}
-                  className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  onChange={(e) => pickCategory(e.target.value)}
+                  className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 >
                   {selectableCategories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -340,7 +382,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                     value={customCategoryInput}
                     onChange={(e) => setCustomCategoryInput(e.target.value)}
                     placeholder="Enter category name (e.g. Photography, Gym & Fitness, Car Rentals)..."
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                    className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -372,17 +414,16 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             )}
           </div>
 
-          {/* Action Type & Pricing */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="mt-3">
             <div>
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+              <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
                 Post Type
               </label>
               <select
                 id="select-post-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as any)}
-                className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
                 <option value="Let">Let (Commercial)</option>
                 <option value="Rent">Rent (Apartment/Home)</option>
@@ -392,8 +433,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               </select>
             </div>
 
+            </div>
+          </Step>
+
+          <Step n={2} title="Price">
             <div>
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+              <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
                 Price & Rate
               </label>
               <div className="flex space-x-2">
@@ -402,7 +447,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   aria-label="Currency"
                   value={priceCurrency}
                   onChange={(e) => setPriceCurrency(e.target.value as CurrencyCode)}
-                  className="w-[5.5rem] text-xs font-bold glass-input rounded-xl px-2 py-2 text-slate-900"
+                  className="w-[6.75rem] shrink-0 text-xs font-bold glass-input field rounded-2xl px-2 py-2 text-slate-900"
                 >
                   {currencies.filter((c) => LISTING_CURRENCIES.includes(c.code)).map((c) => (
                     <option key={c.code} value={c.code}>
@@ -418,12 +463,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                   placeholder="e.g. 250,000"
                   value={price}
                   onChange={(e) => setPrice(formatTyping(e.target.value))}
-                  className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="flex-1 min-w-0 text-xs font-bold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
                 <select
                   value={pricePeriod}
                   onChange={(e) => setPricePeriod(e.target.value)}
-                  className="w-24 text-xs font-semibold glass-input rounded-xl px-2 py-2 text-slate-700"
+                  className="w-24 text-xs font-semibold glass-input field rounded-2xl px-2 py-2 text-slate-700"
                 >
                   <option value="/month">/mo</option>
                   <option value="/year">/yr</option>
@@ -446,11 +491,13 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 </p>
               )}
             </div>
-          </div>
+          </Step>
 
+          <Step n={3} title="Title and place">
+            <div className="space-y-3">
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+            <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
               Listing Title
             </label>
             <input
@@ -460,14 +507,14 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               placeholder="e.g. Prime Corner Retail Shop on 5th Ave, 2-Bed Luxury Penthouse, Barber fade haircut..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
 
           {/* Location & Neighborhood */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+              <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
                 City / Region
               </label>
               <input
@@ -476,11 +523,11 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. Lagos, Abuja"
-                className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
+                className="w-full text-xs glass-input field rounded-2xl px-3 py-2 text-slate-900"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+              <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
                 Neighborhood / Address
               </label>
               <input
@@ -489,30 +536,32 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 value={neighborhood}
                 onChange={(e) => setNeighborhood(e.target.value)}
                 placeholder="e.g. Ikeja GRA, Allen Avenue"
-                className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
+                className="w-full text-xs glass-input field rounded-2xl px-3 py-2 text-slate-900"
               />
             </div>
           </div>
 
+            </div>
+          </Step>
+
+          <Step n={4} title="Photos" hint="The first photo is the cover on your listing card.">
           {/* Image Selection / Gallery Upload */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider">
+              <label className="block text-[12.5px] font-semibold text-slate-700">
                 Photos ({selectedImages.length}/{MAX_IMAGES})
               </label>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={selectedImages.length >= MAX_IMAGES}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1 cursor-pointer glass-pill px-2.5 py-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="text-[12px] font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 cursor-pointer h-8 px-3 rounded-full bg-brand-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Upload From Gallery</span>
               </button>
             </div>
-            <p className="text-[10px] text-slate-400 mb-2">
-              Add up to {MAX_IMAGES} photos. The first photo is used as the cover image on your listing card.
-            </p>
+            
 
             <input
               ref={fileInputRef}
@@ -525,15 +574,15 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
             {/* Selected photos grid */}
             {selectedImages.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2.5">
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {selectedImages.map((img, i) => (
                   <div
                     key={`${img.slice(0, 40)}-${i}`}
-                    className="relative rounded-xl overflow-hidden aspect-square bg-slate-900 border border-white/40 shadow-sm group"
+                    className="rise-in relative rounded-2xl overflow-hidden aspect-square bg-slate-900 shadow-sm group"
                   >
                     <img src={img} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                     {i === 0 && (
-                      <span className="absolute top-1 left-1 bg-brand-600 text-white text-[9px] font-black px-1.5 py-0.3 rounded-md shadow-xs">
+                      <span className="absolute top-1.5 left-1.5 bg-white text-slate-900 text-[10px] font-semibold px-2 py-0.5 rounded-full shadow">
                         Cover
                       </span>
                     )}
@@ -541,12 +590,23 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                       type="button"
                       onClick={() => removeImage(i)}
                       aria-label="Remove photo"
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+                      className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                     >
                       <CloseIcon className="w-3 h-3" />
                     </button>
                   </div>
                 ))}
+                {selectedImages.length < MAX_IMAGES && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label="Add more photos"
+                    className="aspect-square rounded-2xl border-2 border-dashed border-slate-300 hover:border-brand-400 text-slate-400 hover:text-brand-600 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span className="text-[11px] font-semibold">Add</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -554,18 +614,22 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-slate-300 hover:border-brand-400 py-6 flex flex-col items-center justify-center text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
+                className="group w-full rounded-[22px] border-2 border-dashed border-slate-300 hover:border-brand-400 py-9 flex flex-col items-center justify-center text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
               >
-                <ImageIcon className="w-6 h-6 mb-1" />
-                <span className="text-xs font-bold">Add real photos of your listing</span>
+                <span className="w-12 h-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mb-2 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105"><ImageIcon className="w-6 h-6" /></span>
+                <span className="text-[13.5px] font-semibold">Add real photos of your listing</span>
                 <span className="text-[10px] text-slate-400">JPG, PNG or WebP — at least one is required</span>
               </button>
             )}
           </div>
 
+          </Step>
+
+          <Step n={5} title="Details">
+            <div className="space-y-3">
           {/* Key Features (comma separated) */}
           <div>
-            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+            <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
               Key Features / Highlights (comma separated)
             </label>
             <input
@@ -573,13 +637,13 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               value={featuresInput}
               onChange={(e) => setFeaturesInput(e.target.value)}
               placeholder="e.g. Glass storefront, High footfall, Air conditioning, Modern fittings"
-              className="w-full text-xs glass-input rounded-xl px-3 py-2 text-slate-900"
+              className="w-full text-xs glass-input field rounded-2xl px-3 py-2 text-slate-900"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
+            <label className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">
               Description & Details
             </label>
             <textarea
@@ -587,25 +651,29 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Write specifications, lease terms, haircut styles, equipment details, and viewing availability..."
-              className="w-full text-xs glass-input rounded-xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full text-xs glass-input field rounded-2xl p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
 
+            </div>
+          </Step>
+
+          <Step n={6} title="Referral reward" hint="Optional. Pay anyone who brings you a buyer, tenant or client.">
           {/* Optional Affiliate Commission / Deal Bounty */}
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+          <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-black text-amber-700 uppercase tracking-wider">
-                Affiliate Commission / Bounty (Optional)
+              <label className="block text-[12.5px] font-semibold text-slate-700">
+                Commission
               </label>
               <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
                 Optional
               </span>
             </div>
-            <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
+            <p className="text-[12px] text-slate-500 mb-2 leading-relaxed">
               If you wish to pay an affiliate commission to anyone who brings you a buyer, tenant, or client for this product, add it here. When added, it will be clearly highlighted on your listing card in the feed!
             </p>
             <div className="flex gap-2">
-              <div role="radiogroup" aria-label="Commission currency" className="flex rounded-xl border border-amber-300/70 overflow-hidden shrink-0">
+              <div role="radiogroup" aria-label="Commission currency" className="flex p-1 rounded-full bg-slate-900/[0.05] shrink-0">
                 {(['NGN', 'USD'] as const).map((c) => (
                   <button
                     key={c}
@@ -613,8 +681,8 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                     role="radio"
                     aria-checked={commissionCurrency === c}
                     onClick={() => setCommissionCurrency(c)}
-                    className={`px-3 text-xs font-black cursor-pointer transition-colors ${
-                      commissionCurrency === c ? 'bg-amber-500 text-white' : 'bg-white text-amber-800 hover:bg-amber-50'
+                    className={`px-3 rounded-full text-[12px] font-semibold cursor-pointer transition-all duration-300 ${
+                      commissionCurrency === c ? 'bg-[#e11d2e] text-white' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {c === 'NGN' ? '₦ NGN' : '$ USD'}
@@ -628,7 +696,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 value={commissionAmount}
                 onChange={(e) => setCommissionAmount(formatTyping(e.target.value))}
                 placeholder={commissionCurrency === 'NGN' ? 'Amount, e.g. 50,000' : 'Amount, e.g. 50'}
-                className="flex-1 min-w-0 text-xs font-bold glass-input rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                className="flex-1 min-w-0 text-xs font-bold glass-input field rounded-2xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
               />
             </div>
             <input
@@ -638,10 +706,10 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               onChange={(e) => setAffiliateCommission(e.target.value)}
               maxLength={80}
               placeholder="Note (optional), e.g. paid when the lease is signed"
-              className="w-full mt-2 text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full mt-2 text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
             />
             {parseAmount(commissionAmount) > 0 && (
-              <p id="commission-preview" className="mt-2 text-xs text-amber-900 font-semibold">
+              <p id="commission-preview" className="mt-2 text-[12.5px] text-slate-700 font-medium">
                 Promoters earn{' '}
                 <span className="font-black text-emerald-700">{formatMoney(parseAmount(commissionAmount), commissionCurrency)}</span>{' '}
                 (≈ {formatMoney(convert(parseAmount(commissionAmount), commissionCurrency, commissionCurrency === 'NGN' ? 'USD' : 'NGN'), commissionCurrency === 'NGN' ? 'USD' : 'NGN')})
@@ -650,26 +718,29 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
             )}
           </div>
 
-          {/* Footer Actions */}
+          </Step>
+
           {publishError && (
             <div className="flex items-start space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{publishError}</span>
             </div>
           )}
-          <div className="pt-2 border-t border-white/50 flex items-center justify-end space-x-2">
+        </form>
+          <div className="detail-actions px-3 sm:px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-[var(--hairline)] flex items-center justify-between gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="glass-button px-4 py-2 rounded-xl text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+              className="h-11 px-5 rounded-full bg-white ring-1 ring-[var(--hairline)] text-[13px] font-semibold text-slate-700 hover:text-slate-950 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               id="btn-submit-create-post"
               type="submit"
+              form="create-post-form"
               disabled={isPublishing}
-              className="glass-button-primary inline-flex items-center space-x-1.5 px-5 py-2.5 rounded-xl text-white text-xs font-black shadow-md transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="glass-button-primary inline-flex items-center gap-1.5 h-11 px-6 rounded-full text-white text-[13.5px] font-semibold transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isPublishing ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -681,7 +752,6 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               <span>{isPublishing ? publishStatus || 'Saving...' : editing ? 'Save Changes' : 'Publish Post'}</span>
             </button>
           </div>
-        </form>
       </div>
     </div>
   );

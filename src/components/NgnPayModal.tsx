@@ -108,7 +108,7 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 animate-in fade-in duration-150 overflow-y-auto"
+      className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -116,22 +116,22 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
     >
       <div
         id="ngn-pay-modal"
-        className="w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl overflow-hidden my-auto max-h-[94dvh] flex flex-col animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-300"
+        className="w-full sm:max-w-md max-h-[94dvh] detail-sheet rounded-t-[30px] sm:rounded-[30px] overflow-hidden flex flex-col mt-auto sm:my-auto animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative px-5 pt-5 pb-5 text-white bg-[radial-gradient(130%_150%_at_0%_0%,#ff4d5e_0%,#c8102e_50%,#7a0f26_100%)] overflow-hidden">
+        <div className="relative m-2 mb-0 rounded-[24px] px-4 pt-4 pb-4 text-white bg-[radial-gradient(130%_150%_at_0%_0%,#ff4d5e_0%,#c8102e_50%,#7a0f26_100%)] overflow-hidden">
           <div aria-hidden="true" className="glow-pulse absolute -top-16 -right-10 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.35),transparent_65%)]" />
           <div className="relative flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-2xl bg-[#ffe4e6] text-[#e11d2e] flex items-center justify-center shrink-0 text-lg font-black">₦</span>
               <div className="min-w-0">
-                <h3 id="ngn-pay-title" className="text-base font-black leading-tight">
+                <h3 id="ngn-pay-title" className="text-[17px] font-semibold tracking-[-0.02em] leading-tight">
                   {paid ? 'Payment secured in escrow' : waiting ? 'Confirming your payment' : 'Pay with NGN'}
                 </h3>
                 <p className="text-[11px] text-white/70 truncate">{title}</p>
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0">
+            <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 hover:rotate-90 flex items-center justify-center cursor-pointer shrink-0 transition-all duration-500">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -168,14 +168,14 @@ export const NgnPayModal: React.FC<Props> = ({ post, orderId, onClose }) => {
                   { Icon: Landmark, t: 'Bank transfer' },
                   { Icon: Smartphone, t: 'USSD' },
                 ].map(({ Icon, t }) => (
-                  <div key={t} className="rounded-2xl bg-slate-50 border border-slate-200 py-2.5">
+                  <div key={t} className="rounded-[18px] bg-white ring-1 ring-[var(--hairline)] py-2.5">
                     <Icon className="w-4 h-4 mx-auto text-brand-600" />
                     <p className="text-[10px] font-bold text-slate-600 mt-1">{t}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#e11d2e] text-white">
+              <div className="p-3.5 rounded-[20px] bg-[#0b0f19] text-white">
                 <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#ffe4e6]">You're paying</p>
                 <p className="text-sm font-black mt-0.5">AgentsHQ Escrow</p>
                 <p className="text-[11px] text-white/75 mt-1 leading-relaxed">

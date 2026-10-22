@@ -354,6 +354,11 @@
   box-shadow: 0 30px 60px -36px rgba(11, 15, 25, 0.9);
 }
 
+/* Form fields: roomy and 16px-ish so phones don't zoom in on focus. */
+.field { min-height: 44px; font-size: 14px !important; }
+textarea.field { min-height: 96px; }
+@media (min-width: 640px) { .field { font-size: 13.5px !important; } }
+
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
   display: inline-flex;
