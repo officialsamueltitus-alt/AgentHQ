@@ -105,25 +105,23 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
   return (
     <div 
       id="buy-booking-modal-backdrop"
-      className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
         id="buy-booking-dialog"
-        className="w-full max-w-lg glass-panel rounded-3xl shadow-2xl border border-white/70 flex flex-col my-auto max-h-[90dvh] animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[92dvh] detail-sheet rounded-t-[30px] sm:rounded-[30px] overflow-hidden flex flex-col mt-auto sm:my-auto animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/50 flex items-center justify-between bg-gradient-to-r from-emerald-500/10 via-white/40 to-transparent">
+        <div className="p-4 sm:p-5 border-b border-[var(--hairline)] flex items-center justify-between gap-3">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-700 border border-emerald-300/40">
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-[18px] h-[18px]" />
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 glass-pill !bg-emerald-100/70 border border-emerald-200/60 px-2 py-0.5 rounded-md">
-                Direct Booking & Purchase
-              </span>
-              <h3 className="font-black text-base sm:text-lg text-slate-900 mt-0.5">
+              <span className="text-[12px] font-semibold text-slate-500">Booking or request</span>
+              <h3 className="font-semibold tracking-[-0.02em] text-[17px] sm:text-[19px] text-slate-900">
                 {isSuccess ? 'Booking Confirmed!' : 'Book or Reserve Listing'}
               </h3>
             </div>
@@ -132,7 +130,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-full glass-button transition-colors cursor-pointer"
+            className="hdr-icon w-10 h-10 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer shrink-0"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
@@ -233,7 +231,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                 <select
                   value={bookingType}
                   onChange={(e) => setBookingType(e.target.value)}
-                  className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                 >
                   <option value="Property Viewing & Rental Booking">Schedule Property Viewing & Inspection</option>
                   <option value="Commercial Inspection & Lease Inquiry">Commercial Inspection & Lease Application</option>
@@ -256,7 +254,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                     min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                    className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                   />
                 </div>
                 <div>
@@ -267,7 +265,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                   <select
                     value={timeSlot}
                     onChange={(e) => setTimeSlot(e.target.value)}
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                    className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                   >
                     <option value="Morning (10:00 AM - 12:00 PM)">Morning (10 AM - 12 PM)</option>
                     <option value="Afternoon (1:00 PM - 4:00 PM)">Afternoon (1 PM - 4 PM)</option>
@@ -287,7 +285,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                     placeholder="e.g. John Doe"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                    className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                   />
                 </div>
                 <div>
@@ -298,7 +296,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                     placeholder="+234 801 234 5678"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full text-xs font-semibold glass-input rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                    className="w-full text-xs font-semibold glass-input field rounded-2xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                   />
                 </div>
               </div>
@@ -313,7 +311,7 @@ export const BuyBookingModal: React.FC<BuyBookingModalProps> = ({
                   placeholder="e.g. Move-in timeline, business type for shop lease, number of occupants..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full text-xs glass-input rounded-xl p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  className="w-full text-xs glass-input field rounded-2xl p-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                 />
               </div>
 

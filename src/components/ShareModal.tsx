@@ -151,22 +151,22 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   return (
     <div 
       id="share-modal-backdrop"
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/70 backdrop-blur-xs overflow-y-auto transition-opacity animate-in fade-in duration-150`}
+      className={`fixed inset-0 ${zIndex} flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto transition-opacity animate-in fade-in duration-150`}
       onClick={onClose}
     >
       <div 
         id="share-dialog"
-        className="w-full max-w-sm sm:max-w-md bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[82dvh] sm:max-h-[80vh] animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="w-full sm:max-w-md max-h-[88dvh] sm:max-h-[80vh] detail-sheet rounded-t-[30px] sm:rounded-[30px] overflow-hidden flex flex-col mt-auto sm:my-auto animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header - Fixed & Always Visible */}
-        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-4 py-3.5 sm:px-5 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2 min-w-0">
-            <div className="p-1.5 rounded-xl bg-brand-50 text-brand-600 shrink-0 border border-brand-100">
-              <Share2 className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-2xl bg-brand-500/10 text-brand-600 shrink-0 flex items-center justify-center">
+              <Share2 className="w-[18px] h-[18px]" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm sm:text-base text-slate-900 truncate">Share Listing</h3>
+              <h3 className="font-semibold tracking-[-0.02em] text-[16px] sm:text-[17px] text-slate-900 truncate">Share listing</h3>
               <p className="text-[11px] text-slate-500 truncate">Share link with clients or friends</p>
             </div>
           </div>
@@ -174,7 +174,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             id="btn-close-share-modal"
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-2"
+            className="hdr-icon w-10 h-10 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer shrink-0 ml-2"
             aria-label="Close share dialog"
           >
             <CloseIcon className="w-4 h-4" />

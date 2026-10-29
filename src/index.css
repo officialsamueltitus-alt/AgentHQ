@@ -243,20 +243,24 @@
   padding: 4px;
   gap: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 0 1px var(--hairline);
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 6px 16px -12px rgba(15, 23, 42, 0.35);
 }
 .segmented > button,
 .segmented > a {
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 7px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--ink-2);
   transition: background 0.35s var(--ease-out), color 0.25s ease, box-shadow 0.35s var(--ease-out), transform 0.3s var(--ease-out);
 }
 .segmented > button:hover,
 .segmented > a:hover { color: var(--ink); }
+@media (max-width: 639px) {
+  .segmented > button,
+  .segmented > a { padding: 7px 11px; }
+}
 .segmented > button[aria-pressed='true'],
 .segmented > a[aria-current='page'] {
   background: #e11d2e;
@@ -290,6 +294,71 @@
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
+/* Listing cards (gallery style): white card, big photo, price pill on the photo. */
+.listing-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 18px 40px -30px rgba(15, 23, 42, 0.45);
+  transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.listing-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 40px 60px -34px rgba(15, 23, 42, 0.5);
+}
+@media (hover: none) { .listing-card:hover { transform: none; } }
+.card-chip,
+.card-round {
+  background: rgba(255, 255, 255, 0.86);
+  color: #0b0f19;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.5);
+}
+.card-price {
+  background: #fff;
+  color: #0b0f19;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+}
+/* Listing detail: a light sheet with a gallery photo that crossfades between shots. */
+.detail-sheet {
+  background: var(--sheet, #f6f6f8);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8), 0 40px 100px -30px rgba(2, 6, 23, 0.6);
+}
+.detail-actions {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+@keyframes photoIn {
+  from { opacity: 0.35; transform: scale(1.035); }
+  to { opacity: 1; transform: none; }
+}
+.detail-photo { animation: photoIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .detail-photo { animation: none; } }
+
+/* Explore hub tiles */
+.hub-tile {
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 22px 44px -30px rgba(15, 23, 42, 0.55);
+  transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.hub-tile:hover { transform: translateY(-5px); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 40px 60px -34px rgba(15, 23, 42, 0.6); }
+@media (hover: none) { .hub-tile:hover { transform: none; } }
+
+/* Profile + wallet */
+.profile-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 24px 60px -40px rgba(15, 23, 42, 0.5);
+}
+.profile-avatar { --tw-ring-color: #fff; }
+.wallet-balance {
+  background: radial-gradient(130% 120% at 100% 0%, #3b0a14 0%, #0b0f19 55%, #05070d 100%);
+  box-shadow: 0 30px 60px -36px rgba(11, 15, 25, 0.9);
+}
+
+/* Form fields: roomy and 16px-ish so phones don't zoom in on focus. */
+.field { min-height: 44px; font-size: 14px !important; }
+textarea.field { min-height: 96px; }
+@media (min-width: 640px) { .field { font-size: 13.5px !important; } }
+
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
   display: inline-flex;
@@ -330,6 +399,8 @@ html.dark .post-fab { border-color: #070b14; }
   mask-image: radial-gradient(ellipse at 50% 40%, #000 0%, transparent 75%);
 }
 .hero-fan {
+  translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 8px);
+  transition: translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   --card-w: clamp(84px, 22vw, 188px);
   --card-h: calc(var(--card-w) * 1.2);
   --step: clamp(44px, 11.5vw, 118px);
@@ -406,6 +477,7 @@ html.dark .post-fab { border-color: #070b14; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fan-card, .fan-bubble { transition: none !important; }
+  .hero-fan { translate: none; transition: none; }
   .hero-fan.is-spread .fan-bubble { animation: none; }
 }
 
@@ -468,7 +540,8 @@ html.dark .post-fab { border-color: #070b14; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
-.page-in { animation: pageIn 0.55s var(--ease-out) both; }
+/* "backwards", not "both": holding the end frame would leave a transform that traps fixed pop-ups inside the page. */
+.page-in { animation: pageIn 0.55s var(--ease-out) backwards; }
 
 /* Heart "pop" when liked */
 @keyframes heartPop {
@@ -511,7 +584,7 @@ html.is-scrolled #app-header-shell { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7
 @media (prefers-reduced-motion: reduce) {
   .rise-in, .word-up, .light-streak path, .float-y, .glow-pulse, .page-in, .heart-pop, .shimmer::after, .post-fab-ring { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .zoom-photo:hover img, .glass-card-hover:hover { transform: none !important; }
+  .zoom-photo:hover img, .glass-card-hover:hover, .listing-card:hover, .hub-tile:hover { transform: none !important; }
   :where(button:not(:disabled)):active { transform: none; }
 }
 
@@ -738,11 +811,7 @@ html.dark .bg-white\/80 { background-color: rgba(23, 31, 49, 0.78); }
 html.dark .bg-slate-900\/\[0\.045\],
 html.dark .bg-slate-900\/\[0\.05\],
 html.dark .bg-slate-900\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.07); }
-html.dark #feed-hero {
-  background: linear-gradient(160deg, rgba(23, 31, 49, 0.85), rgba(12, 17, 30, 0.85));
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -40px rgba(0, 0, 0, 0.8);
-}
+html.dark .hero-grain { background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px); }
 html.dark .hero-ink-btn { background: #f8fafc; color: #0b0f19; }
 html.dark .fan-bubble-ink { background: #f8fafc; color: #0b0f19; }
 html.dark .hdr-icon.hdr-icon { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); }
@@ -756,6 +825,20 @@ html.dark { --sheet: #0b1120; --backdrop: #04070d; }
 }
 html.dark .hdr-search { background-color: rgba(255, 255, 255, 0.06); --tw-ring-color: rgba(255, 255, 255, 0.08); color: #f1f5f9; }
 html.dark .nav-dot { background: #f87171; }
+html.dark .listing-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -30px rgba(0, 0, 0, 0.9); }
+html.dark .listing-card:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 60px -34px rgba(0, 0, 0, 0.95); }
+html.dark .listing-card .ring-white { --tw-ring-color: #111a2c; }
+html.dark .card-chip, html.dark .card-round { background: rgba(10, 15, 28, 0.72); color: #f1f5f9; }
+html.dark .commission-note { color: rgba(167, 243, 208, 0.72); }
+html.dark .menu-cat-active { background: rgba(239, 68, 68, 0.14); }
+html.dark .menu-cat-active .text-brand-700 { color: #fca5a5; }
+html.dark .profile-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px -40px rgba(0, 0, 0, 0.9); }
+html.dark .profile-avatar { --tw-ring-color: #111a2c; }
+html.dark .wallet-balance { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 60px -36px rgba(0, 0, 0, 0.9); }
+html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
+html.dark .detail-sheet { background: #0b1120; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.9); }
+html.dark .detail-actions { background: rgba(11, 17, 32, 0.88); }
+html.dark .card-price { background: #f8fafc; color: #0b0f19; }
 html.dark .glass-card { background: rgba(17, 24, 39, 0.9); border-color: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 20px 40px -24px rgba(0, 0, 0, 0.8); }
 
 html.dark .btn-ink { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0b0f19; }

@@ -768,8 +768,6 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
           {/* Active Tab Routing */}
           {activeTab === 'feed' && (
             <div id="feed-view-container" className="space-y-6 page-in">
-              {/* Rotating updates (three banners, editable in /admin) */}
-              {!!siteSettings?.banners?.length && <UpdatesBanner banners={siteSettings.banners} />}
               {/* Hero */}
               {selectedCategory === 'all' && !searchQuery && (
                 <FeedHero
@@ -780,11 +778,17 @@ export default function App({ authUser, onSignOut, onAccountDeleted, onRequireAu
                 />
               )}
 
+              {/* Rotating updates (three banners, editable in /admin), under the hero */}
+              {!!siteSettings?.banners?.length && <UpdatesBanner banners={siteSettings.banners} />}
+
               {/* Results bar + type filter (iOS segmented control) */}
               <div id="feed-grid" className="scroll-mt-40 flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-3">
                 <div data-reveal="left" className="min-w-0">
-                  <p className="text-[11px] font-black uppercase tracking-[0.18em] text-brand-600">Listings · {filteredPosts.length} live</p>
-                  <h2 className="font-display mt-1 text-[26px] sm:text-[38px] text-[var(--ink)] break-words">
+                  <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                    {filteredPosts.length} live {filteredPosts.length === 1 ? 'listing' : 'listings'}
+                  </p>
+                  <h2 className="font-display mt-1 text-[28px] sm:text-[40px] text-[var(--ink)] break-words">
                     {selectedCategory === 'all' ? (searchQuery ? 'Search results' : 'Fresh on AgentsHQ') : allCategories.find((c) => c.id === selectedCategory)?.label || 'Listings'}
                   </h2>
                 </div>

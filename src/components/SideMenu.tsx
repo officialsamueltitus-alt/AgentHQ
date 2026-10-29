@@ -68,14 +68,14 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       />
 
       {/* Drawer */}
-      <div className="relative w-[calc(100%-1rem)] max-w-xs my-2 mr-2 h-[calc(100%-1rem)] glass-panel rounded-[28px] overflow-hidden flex flex-col animate-in slide-in-from-right duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pt-safe pb-safe">
+      <div className="detail-sheet relative w-[calc(100%-1rem)] max-w-[22rem] my-2 mr-2 h-[calc(100%-1rem)] rounded-[30px] overflow-hidden flex flex-col animate-in slide-in-from-right duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] pt-safe pb-safe">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-100 shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-[var(--hairline)] shrink-0">
           {/* Your profile — tap to open it */}
           <button
             type="button"
             onClick={() => go(isGuest ? onRequireAuth : onOpenProfile)}
-            className="flex items-center space-x-2.5 min-w-0 text-left rounded-xl -m-1 p-1 hover:bg-slate-50 transition-colors cursor-pointer group"
+            className="flex items-center space-x-2.5 min-w-0 text-left rounded-2xl -m-1 p-1 hover:bg-white transition-colors cursor-pointer group"
           >
             {!isGuest && userAvatar ? (
               <img src={userAvatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-brand-500/40 shrink-0" />
@@ -85,10 +85,10 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               </div>
             )}
             <span className="min-w-0">
-              <span className="block text-sm font-black text-slate-900 truncate">
+              <span className="block text-[15px] font-semibold tracking-[-0.015em] text-slate-900 truncate">
                 {isGuest ? 'Guest' : userName || 'AgentsHQ User'}
               </span>
-              <span className="block text-[11px] font-bold text-brand-600 group-hover:underline">
+              <span className="block text-[11.5px] font-semibold text-brand-600 group-hover:underline">
                 {isGuest ? 'Sign in' : 'View my profile'}
               </span>
             </span>
@@ -97,7 +97,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="hdr-icon w-9 h-9 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,8 +106,8 @@ export const SideMenu: React.FC<SideMenuProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
           {onSelectCategory && categories.length > 0 && (
-            <div className="pb-3 mb-2 border-b border-slate-100">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-slate-400 px-2 pb-2">Categories</span>
+            <div className="pb-4 mb-2 border-b border-[var(--hairline)]">
+              <span className="block text-[13px] font-semibold tracking-[-0.01em] text-slate-900 px-1 pb-2.5">Categories</span>
               <div id="menu-categories" className="grid grid-cols-2 gap-2">
                 {categories.map((cat, i) => {
                   const active = selectedCategory === cat.id;
@@ -121,26 +121,26 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                       onClick={() => go(() => onSelectCategory(cat.id))}
                       style={{ animationDelay: `${60 + i * 35}ms` }}
                       className={`rise-in group relative text-left rounded-2xl p-3 min-h-[76px] flex flex-col justify-between cursor-pointer transition-all duration-300 hover:-translate-y-0.5 ${
-                        active ? 'btn-ink' : 'bg-white/80 border border-[var(--hairline)] hover:bg-white hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.5)]'
+                        active ? 'menu-cat-active bg-brand-500/10 ring-1 ring-brand-500/35' : 'bg-white ring-1 ring-[var(--hairline)] hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.5)]'
                       } ${cat.id === 'all' ? 'col-span-2 min-h-0 flex-row items-center' : ''}`}
                     >
                       <span className="flex items-center justify-between gap-2 w-full">
                         <span
                           className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110 ${
-                            active ? 'menu-cat-icon bg-[#ffe4e6] text-[#e11d2e]' : 'bg-brand-50 text-brand-700'
+                            active ? 'bg-[#e11d2e] text-white' : 'bg-brand-50 text-brand-700'
                           }`}
                         >
                           {categoryIcon(cat.id, 'w-4 h-4')}
                         </span>
-                        {cat.id === 'all' && <span className={`flex-1 text-sm font-black truncate ${active ? '' : 'text-slate-900'}`}>{cat.label}</span>}
+                        {cat.id === 'all' && <span className={`flex-1 text-sm font-semibold truncate ${active ? 'text-brand-700' : 'text-slate-900'}`}>{cat.label}</span>}
                         {typeof count === 'number' && (
-                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${active ? 'bg-white/15' : 'bg-slate-900/[0.05] text-slate-600'}`}>{count}</span>
+                          <span className={`text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full ${active ? 'bg-[#e11d2e] text-white' : 'bg-slate-900/[0.05] text-slate-600'}`}>{count}</span>
                         )}
                       </span>
                       {cat.id !== 'all' && (
-                        <span className={`mt-2 text-[12.5px] font-black leading-tight line-clamp-2 ${active ? '' : 'text-slate-900'}`}>
+                        <span className={`mt-2 text-[13px] font-semibold tracking-[-0.01em] leading-tight line-clamp-2 ${active ? 'text-brand-700' : 'text-slate-900'}`}>
                           {cat.label}
-                          {cat.isCustom && <span className={`ml-1 text-[9px] px-1 rounded-full align-middle ${active ? 'bg-white/20' : 'bg-brand-100 text-brand-700'}`}>Custom</span>}
+                          {cat.isCustom && <span className={`ml-1 text-[9px] px-1 rounded-full align-middle ${active ? 'bg-white text-brand-700' : 'bg-brand-100 text-brand-700'}`}>Custom</span>}
                         </span>
                       )}
                     </button>
@@ -150,13 +150,13 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             </div>
           )}
 
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">Appearance</span>
+          <span className="block text-[13px] font-semibold tracking-[-0.01em] text-slate-900 px-1 pt-1">Appearance</span>
 
           {/* Light / dark mode — remembered on this device */}
           <div className="flex items-center justify-between px-3 py-2.5 rounded-xl">
             <span className="flex items-center space-x-3">
               {theme === 'dark' ? <Moon className="w-4 h-4 text-[#ffe4e6]" /> : <Sun className="w-4 h-4 text-brand-600" />}
-              <span className="text-sm font-bold text-slate-800">{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
+              <span className="text-sm font-semibold text-slate-800">{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
             </span>
             <div
               role="radiogroup"
@@ -197,15 +197,15 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             </div>
           </div>
 
-          <span className="block text-[10px] font-black uppercase tracking-wider text-slate-400 px-2 pt-3">Settings</span>
+          <span className="block text-[13px] font-semibold tracking-[-0.01em] text-slate-900 px-1 pt-3">Settings</span>
 
           {isGuest ? (
             <button
               type="button"
               onClick={() => go(onRequireAuth)}
-              className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
+              className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
             >
-              <span className="text-sm font-bold text-slate-800">Sign in to access settings</span>
+              <span className="text-sm font-semibold text-slate-800">Sign in to access settings</span>
               <ChevronRight className="w-4 h-4 text-slate-400" />
             </button>
           ) : (
@@ -213,11 +213,11 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenNotificationSettings)}
-                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Bell className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-800">Notification Settings</span>
+                  <span className="text-sm font-semibold text-slate-800">Notification Settings</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
@@ -225,11 +225,11 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenWallet)}
-                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Wallet className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-800">Wallet</span>
+                  <span className="text-sm font-semibold text-slate-800">Wallet</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
@@ -252,11 +252,11 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               <button
                 type="button"
                 onClick={() => go(onOpenAiAgents)}
-                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-brand-50 hover:translate-x-1 transition-all duration-300 cursor-pointer"
+                className="rise-in w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
               >
                 <span className="flex items-center space-x-3">
                   <Bot className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-800">Link AI Agents</span>
+                  <span className="text-sm font-semibold text-slate-800">Link AI Agents</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
@@ -271,7 +271,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 >
                   <span className="flex items-center space-x-3">
                     <Headset className="w-4 h-4 text-emerald-600" />
-                    <span className="text-sm font-bold text-slate-800">Priority Support</span>
+                    <span className="text-sm font-semibold text-slate-800">Priority Support</span>
                     <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md">
                       Verified
                     </span>
@@ -280,7 +280,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 </a>
               )}
 
-              <div className="pt-2 mt-2 border-t border-slate-100">
+              <div className="pt-2 mt-2 border-t border-[var(--hairline)]">
                 <button
                   type="button"
                   onClick={() => go(onSignOut)}
@@ -295,7 +295,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-slate-100">
+        <div className="shrink-0 border-t border-[var(--hairline)]">
           <Footer />
         </div>
       </div>

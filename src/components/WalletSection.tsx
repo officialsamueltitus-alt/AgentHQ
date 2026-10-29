@@ -47,43 +47,44 @@ export const WalletSection: React.FC = () => {
 
   return (
     <div className="page-in space-y-5">
-      {/* Balance Card */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-lg relative overflow-hidden">
-        <div className="absolute -top-6 -right-6 w-28 h-28 rounded-full bg-white/10" />
-        <div className="relative flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">AgentsHQ Wallet</span>
-          </div>
+      {/* Balance card */}
+      <div className="wallet-balance relative overflow-hidden rounded-[26px] p-5 sm:p-6 text-white">
+        <div aria-hidden="true" className="glow-pulse absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[radial-gradient(circle,rgba(255,77,94,0.55),transparent_65%)]" />
+        <div aria-hidden="true" className="absolute -bottom-24 -left-10 w-56 h-56 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.08),transparent_65%)]" />
+        <div className="relative flex items-center justify-between mb-6">
+          <span className="inline-flex items-center gap-2 h-8 pl-1 pr-3 rounded-full bg-white/10 text-[12px] font-semibold text-white/85">
+            <span className="w-6 h-6 rounded-full bg-[#e11d2e] flex items-center justify-center">
+              <Wallet className="w-3.5 h-3.5" />
+            </span>
+            AgentsHQ wallet
+          </span>
           <button
             type="button"
             onClick={loadWallet}
             title="Refresh"
-            className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Refresh wallet"
+            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
         <div className="relative">
+          <p className="text-[12px] font-medium text-white/60">Available balance</p>
           {loading ? (
-            <div className="h-9 w-32 rounded-lg bg-white/15 animate-pulse" />
+            <div className="h-11 w-40 mt-1 rounded-xl bg-white/10 animate-pulse" />
           ) : (
-            <span className="text-3xl sm:text-4xl font-black tracking-tight">
-              {usdBalance !== null ? formatUsd(usdBalance) : '—'}
-            </span>
+            <span className="block font-display text-[44px] sm:text-[52px] leading-none mt-1">{usdBalance !== null ? formatUsd(usdBalance) : '—'}</span>
           )}
-          <p className="text-[11px] text-emerald-100 mt-1">
-            Available balance · $5 for every listing you publish
+          <p className="text-[12px] text-white/60 mt-2">
+            $5 for every listing you publish
             {!loading && nairaBalance > 0 && <span className="block mt-0.5">+ {formatNaira(nairaBalance)} from earlier listing credits</span>}
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+        <div className="p-3 rounded-2xl bg-red-50 ring-1 ring-red-200 text-red-700 text-xs font-semibold">
           {error}
         </div>
       )}
@@ -95,20 +96,18 @@ export const WalletSection: React.FC = () => {
       <ReferralCommissions />
 
       {/* Withdraw */}
-      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+      <div className="p-4 rounded-[22px] bg-white ring-1 ring-[var(--hairline)]">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-black text-slate-700 block">Withdraw Funds</span>
+            <span className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900 block">Withdraw funds</span>
             <p className="text-[11px] text-slate-500 mt-0.5">Cash out your wallet balance to your bank account.</p>
           </div>
           <button
             type="button"
             onClick={handleWithdraw}
             disabled={withdrawStatus === 'paused'}
-            className={`shrink-0 inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
-              withdrawStatus === 'paused'
-                ? 'bg-amber-100 text-amber-700 cursor-not-allowed'
-                : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+            className={`shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[12.5px] font-semibold transition-colors ${
+              withdrawStatus === 'paused' ? 'bg-amber-100 text-amber-700 cursor-not-allowed' : 'btn-ink cursor-pointer'
             }`}
           >
             {withdrawStatus === 'paused' ? (
@@ -122,7 +121,7 @@ export const WalletSection: React.FC = () => {
           </button>
         </div>
         {withdrawStatus === 'paused' && (
-          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+          <p className="text-[11.5px] text-amber-800 bg-amber-50 ring-1 ring-amber-200 rounded-2xl px-3 py-2.5 mt-3">
             Withdrawals are temporarily paused while we finish setting up payouts. Your balance is safe and keeps
             growing — you'll be notified the moment withdrawals reopen.
           </p>
@@ -131,26 +130,26 @@ export const WalletSection: React.FC = () => {
 
       {/* Transaction History */}
       <div>
-        <span className="text-xs font-black text-slate-700 block mb-2.5">Transaction History</span>
+        <span className="text-[15px] font-semibold tracking-[-0.02em] text-slate-900 block mb-2.5">Transaction history</span>
         {loading ? (
           <div className="flex items-center justify-center py-10 text-slate-400">
             <Loader2 className="w-5 h-5 animate-spin" />
           </div>
         ) : transactions.length === 0 ? (
-          <p className="text-xs text-slate-500 text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
+          <p className="text-xs text-slate-500 text-center py-8 bg-white rounded-[22px] ring-1 ring-[var(--hairline)]">
             No transactions yet. Publish a listing to earn your first $5!
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="rounded-[22px] bg-white ring-1 ring-[var(--hairline)] divide-y divide-[var(--hairline)] overflow-hidden">
             {transactions.map((tx) => (
               <div
                 key={tx.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200/90"
+                className="flex items-center justify-between gap-3 px-3.5 py-3"
               >
                 <div className="flex items-center space-x-2.5 min-w-0">
                   <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      tx.type === 'credit' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
+                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                      tx.type === 'credit' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'
                     }`}
                   >
                     {tx.type === 'credit' ? (
@@ -160,14 +159,14 @@ export const WalletSection: React.FC = () => {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-bold text-slate-900 block truncate">{tx.reason}</span>
+                    <span className="text-[13px] font-semibold text-slate-900 block truncate">{tx.reason}</span>
                     {tx.postTitle && (
                       <span className="text-[10px] text-slate-400 block truncate">{tx.postTitle}</span>
                     )}
                   </div>
                 </div>
                 <span
-                  className={`text-xs font-black shrink-0 ${tx.type === 'credit' ? 'text-emerald-600' : 'text-brand-600'}`}
+                  className={`text-[13px] font-bold tracking-[-0.01em] shrink-0 ${tx.type === 'credit' ? 'text-emerald-600' : 'text-brand-600'}`}
                 >
                   {tx.type === 'credit' ? '+' : '-'}
                   {formatTx(tx)}

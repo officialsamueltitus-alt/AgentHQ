@@ -61,6 +61,14 @@ export const FeedHero: React.FC<{
     return () => clearTimeout(t);
   }, []);
 
+  // Desktop: the fan drifts gently toward the pointer (skipped for touch and reduced motion).
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTilt({ x: +(((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3), y: +(((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3) });
+  };
+
   const mid = (items.length - 1) / 2;
   const posted = items.map((it, i) => ({ it, o: i - mid })).filter((x) => x.it.kind === 'post');
   // Bubbles over two real listings, one each side of the centre.
@@ -80,7 +88,10 @@ export const FeedHero: React.FC<{
   return (
     <section
       id="feed-hero"
-      className="relative overflow-hidden rounded-[32px] px-4 pt-10 pb-9 sm:px-10 sm:pt-16 sm:pb-12 text-center bg-[linear-gradient(180deg,#ffffff_0%,#f7f7f9_100%)] border border-white shadow-[0_30px_80px_-50px_rgba(15,23,42,0.45)]"
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      style={{ '--px': tilt.x, '--py': tilt.y } as React.CSSProperties}
+      className="relative overflow-x-clip -mx-3.5 sm:mx-0 px-4 pt-4 pb-6 sm:px-10 sm:pt-8 sm:pb-10 text-center"
     >
       <div aria-hidden="true" className="hero-grain absolute inset-0 pointer-events-none" />
 
@@ -161,7 +172,7 @@ export const FeedHero: React.FC<{
         )}
       </div>
 
-      <p className="rise-in relative mx-auto mt-8 sm:mt-10 max-w-md text-[14px] sm:text-[15px] leading-relaxed text-slate-600 [animation-delay:350ms]">
+      <p className="rise-in relative mx-auto mt-3 sm:mt-10 max-w-md text-[14px] sm:text-[15px] leading-relaxed text-slate-600 [animation-delay:350ms]">
         Homes, shops, real estate, barbers and services from verified agents. Every payment is held in AgentsHQ escrow until you confirm delivery.
       </p>
 

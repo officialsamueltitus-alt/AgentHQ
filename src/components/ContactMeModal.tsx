@@ -8,7 +8,8 @@ import {
   CheckCircle, 
   Share2,
   Copy,
-  Check
+  Check,
+  ShieldCheck,
 } from 'lucide-react';
 import { copyText } from '../lib/clipboard';
 import { PosterProfile } from '../types';
@@ -157,22 +158,22 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
   return (
     <div 
       id="contact-me-modal-backdrop"
-      className={`fixed inset-0 ${zIndex} flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200`}
+      className={`fixed inset-0 ${zIndex} flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200`}
       onClick={onClose}
     >
       <div 
         id="contact-me-sheet"
-        className="w-full sm:max-w-md glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 overflow-hidden flex flex-col max-h-[88dvh] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-250"
+        className="w-full sm:max-w-md max-h-[88dvh] detail-sheet rounded-t-[30px] sm:rounded-[30px] overflow-hidden flex flex-col mt-auto sm:my-auto animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-4 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative p-5 pb-4 bg-gradient-to-b from-brand-500/10 via-white/40 to-transparent border-b border-white/50">
+        <div className="relative p-5 pb-4 border-b border-[var(--hairline)]">
           <button
             id="btn-close-contact-modal"
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 p-2 text-slate-500 hover:text-slate-900 rounded-full glass-button transition-colors"
+            className="absolute top-4 right-4 hdr-icon w-10 h-10 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer shrink-0"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
@@ -198,9 +199,13 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
               </div>
               <p className="text-xs text-slate-600 line-clamp-1">{poster.headline}</p>
               <div className="flex items-center space-x-2 mt-0.5 text-xs font-medium text-slate-500">
-                <span>📍 {poster.location}</span>
-                <span>•</span>
-                <span className="text-amber-600 font-semibold">★ {poster.rating}</span>
+                {poster.location && (
+                  <>
+                    <span>📍 {poster.location}</span>
+                    <span>•</span>
+                  </>
+                )}
+                <span className="text-amber-600 font-semibold">★ {poster.rating.toFixed(1)}</span>
                 <span>({poster.reviewCount})</span>
               </div>
             </div>
@@ -313,15 +318,15 @@ export const ContactMeModal: React.FC<ContactMeModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 glass-panel-subtle border-t border-white/50 flex items-center justify-between text-xs text-slate-600">
-          <span className="flex items-center space-x-1">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Typically replies in under 15 mins</span>
+        <div className="detail-actions p-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-[var(--hairline)] flex items-center justify-between gap-3 text-[12px] text-slate-500">
+          <span className="flex items-center gap-1.5 min-w-0">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+            <span className="truncate">Pay through AgentsHQ escrow, never directly.</span>
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="font-bold text-brand-600 hover:text-brand-700 glass-pill px-3 py-1 cursor-pointer"
+            className="btn-ink shrink-0 h-10 px-5 rounded-full text-[13px] font-semibold cursor-pointer"
           >
             Done
           </button>

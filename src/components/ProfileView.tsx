@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { categoryName } from '../data/categories';
 import { HiveRecordCard } from './hive/HiveRecordCard';
 import { 
@@ -302,79 +303,63 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       )}
 
       {/* MAIN PROFILE CARD */}
-      <div className="rise-in glass-panel rounded-3xl border border-white/70 shadow-xs overflow-hidden">
-        {/* Cover Photo */}
-        <div 
+      <div className="rise-in profile-card rounded-[32px] p-2 overflow-hidden">
+        {/* Cover photo */}
+        <div
           onClick={() => {
             if (isOwner) coverFileInputRef.current?.click();
           }}
-          className={`h-40 sm:h-52 relative bg-slate-900 overflow-hidden ${
-            isOwner ? 'cursor-pointer group select-none' : ''
-          }`}
+          className={`h-40 sm:h-56 relative rounded-[26px] bg-slate-900 overflow-hidden ${isOwner ? 'cursor-pointer group select-none' : ''}`}
           title={isOwner ? 'Tap to change cover photo' : undefined}
         >
           {user.coverImage ? (
-            <img
-              src={user.coverImage}
-              alt={`${user.name} cover`}
-              className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-            />
+            <img src={user.coverImage} alt={`${user.name} cover`} className="w-full h-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-brand-600 via-brand-800 to-slate-900" />
+            <div className="w-full h-full bg-[radial-gradient(120%_140%_at_0%_0%,#ff4d5e_0%,#c8102e_45%,#3b0a14_100%)]" />
           )}
-          <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 pointer-events-none" />
 
-          {/* Member Role Badge on Cover */}
-          <div className="absolute top-3 right-3 z-10">
-            <span className="inline-flex items-center space-x-1 text-[11px] font-black uppercase tracking-wider text-white bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 shadow-md">
-              <Award className="w-3.5 h-3.5 text-amber-300" />
-              <span>{tierDef.title}</span>
-            </span>
-          </div>
+          <span className="card-chip absolute top-3 left-3 z-10 h-8 px-3 inline-flex items-center gap-1.5 rounded-full text-[11.5px] font-semibold">
+            {userTier === 2 ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Award className="w-3.5 h-3.5 text-brand-600" />}
+            {tierDef.title}
+          </span>
 
-          {/* Tap-to-Change Cover Overlay Badge for Owner */}
           {isOwner && (
-            <div className="absolute bottom-3 right-3 z-10">
-              <span className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-[11px] font-bold border border-white/20 shadow-md transition-transform active:scale-95">
-                <Camera className="w-3.5 h-3.5 text-brand-400" />
-                <span>Change Cover</span>
-              </span>
-            </div>
+            <span className="card-round absolute bottom-3 right-3 z-10 h-9 px-3.5 inline-flex items-center gap-1.5 rounded-full text-[12px] font-semibold transition-transform group-active:scale-95">
+              <Camera className="w-3.5 h-3.5" />
+              Change cover
+            </span>
           )}
         </div>
 
-        {/* Profile Avatar & Primary Info */}
-        <div className="px-4 sm:px-6 pb-6 pt-0 relative">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 mb-4 gap-4">
-            {/* Avatar */}
-            <div 
+        {/* Avatar, name and actions */}
+        <div className="px-3 sm:px-5 pb-4 relative">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 gap-4">
+            <div
               onClick={() => {
                 if (isOwner) avatarFileInputRef.current?.click();
               }}
-              className={`relative inline-block ${
-                isOwner ? 'cursor-pointer group/avatar' : ''
-              }`}
+              className={`relative inline-block self-start ${isOwner ? 'cursor-pointer group/avatar' : ''}`}
               title={isOwner ? 'Tap to change profile avatar' : undefined}
             >
               <img
                 src={user.avatar}
                 alt={user.name}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover ring-4 ring-white/80 shadow-lg bg-white group-hover/avatar:opacity-90 transition-opacity"
+                className="profile-avatar w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ring-[5px] shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] bg-white transition-transform duration-500 group-hover/avatar:scale-[1.03]"
               />
               {user.verified && (
-                <div className="absolute -bottom-1 -right-1 glass-card !bg-white/90 rounded-full p-1 shadow-xs border border-white/80">
-                  <CheckCircle className="w-4 h-4 text-brand-600 fill-brand-600 text-white" />
-                </div>
+                <span className="absolute bottom-1 right-1 bg-white rounded-full p-0.5 shadow">
+                  <CheckCircle className="w-5 h-5 text-[var(--brand)] fill-[var(--brand)] stroke-white" />
+                </span>
               )}
               {isOwner && (
-                <div className="absolute inset-0 bg-black/40 backdrop-blur-xs rounded-2xl opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
-                  <Camera className="w-5 h-5 text-white" />
-                  <span className="text-[9px] font-bold mt-0.5">Edit Photo</span>
+                <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover/avatar:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
+                  <Camera className="w-5 h-5" />
+                  <span className="text-[10px] font-semibold mt-0.5">Edit photo</span>
                 </div>
               )}
             </div>
 
-            {/* Header Direct Actions */}
             <div className="flex flex-wrap items-center gap-2">
               {isOwner ? (
                 <>
@@ -382,19 +367,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     id="btn-owner-quick-edit"
                     type="button"
                     onClick={() => openSectionModal('settings')}
-                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl glass-button text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white ring-1 ring-[var(--hairline)] text-slate-800 text-[13px] font-semibold hover:-translate-y-px transition-transform cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit Profile</span>
+                    Edit profile
                   </button>
                   <button
                     id="btn-owner-quick-share"
                     type="button"
                     onClick={handleShareProfile}
-                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl glass-button-primary text-white text-xs font-bold transition-colors cursor-pointer"
+                    className="btn-ink inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[13px] font-semibold hover:-translate-y-px transition-transform cursor-pointer"
                   >
                     {copiedProfile ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-                    <span>{copiedProfile ? 'Copied' : 'Share Profile'}</span>
+                    {copiedProfile ? 'Copied' : 'Share profile'}
                   </button>
                 </>
               ) : (
@@ -403,97 +388,81 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     id="btn-contact-external-user"
                     type="button"
                     onClick={() => onOpenContact(user)}
-                    className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl glass-button-primary text-white text-xs font-black transition-all cursor-pointer"
+                    className="glass-button-primary inline-flex items-center gap-1.5 h-10 px-5 rounded-full text-white text-[13px] font-semibold transition-transform hover:-translate-y-px cursor-pointer"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Contact Me</span>
+                    Contact Me
                   </button>
                   <button
                     id="btn-quick-rate-user"
                     type="button"
                     onClick={() => openSectionModal('reviews')}
-                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl glass-button text-amber-800 !border-amber-200/60 !bg-amber-50/60 text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white ring-1 ring-[var(--hairline)] text-slate-800 text-[13px] font-semibold hover:-translate-y-px transition-transform cursor-pointer"
                   >
                     <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                    <span>Rate / Review</span>
+                    Rate / Review
                   </button>
                 </>
               )}
             </div>
           </div>
 
-          {/* User Details */}
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {user.name}
-              </h2>
-              {/* User Official Role Badge: visible to all users on the profile heading as requested */}
-              <span className={`inline-flex items-center space-x-1 text-xs font-black px-2.5 py-0.5 rounded-full shadow-2xs glass-pill ${
-                userTier === 2 
-                  ? '!bg-amber-100/70 text-amber-900 !border-amber-300/80' 
-                  : userTier === 1 
-                  ? '!bg-indigo-100/70 text-indigo-900 !border-indigo-300/80' 
-                  : '!bg-slate-100/70 text-slate-800 !border-slate-300/80'
-              }`}>
-                {userTier === 2 ? <Crown className="w-3.5 h-3.5 text-amber-600" /> : <Award className="w-3.5 h-3.5 text-indigo-600" />}
-                <span>{tierDef.title}</span>
-              </span>
+          <div className="mt-4">
+            <h2 className="font-display text-[30px] sm:text-[40px] text-[var(--ink)] break-words">{user.name}</h2>
+            {user.headline && <p className="text-[14px] sm:text-[15px] text-slate-500 mt-1">{user.headline}</p>}
 
-              {/* Verified Credibility Tick */}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {user.location && (
+                <span className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-slate-900/[0.045] text-[12px] font-medium text-slate-600">
+                  <MapPin className="w-3.5 h-3.5 text-brand-600" />
+                  {user.location}
+                </span>
+              )}
               {user.verified ? (
                 <button
                   type="button"
                   onClick={() => isOwner && setIsVerifiedPricingOpen(true)}
-                  className={`inline-flex items-center space-x-1 text-[11px] font-extrabold glass-pill !bg-blue-50/70 text-blue-700 !border-blue-200/80 px-2.5 py-0.5 rounded-full shadow-2xs ${
-                    isOwner ? 'cursor-pointer hover:!bg-blue-100/80' : 'cursor-default'
-                  }`}
+                  className={`inline-flex items-center gap-1 h-8 px-3 rounded-full bg-brand-500/10 text-brand-700 text-[12px] font-semibold ${isOwner ? 'cursor-pointer hover:bg-brand-500/15' : 'cursor-default'}`}
                   title={isOwner ? 'Manage Verified Credibility subscription' : 'Verified Agent'}
                 >
-                  <CheckCircle className="w-3.5 h-3.5 text-blue-600 fill-blue-600 text-white" />
-                  <span>Verified Credibility</span>
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Verified Credibility
                 </button>
               ) : isOwner ? (
                 <button
                   type="button"
                   onClick={() => setIsVerifiedPricingOpen(true)}
-                  className="inline-flex items-center space-x-1 text-[11px] font-black glass-button-primary text-white px-2.5 py-0.5 rounded-full cursor-pointer shadow-xs active:scale-95 transition-all"
+                  className="glass-button-primary inline-flex items-center gap-1 h-8 px-3 rounded-full text-white text-[12px] font-semibold cursor-pointer active:scale-95 transition-transform"
                   title="Activate Verified Tick: ₦500/month or ₦5,520/year (-8%)"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Get Verified Tick (₦500/mo)</span>
+                  Get Verified Tick (₦500/mo)
                 </button>
               ) : null}
             </div>
+          </div>
 
-            <p className="text-xs sm:text-sm text-slate-600 font-medium">
-              {user.headline}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 pt-1">
-              <div className="flex items-center space-x-1">
-                <MapPin className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-                <span>{user.location}</span>
-              </div>
-              <span>•</span>
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-5">
+            {[
+              { k: 'Listings', v: String(userPosts.length), on: () => openSectionModal('listings') },
+              { k: 'Rating', v: user.rating.toFixed(1), on: () => openSectionModal('reviews'), star: true },
+              { k: 'Reviews', v: String(user.reviewCount), on: () => openSectionModal('reviews') },
+            ].map((st, i) => (
               <button
+                key={st.k}
                 type="button"
-                onClick={() => openSectionModal('reviews')}
-                className="flex items-center space-x-1 text-amber-600 font-bold hover:underline cursor-pointer"
+                onClick={st.on}
+                style={{ animationDelay: `${120 + i * 70}ms` }}
+                className="rise-in stat-tile group rounded-[20px] bg-white ring-1 ring-[var(--hairline)] px-3 py-3 sm:py-4 text-left hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-20px_rgba(15,23,42,0.5)] transition-all cursor-pointer"
               >
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                <span>{user.rating.toFixed(1)}</span>
-                <span className="text-slate-400">({user.reviewCount} reviews)</span>
+                <span className="flex items-center gap-1 font-display text-[24px] sm:text-[30px] text-[var(--ink)] leading-none">
+                  {st.v}
+                  {st.star && <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-400" />}
+                </span>
+                <span className="block text-[11.5px] sm:text-[12px] font-medium text-slate-500 mt-1.5">{st.k}</span>
               </button>
-              <span>•</span>
-              <button
-                type="button"
-                onClick={() => openSectionModal('listings')}
-                className="text-slate-600 font-bold hover:text-brand-600 hover:underline cursor-pointer"
-              >
-                {userPosts.length} listings
-              </button>
-            </div>
+            ))}
           </div>
 
           {/* Your own Hive payout record (private: buyers and visitors never see payout accounts) */}
@@ -503,96 +472,45 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           )}
 
-          {/* ========================================================================= */}
-          {/* THE MASTER BUTTON: ALL PROFILE SECTIONS UNIFIED INTO ONE INTERACTIVE BUTTON */}
-          {/* ========================================================================= */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <button
-              id="btn-open-all-profile-sections"
-              type="button"
-              onClick={() => openSectionModal(isOwner ? 'role' : 'listings')}
-              className="w-full group relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-600 via-brand-800 to-slate-900 text-white shadow-md hover:shadow-xl hover:scale-[1.008] active:scale-[0.992] transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left"
-            >
-              <div className="flex items-center space-x-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/25 group-hover:scale-105 transition-transform">
-                  <Layers className="w-6 h-6 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">
-                      Profile Sections
-                    </span>
-                    <span className="text-[10px] text-white/80 font-bold">
-                      {isOwner ? '5 Sections' : '3 Public Sections'}
-                    </span>
-                  </div>
-                  <h3 className="text-base sm:text-lg font-black tracking-tight text-white mt-0.5 truncate">
-                    Explore Profile Sections & Details
-                  </h3>
-                  <p className="text-xs text-white/85 line-clamp-1">
-                    {isOwner 
-                      ? 'Role Status • Active Listings • Client Reviews • Direct Contact Channels • Profile Settings' 
-                      : 'Active Listings • Client Reviews • Direct Contact Channels'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-black shrink-0 self-start sm:self-auto shadow-sm group-hover:bg-slate-100 transition-colors">
-                <span>Open Sections</span>
-                <ArrowRight className="w-4 h-4 text-brand-600 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* Quick Section Shortcuts */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3">
-              {isOwner && (
+          {/* Sections */}
+          <div className="mt-6">
+            <div className="flex items-end justify-between gap-3 mb-3">
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink)]">{isOwner ? 'Your account' : 'More about ' + (user.name.split(' ')[0] || 'them')}</h3>
+              <button
+                id="btn-open-all-profile-sections"
+                type="button"
+                onClick={() => openSectionModal(isOwner ? 'role' : 'listings')}
+                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:gap-1.5 transition-all cursor-pointer"
+              >
+                Open all
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+              {[
+                ...(isOwner ? [{ id: 'role' as const, label: 'Role & status', sub: tierDef.title, Icon: Award }] : []),
+                { id: 'listings' as const, label: 'Listings', sub: `${userPosts.length} live`, Icon: Layers },
+                { id: 'reviews' as const, label: 'Reviews', sub: `${user.reviewCount} from clients`, Icon: Star },
+                { id: 'contact' as const, label: 'Contact', sub: 'Phone, WhatsApp, socials', Icon: Phone },
+                ...(isOwner ? [{ id: 'wallet' as const, label: 'Wallet', sub: 'Balance, payouts, orders', Icon: DollarSign }] : []),
+                ...(isOwner ? [{ id: 'settings' as const, label: 'Settings', sub: 'Profile and privacy', Icon: Edit3 }] : []),
+              ].map((t, i) => (
                 <button
+                  key={t.id}
                   type="button"
-                  onClick={() => openSectionModal('role')}
-                  className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  onClick={() => openSectionModal(t.id)}
+                  style={{ animationDelay: `${160 + i * 50}ms` }}
+                  className="rise-in group flex flex-col min-[480px]:flex-row items-start min-[480px]:items-center gap-2.5 min-[480px]:gap-3 p-3 rounded-[20px] bg-white ring-1 ring-[var(--hairline)] text-left hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-20px_rgba(15,23,42,0.5)] transition-all cursor-pointer"
                 >
-                  <Award className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Role & Status</span>
+                  <span className="w-10 h-10 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:-rotate-6">
+                    <t.Icon className="w-[18px] h-[18px]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13.5px] font-semibold text-slate-900 min-[480px]:truncate">{t.label}</span>
+                    <span className="block text-[11px] text-slate-500 line-clamp-2 min-[480px]:truncate">{t.sub}</span>
+                  </span>
                 </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => openSectionModal('listings')}
-                className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Layers className="w-3.5 h-3.5 text-brand-600" />
-                <span>Listings ({userPosts.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openSectionModal('reviews')}
-                className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                <span>Reviews ({user.reviewCount})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openSectionModal('contact')}
-                className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Contact</span>
-              </button>
-
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => openSectionModal('settings')}
-                  className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5 text-slate-600" />
-                  <span>Settings</span>
-                </button>
-              )}
+              ))}
             </div>
           </div>
         </div>
@@ -601,7 +519,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* ========================================================================= */}
       {/* POPUP MODAL: DISPLAYS ALL THE SECTION CONTENTS WHEN THE MASTER BUTTON IS CLICKED */}
       {/* ========================================================================= */}
-      {isSectionsModalOpen && (
+      {isSectionsModalOpen && createPortal(
         <div 
           id="profile-sections-modal-backdrop"
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-950/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
@@ -609,17 +527,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div 
             id="profile-sections-modal-dialog"
-            className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col my-auto max-h-[88dvh] overflow-hidden animate-in zoom-in-95 duration-200"
+            className="detail-sheet w-full max-w-3xl rounded-[30px] flex flex-col my-auto max-h-[88dvh] overflow-hidden animate-in slide-in-from-bottom-4 zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
               <div className="flex items-center space-x-2.5 min-w-0">
-                <div className="p-2 rounded-xl bg-brand-50 text-brand-600 shrink-0">
-                  <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
+                <div className="w-10 h-10 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center shrink-0">
+                  <Layers className="w-[18px] h-[18px]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-black text-sm sm:text-base text-slate-900 truncate">
+                  <h3 className="font-semibold tracking-[-0.02em] text-[15px] sm:text-[17px] text-slate-900 truncate">
                     {isOwner ? 'My Account Sections & Hub' : `${user.name}'s Profile Details`}
                   </h3>
                   <p className="text-[11px] text-slate-500 truncate">
@@ -632,7 +550,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 id="btn-close-profile-sections-modal"
                 type="button"
                 onClick={() => setIsSectionsModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-2"
+                className="hdr-icon w-9 h-9 rounded-full bg-white ring-1 ring-slate-900/[0.07] text-slate-600 hover:text-slate-900 hover:rotate-90 flex items-center justify-center transition-all duration-500 cursor-pointer shrink-0 ml-2"
                 aria-label="Close sections modal"
               >
                 <CloseIcon className="w-5 h-5" />
@@ -640,15 +558,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Modal Section Tabs Navigation */}
-            <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-slate-100 bg-slate-50/70 flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto shrink-0 scrollbar-none">
+            <div className="px-4 sm:px-6 py-2.5 border-b border-[var(--hairline)] flex items-center gap-1.5 overflow-x-auto shrink-0 no-scrollbar">
               {isOwner && (
                 <button
                   type="button"
                   onClick={() => setActiveSectionTab('role')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                     activeSectionTab === 'role'
-                      ? 'bg-brand-600 text-white shadow-xs'
-                      : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                      ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                      : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                   }`}
                 >
                   Role & Status
@@ -658,10 +576,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSectionTab('listings')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                   activeSectionTab === 'listings'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                    ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                    : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                 }`}
               >
                 Listings ({userPosts.length})
@@ -670,10 +588,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSectionTab('reviews')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                   activeSectionTab === 'reviews'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                    ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                    : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                 }`}
               >
                 Reviews ({user.reviewCount})
@@ -682,10 +600,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSectionTab('contact')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                   activeSectionTab === 'contact'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                    ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                    : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                 }`}
               >
                 Contact
@@ -695,10 +613,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveSectionTab('wallet')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                     activeSectionTab === 'wallet'
-                      ? 'bg-brand-600 text-white shadow-xs'
-                      : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                      ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                      : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                   }`}
                 >
                   Wallet
@@ -709,10 +627,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveSectionTab('settings')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${
                     activeSectionTab === 'settings'
-                      ? 'bg-brand-600 text-white shadow-xs'
-                      : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                      ? 'bg-[#e11d2e] text-white shadow-[0_8px_18px_-10px_rgba(225,29,46,0.9)]'
+                      : 'bg-white text-slate-700 hover:text-slate-950 ring-1 ring-[var(--hairline)]'
                   }`}
                 >
                   Settings
@@ -1445,6 +1363,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
         </div>
+      ,
+        document.body
       )}
 
       {/* Verified Pricing & Subscription Modal */}
