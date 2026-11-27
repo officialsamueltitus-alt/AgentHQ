@@ -9,7 +9,7 @@ export interface UpdateBanner {
 }
 
 const TONES: Record<UpdateBanner['tone'], { bg: string; Icon: React.FC<{ className?: string }> }> = {
-  hive: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#ff4d5e_0%,#c8102e_50%,#7a0f26_100%)]', Icon: ({ className }) => <HiveMark className={className} /> },
+  hive: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#ff4d5e_0%,#c8102e_50%,#7a0f26_100%)]', Icon: ({ className }) => <HiveMark tone="black" className={className} /> },
   emerald: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#047857_0%,#064e3b_55%,#0f172a_100%)]', Icon: Sparkles },
   ink: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#c8102e_0%,#0b0f19_60%,#07120c_100%)]', Icon: Info },
   amber: { bg: 'bg-[radial-gradient(130%_160%_at_0%_0%,#b45309_0%,#78350f_55%,#1c1917_100%)]', Icon: Megaphone },

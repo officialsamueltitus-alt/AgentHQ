@@ -89,7 +89,7 @@ export const CurrencyPicker: React.FC<CurrencyPickerProps> = ({ isOpen, onClose 
                 <span className="text-2xl leading-none shrink-0 w-7 flex justify-center" aria-hidden="true">
                   {isHive ? (
                     <span className="w-7 h-7 rounded-lg bg-[#e11d2e] flex items-center justify-center">
-                      <HiveMark className="w-4 h-4" />
+                      <HiveMark tone="black" className="w-4 h-4" />
                     </span>
                   ) : (
                     c.flag

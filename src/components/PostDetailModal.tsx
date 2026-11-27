@@ -529,7 +529,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   className="group flex items-center gap-2.5 p-3 rounded-[19px] bg-[#e11d2e] text-white text-left cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-16px_rgba(225,29,46,0.8)] transition-all disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                 >
                   <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:-rotate-6">
-                    <HiveMark className="w-5 h-5" />
+                    <HiveMark tone="black" className="w-5 h-5" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[14px] font-semibold">Pay with Hive</span>

@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               {activeConfig.code === 'HIVE' ? (
                 <span className="w-[18px] h-[18px] rounded-md bg-[#e11d2e] flex items-center justify-center">
-                  <HiveMark className="w-2.5 h-2.5" />
+                  <HiveMark tone="black" className="w-2.5 h-2.5" />
                 </span>
               ) : (
                 <span className="text-[15px] leading-none">{activeConfig.flag}</span>
