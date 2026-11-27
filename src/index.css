@@ -356,8 +356,25 @@
 
 /* Form fields: roomy and 16px-ish so phones don't zoom in on focus. */
 .field { min-height: 44px; font-size: 14px !important; }
+.field:focus, .field:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(255, 77, 94, 0.14); border-color: rgba(225, 29, 46, 0.35); }
 textarea.field { min-height: 96px; }
 @media (min-width: 640px) { .field { font-size: 13.5px !important; } }
+
+/* Bottom bar: the newly selected tab's icon gives a small spring bounce. */
+@keyframes tabBounce {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-4px) scale(1.14); }
+  65% { transform: translateY(1px) scale(0.98); }
+  100% { transform: translateY(-1px) scale(1.06); }
+}
+.tab-bounce { animation: tabBounce 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@media (prefers-reduced-motion: reduce) { .tab-bounce { animation: none; } }
+
+/* Admin console cards */
+.admin-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 18px 40px -32px rgba(15, 23, 42, 0.45);
+}
 
 /* Product name tag (dark pill, like the featured cards) */
 .name-tag {
@@ -835,6 +852,7 @@ html.dark .menu-cat-active .text-brand-700 { color: #fca5a5; }
 html.dark .profile-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px -40px rgba(0, 0, 0, 0.9); }
 html.dark .profile-avatar { --tw-ring-color: #111a2c; }
 html.dark .wallet-balance { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 60px -36px rgba(0, 0, 0, 0.9); }
+html.dark .admin-card { background: #111a2c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -32px rgba(0, 0, 0, 0.9); }
 html.dark .chip-sub { color: rgba(110, 231, 183, 0.75); }
 html.dark .detail-sheet { background: #0b1120; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.9); }
 html.dark .detail-actions { background: rgba(11, 17, 32, 0.88); }

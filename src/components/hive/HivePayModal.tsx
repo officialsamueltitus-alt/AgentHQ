@@ -158,7 +158,7 @@ export const HivePayModal: React.FC<Props> = ({ post, orderId, onClose, onPaid }
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                <HiveMark className="w-5 h-5" />
+                <HiveMark tone="black" className="w-5 h-5" />
               </span>
               <div className="min-w-0">
                 <h3 id="hive-pay-title" className="text-[17px] font-semibold tracking-[-0.02em] leading-tight">

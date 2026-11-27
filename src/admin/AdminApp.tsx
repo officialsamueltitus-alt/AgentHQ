@@ -86,8 +86,8 @@ function strength(pw: string) {
 
 const Field: React.FC<React.InputHTMLAttributes<HTMLInputElement> & { label: string }> = ({ label, ...props }) => (
   <label className="block">
-    <span className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">{label}</span>
-    <input {...props} className={`w-full glass-input rounded-2xl px-4 py-3 text-sm text-slate-900 ${props.className || ''}`} />
+    <span className="block text-[12.5px] font-semibold text-slate-700 mb-1.5">{label}</span>
+    <input {...props} className={`w-full glass-input field rounded-2xl px-4 py-3 text-sm text-slate-900 ${props.className || ''}`} />
   </label>
 );
 
@@ -111,11 +111,11 @@ const AuthShell: React.FC<{ title: string; subtitle: string; children: React.Rea
     <div className="w-full max-w-sm">
       <div className="flex items-center justify-center gap-2 mb-6">
         <img src="/logo.png" alt="AgentsHQ" className="h-10 w-auto" />
-        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-500">Admin</span>
+        <span className="h-7 px-3 inline-flex items-center rounded-full bg-white ring-1 ring-[var(--hairline)] text-[12px] font-semibold text-slate-600">Admin</span>
       </div>
-      <div className="glass-panel rounded-[28px] p-6 space-y-4">
+      <div className="detail-sheet rise-in rounded-[30px] p-6 space-y-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-950">{title}</h1>
+          <h1 className="font-display text-[28px] text-slate-950">{title}</h1>
           <p className="text-sm text-slate-500 mt-1">{subtitle}</p>
         </div>
         {children}
@@ -171,7 +171,7 @@ const LoginScreen: React.FC<{ onSignedIn: (token: string, mustChange: boolean) =
           </div>
           {firstRun && <p className="text-[11px] text-slate-500">First sign-in uses the starter password. You'll be asked to set a strong one straight away.</p>}
           <Err msg={error} />
-          <button id="admin-login" type="submit" disabled={busy || !password} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+          <button id="admin-login" type="submit" disabled={busy || !password} className="w-full h-12 rounded-full btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />} Sign in
           </button>
           <button type="button" onClick={() => { setMode('forgot'); setError(''); }} className="w-full text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer">
@@ -200,7 +200,7 @@ const LoginScreen: React.FC<{ onSignedIn: (token: string, mustChange: boolean) =
               setMode('reset');
             } else setError(r.error || 'Could not send the code.');
           }}
-          className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full h-12 rounded-full btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} Email me a reset code
         </button>
@@ -231,7 +231,7 @@ const LoginScreen: React.FC<{ onSignedIn: (token: string, mustChange: boolean) =
         <PasswordMeter value={next} />
         <Field id="admin-reset-confirm" label="Confirm new password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         <Err msg={error} />
-        <button id="admin-reset-submit" type="submit" disabled={busy || code.length !== 6 || !next} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+        <button id="admin-reset-submit" type="submit" disabled={busy || code.length !== 6 || !next} className="w-full h-12 rounded-full btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
           {busy && <Loader2 className="w-4 h-4 animate-spin" />} Save new password
         </button>
       </form>
@@ -276,7 +276,7 @@ const ChangePasswordForm: React.FC<{ onDone: (token: string) => void; forced?: b
           <CheckCircle2 className="w-4 h-4" /> Password changed.
         </p>
       )}
-      <button id="admin-save-password" type="submit" disabled={busy || !current || !next} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+      <button id="admin-save-password" type="submit" disabled={busy || !current || !next} className="w-full h-12 rounded-full btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
         {busy && <Loader2 className="w-4 h-4 animate-spin" />} {forced ? 'Set password & continue' : 'Change password'}
       </button>
     </form>
@@ -288,7 +288,7 @@ const ChangePasswordForm: React.FC<{ onDone: (token: string) => void; forced?: b
 const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; id?: string }> = ({ checked, onChange, label, hint, id }) => (
   <label className="flex items-start justify-between gap-4 py-3 cursor-pointer">
     <span>
-      <span className="block text-sm font-bold text-slate-900">{label}</span>
+      <span className="block text-[14px] font-semibold text-slate-900">{label}</span>
       {hint && <span className="block text-xs text-slate-500 mt-0.5">{hint}</span>}
     </span>
     <button
@@ -297,18 +297,18 @@ const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`relative shrink-0 w-12 h-7 rounded-full transition-colors cursor-pointer ${checked ? 'bg-emerald-500' : 'bg-slate-300'}`}
+      className={`relative shrink-0 w-12 h-7 rounded-full transition-colors duration-300 cursor-pointer ${checked ? 'bg-[#e11d2e]' : 'bg-slate-300'}`}
     >
-      <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${checked ? 'translate-x-5' : ''}`} />
     </button>
   </label>
 );
 
 const Card: React.FC<{ title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ title, action, children, className = '' }) => (
-  <section className={`glass-card rounded-[24px] p-4 sm:p-5 ${className}`}>
+  <section className={`admin-card rise-in rounded-[26px] p-4 sm:p-5 ${className}`}>
     {(title || action) && (
       <div className="flex items-center justify-between gap-3 mb-3">
-        {title && <h3 className="text-sm font-black text-slate-950">{title}</h3>}
+        {title && <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-slate-950">{title}</h3>}
         {action}
       </div>
     )}
@@ -322,11 +322,24 @@ const Avatar: React.FC<{ src?: string; name?: string; className: string }> = ({ 
   return <span className={`inline-flex items-center justify-center bg-slate-900 text-white font-black ${className}`}>{(name || '?').trim().charAt(0).toUpperCase()}</span>;
 };
 
-const Stat: React.FC<{ label: string; value: React.ReactNode; tone?: string }> = ({ label, value, tone = 'text-slate-950' }) => (
-  <div className="glass-card rounded-[22px] p-4">
-    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{label}</p>
-    <p className={`text-2xl sm:text-3xl font-black tracking-tight mt-1 ${tone}`}>{value}</p>
-  </div>
+const Stat: React.FC<{ label: string; value: React.ReactNode; tone?: string; Icon?: typeof Users; onClick?: () => void; delay?: number }> = ({ label, value, tone = 'text-slate-950', Icon, onClick, delay = 0 }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={!onClick}
+    style={{ animationDelay: `${delay}ms` }}
+    className="admin-card rise-in group rounded-[24px] p-4 text-left enabled:cursor-pointer enabled:hover:-translate-y-0.5 transition-transform duration-300 disabled:cursor-default"
+  >
+    <span className="flex items-center justify-between gap-2">
+      <span className="text-[12.5px] font-medium text-slate-500">{label}</span>
+      {Icon && (
+        <span className="w-8 h-8 rounded-full bg-brand-500/10 text-brand-600 flex items-center justify-center transition-transform duration-500 group-hover:-rotate-6">
+          <Icon className="w-4 h-4" />
+        </span>
+      )}
+    </span>
+    <span className={`block font-display text-[28px] sm:text-[34px] leading-none mt-3 ${tone}`}>{value}</span>
+  </button>
 );
 
 // ------------------------------------------------------------ sections
@@ -343,15 +356,17 @@ const Dashboard: React.FC<{ go: (s: Section) => void }> = ({ go }) => {
   const e = s.escrow!;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Users" value={u.total} />
-        <Stat label="New this week" value={`+${u.new7d}`} tone="text-emerald-600" />
-        <Stat label="Live listings" value={l.visible} />
-        <Stat label="Held in escrow" value={`$${e.heldUsd.toLocaleString()}`} tone="text-violet-700" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <Stat label="Held in escrow" value={`$${e.heldUsd.toLocaleString()}`} tone="text-brand-600" Icon={ShieldCheck} onClick={() => go('escrow')} />
+        <Stat label="Awaiting release" value={(e.byStatus.held || 0) + (e.byStatus.payout_failed || 0)} Icon={Coins} onClick={() => go('escrow')} delay={50} />
+        <Stat label="Open disputes" value={e.disputes} tone={e.disputes ? 'text-amber-600' : 'text-slate-950'} Icon={AlertTriangle} onClick={() => go('escrow')} delay={100} />
+        <Stat label="New users this week" value={`+${u.new7d}`} tone="text-emerald-600" Icon={Users} onClick={() => go('users')} delay={150} />
+        <Stat label="All users" value={u.total} Icon={Users} onClick={() => go('users')} delay={200} />
+        <Stat label="Live listings" value={l.visible} Icon={ListChecks} onClick={() => go('listings')} delay={250} />
       </div>
       <div className="grid lg:grid-cols-3 gap-3">
-        <Card title="Accounts" action={<button type="button" onClick={() => go('users')} className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer">Manage →</button>}>
-          <ul className="space-y-2 text-sm">
+        <Card title="Accounts" action={<button type="button" onClick={() => go('users')} className="text-[12.5px] font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">Manage →</button>}>
+          <ul className="divide-y divide-[var(--hairline)] text-sm">
             {[
               ['Businesses', u.businesses],
               ['Verified tick', u.verifiedTick],
@@ -360,30 +375,30 @@ const Dashboard: React.FC<{ go: (s: Section) => void }> = ({ go }) => {
               ['Blocked', u.blocked],
               ['Banned', u.banned],
             ].map(([k, v]) => (
-              <li key={k as string} className="flex justify-between">
+              <li key={k as string} className="flex justify-between py-2">
                 <span className="text-slate-600">{k}</span>
-                <span className="font-black text-slate-950">{v as number}</span>
+                <span className="font-semibold text-slate-950 tabular-nums">{v as number}</span>
               </li>
             ))}
           </ul>
         </Card>
-        <Card title="Listings" action={<button type="button" onClick={() => go('listings')} className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer">Manage →</button>}>
-          <ul className="space-y-2 text-sm">
+        <Card title="Listings" action={<button type="button" onClick={() => go('listings')} className="text-[12.5px] font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">Manage →</button>}>
+          <ul className="divide-y divide-[var(--hairline)] text-sm">
             {[
               ['Total', l.total],
               ['Visible', l.visible],
               ['Hidden by admin', l.hidden],
               ['Featured', l.featured],
             ].map(([k, v]) => (
-              <li key={k as string} className="flex justify-between">
+              <li key={k as string} className="flex justify-between py-2">
                 <span className="text-slate-600">{k}</span>
-                <span className="font-black text-slate-950">{v as number}</span>
+                <span className="font-semibold text-slate-950 tabular-nums">{v as number}</span>
               </li>
             ))}
           </ul>
         </Card>
-        <Card title="Escrow" action={<button type="button" onClick={() => go('escrow')} className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer">Open →</button>}>
-          <ul className="space-y-2 text-sm">
+        <Card title="Escrow" action={<button type="button" onClick={() => go('escrow')} className="text-[12.5px] font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">Open →</button>}>
+          <ul className="divide-y divide-[var(--hairline)] text-sm">
             {[
               ['Held / awaiting release', (e.byStatus.held || 0) + (e.byStatus.payout_failed || 0)],
               ['Open disputes', e.disputes],
@@ -391,9 +406,9 @@ const Dashboard: React.FC<{ go: (s: Section) => void }> = ({ go }) => {
               ['Refunded', e.byStatus.refunded || 0],
               ['Released total', `$${e.releasedUsd.toLocaleString()}`],
             ].map(([k, v]) => (
-              <li key={k as string} className="flex justify-between">
+              <li key={k as string} className="flex justify-between py-2">
                 <span className="text-slate-600">{k}</span>
-                <span className="font-black text-slate-950">{v as React.ReactNode}</span>
+                <span className="font-semibold text-slate-950 tabular-nums">{v as React.ReactNode}</span>
               </li>
             ))}
           </ul>
@@ -567,9 +582,9 @@ const UserDrawer: React.FC<{ uid: string; onClose: () => void; onChanged: (u: Ad
                     </div>
                   )}
                   {(act === 'delete' || MOD_INFO[act as ModAction]?.needsReason) && (
-                    <textarea id="admin-mod-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Reason (the user sees this)" className="w-full glass-input rounded-xl p-2.5 text-xs" />
+                    <textarea id="admin-mod-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="Reason (the user sees this)" className="w-full glass-input field rounded-2xl p-2.5 text-xs" />
                   )}
-                  {act === 'delete' && <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Type DELETE to confirm" className="w-full glass-input rounded-xl p-2.5 text-xs" />}
+                  {act === 'delete' && <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Type DELETE to confirm" className="w-full glass-input field rounded-2xl p-2.5 text-xs" />}
                   <Err msg={error} />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setAct(null)} className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
@@ -795,9 +810,9 @@ const BannersEditor: React.FC<{ value: Banner[]; onSave: (b: Banner[]) => Promis
       <div className="grid md:grid-cols-3 gap-3">
         {list.map((b, i) => (
           <div key={i} className="space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
-            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Banner {i + 1}</p>
-            <input id={`admin-banner-title-${i}`} value={b.title} maxLength={70} onChange={(e) => set(i, { title: e.target.value })} placeholder="Title" className="w-full glass-input rounded-xl px-3 py-2 text-sm font-bold" />
-            <textarea id={`admin-banner-text-${i}`} value={b.text} maxLength={180} rows={3} onChange={(e) => set(i, { text: e.target.value })} placeholder="Short message" className="w-full glass-input rounded-xl p-2.5 text-xs" />
+            <p className="text-[12px] font-semibold text-slate-500">Banner {i + 1}</p>
+            <input id={`admin-banner-title-${i}`} value={b.title} maxLength={70} onChange={(e) => set(i, { title: e.target.value })} placeholder="Title" className="w-full glass-input field rounded-2xl px-3 py-2 text-sm font-bold" />
+            <textarea id={`admin-banner-text-${i}`} value={b.text} maxLength={180} rows={3} onChange={(e) => set(i, { text: e.target.value })} placeholder="Short message" className="w-full glass-input field rounded-2xl p-2.5 text-xs" />
             <div className="flex flex-wrap gap-1">
               {BANNER_TONES.map((t) => (
                 <button
@@ -860,7 +875,7 @@ const PlatformFeeCard: React.FC = () => {
           </p>
           <div className="grid sm:grid-cols-3 gap-2">
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Receiving account</p>
+              <p className="text-[12px] font-semibold text-slate-500">Receiving account</p>
               <p id="admin-fee-account" className="text-sm font-black text-slate-900 truncate">
                 {fee.account ? (
                   <a href={fee.explorer || '#'} target="_blank" rel="noopener noreferrer" className="hover:underline">
@@ -873,17 +888,17 @@ const PlatformFeeCard: React.FC = () => {
               {fee.setAt && <p className="text-[10px] text-slate-500">Set {when(fee.setAt)}</p>}
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Fees sent ({fee.sales || 0} sales)</p>
+              <p className="text-[12px] font-semibold text-slate-500">Fees sent ({fee.sales || 0} sales)</p>
               <p className="text-sm font-black text-emerald-700">{totals(fee.collected)}</p>
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Kept in escrow (no account set)</p>
+              <p className="text-[12px] font-semibold text-slate-500">Kept in escrow (no account set)</p>
               <p className="text-sm font-black text-slate-900">{totals(fee.keptInEscrow)}</p>
             </div>
           </div>
           {!sentTo ? (
             <div className="flex flex-col sm:flex-row gap-2">
-              <div className="flex items-center glass-input rounded-xl px-3 flex-1">
+              <div className="flex items-center glass-input field rounded-2xl px-3 flex-1">
                 <span className="text-sm font-black text-slate-400">@</span>
                 <input id="admin-fee-input" value={account} onChange={(e) => setAccount(e.target.value)} placeholder="hive username for fees" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full bg-transparent px-1.5 py-2.5 text-sm font-bold outline-none" />
               </div>
@@ -913,7 +928,7 @@ const PlatformFeeCard: React.FC = () => {
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 placeholder={`6-digit code sent to ${sentTo}`}
-                className="flex-1 glass-input rounded-xl px-3 py-2.5 text-sm font-black tracking-[0.3em]"
+                className="flex-1 glass-input field rounded-2xl px-3 py-2.5 text-sm font-black tracking-[0.3em]"
               />
               <button
                 id="admin-fee-confirm"
@@ -981,15 +996,15 @@ const SiteSection: React.FC = () => {
         </div>
         {s.maintenance && (
           <div className="mt-3">
-            <span className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">Maintenance message</span>
-            <textarea rows={2} defaultValue={s.maintenanceMessage} onBlur={(e) => save({ maintenanceMessage: e.target.value })} className="w-full glass-input rounded-2xl p-3 text-sm" />
+            <span className="block text-[12px] font-semibold text-slate-500 mb-1">Maintenance message</span>
+            <textarea rows={2} defaultValue={s.maintenanceMessage} onBlur={(e) => save({ maintenanceMessage: e.target.value })} className="w-full glass-input field rounded-2xl p-3 text-sm" />
           </div>
         )}
         <Err msg={error} />
       </Card>
       <Card title="Announcement banner">
         <p className="text-xs text-slate-500 mb-2">Shown at the top of the site for everyone. Leave empty to hide.</p>
-        <textarea id="admin-announcement" rows={3} defaultValue={s.announcement} maxLength={280} onBlur={(e) => save({ announcement: e.target.value })} placeholder="e.g. Escrow-protected crypto payments are live!" className="w-full glass-input rounded-2xl p-3 text-sm" />
+        <textarea id="admin-announcement" rows={3} defaultValue={s.announcement} maxLength={280} onBlur={(e) => save({ announcement: e.target.value })} placeholder="e.g. Escrow-protected crypto payments are live!" className="w-full glass-input field rounded-2xl p-3 text-sm" />
         <div className="segmented flex mt-2 w-max">
           {(['info', 'success', 'warning'] as const).map((t) => (
             <button key={t} type="button" aria-pressed={s.announcementTone === t} onClick={() => save({ announcementTone: t })} className="capitalize cursor-pointer">
@@ -1097,7 +1112,7 @@ const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
                 value={recipients}
                 onChange={(e) => { setRecipients(e.target.value); setCheck(null); }}
                 placeholder={'amaka@example.com, user_1790…\none per line, or separated by commas'}
-                className="w-full glass-input rounded-2xl p-3 text-sm font-mono"
+                className="w-full glass-input field rounded-2xl p-3 text-sm font-mono"
               />
               <p className="text-[11px] text-slate-500 mt-1">Up to 500 at a time. Find a user's ID in Users → open the account.</p>
             </div>
@@ -1128,8 +1143,8 @@ const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
             </div>
           )}
 
-          <input id="admin-bc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Title (also the email subject)" className="w-full glass-input rounded-2xl px-3 py-2.5 text-sm font-bold" />
-          <textarea id="admin-bc-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={3000} rows={6} placeholder="Write your update or information…" className="w-full glass-input rounded-2xl p-3 text-sm" />
+          <input id="admin-bc-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Title (also the email subject)" className="w-full glass-input field rounded-2xl px-3 py-2.5 text-sm font-bold" />
+          <textarea id="admin-bc-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={3000} rows={6} placeholder="Write your update or information…" className="w-full glass-input field rounded-2xl p-3 text-sm" />
           <div className="flex items-center justify-between gap-3">
             <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
               <input id="admin-bc-email" type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="w-4 h-4 accent-slate-900" />
@@ -1143,7 +1158,7 @@ const BroadcastSection: React.FC<{ prefill?: string }> = ({ prefill }) => {
           </p>
           <Err msg={error} />
           {sent && <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> {sent}</p>}
-          <button id="admin-bc-send" type="button" onClick={send} disabled={busy !== '' || !canSend} className="w-full h-12 rounded-2xl btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+          <button id="admin-bc-send" type="button" onClick={send} disabled={busy !== '' || !canSend} className="w-full h-12 rounded-full btn-ink text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
             {busy === 'send' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Megaphone className="w-4 h-4" />} Send {audience === 'all' ? 'to all users' : 'to selected users'}
           </button>
         </div>
@@ -1263,7 +1278,7 @@ const SecuritySection: React.FC<{ onToken: (t: string) => void }> = ({ onToken }
         <ChangePasswordForm onDone={onToken} />
       </Card>
       <Card title="Account recovery & sessions">
-        <ul className="space-y-2 text-sm">
+        <ul className="divide-y divide-[var(--hairline)] text-sm">
           <li className="flex justify-between gap-3">
             <span className="text-slate-600">Recovery email</span>
             <span className="font-bold text-slate-900">{me?.recoveryEmail || 'Not set (ADMIN_RECOVERY_EMAIL)'}</span>
@@ -1377,13 +1392,17 @@ export const AdminApp: React.FC = () => {
             setMenuOpen(false);
             if (id === 'escrow') setEscrowOpen(true);
           }}
-          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left text-sm font-bold transition-colors cursor-pointer ${section === id ? 'btn-ink' : 'text-slate-700 hover:bg-white/80'}`}
+          aria-current={section === id ? 'page' : undefined}
+          className={`admin-nav-item w-full flex items-center gap-3 px-3.5 h-11 rounded-full text-left text-[13.5px] font-medium transition-all duration-300 cursor-pointer ${
+            section === id ? 'bg-brand-500/10 text-brand-700 font-semibold' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-900/[0.04]'
+          }`}
         >
-          <Icon className="w-4 h-4" />
-          {label}
+          <Icon className="w-4 h-4 shrink-0" />
+          <span className="flex-1 truncate">{label}</span>
+          {section === id && <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0" />}
         </button>
       ))}
-      <button type="button" onClick={signOut} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold text-red-600 hover:bg-red-50 cursor-pointer">
+      <button type="button" onClick={signOut} className="w-full flex items-center gap-3 px-3.5 h-11 mt-2 rounded-full text-[13.5px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer transition-colors">
         <LogOut className="w-4 h-4" /> Sign out
       </button>
     </nav>
@@ -1394,28 +1413,35 @@ export const AdminApp: React.FC = () => {
       <div className="aurora-canvas" aria-hidden="true" />
       <div className="max-w-[1400px] mx-auto flex gap-5 p-3 sm:p-5">
         <aside className="hidden lg:block w-64 shrink-0">
-          <div className="liquid-glass rounded-[28px] p-4 sticky top-5">
-            <div className="flex items-center gap-2 px-2 pb-4">
-              <img src="/logo.png" alt="AgentsHQ" className="h-9 w-auto" />
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Admin</span>
+          <div className="admin-card rounded-[30px] p-3 sticky top-5">
+            <div className="flex items-center gap-2 px-2.5 pt-1.5 pb-4">
+              <img src="/logo.png" alt="AgentsHQ" className="h-8 w-auto" />
+              <span className="font-display text-[18px] !font-bold text-slate-950">AgentsHQ</span>
+              <span className="ml-auto h-6 px-2.5 inline-flex items-center rounded-full bg-brand-500/10 text-brand-700 text-[11px] font-semibold">Admin</span>
             </div>
             {renderNav('admin-nav')}
           </div>
         </aside>
 
         <main className="flex-1 min-w-0 space-y-4">
-          <header className="liquid-glass rounded-[24px] px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="lg:hidden w-10 h-10 rounded-full hover:bg-white/80 flex items-center justify-center cursor-pointer">
-                <Menu className="w-5 h-5" />
+          <header className="px-1 pt-1 pb-2 flex items-end justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open admin menu" className="hdr-icon lg:hidden w-10 h-10 shrink-0 rounded-full bg-white ring-1 ring-slate-900/[0.07] flex items-center justify-center cursor-pointer">
+                <Menu className="w-[18px] h-[18px]" />
               </button>
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-950 truncate">{title}</h1>
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                  Admin
+                </p>
+                <h1 key={section} className="page-in font-display text-[28px] sm:text-[36px] text-slate-950 truncate">{title}</h1>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <a href="/" className="hidden sm:inline-flex h-9 px-3.5 rounded-full items-center text-xs font-bold text-slate-600 hover:bg-white/80">
+            <div className="flex items-center gap-2 shrink-0">
+              <a href="/" className="hidden sm:inline-flex h-10 px-4 rounded-full items-center text-[13px] font-semibold text-slate-700 bg-white ring-1 ring-[var(--hairline)] hover:-translate-y-px transition-transform">
                 View site
               </a>
-              <button type="button" onClick={() => window.location.reload()} aria-label="Refresh" className="w-9 h-9 rounded-full hover:bg-white/80 flex items-center justify-center cursor-pointer">
+              <button type="button" onClick={() => window.location.reload()} aria-label="Refresh" className="hdr-icon w-10 h-10 rounded-full bg-white ring-1 ring-slate-900/[0.07] flex items-center justify-center cursor-pointer hover:rotate-90 transition-transform duration-500">
                 <RefreshCw className="w-4 h-4 text-slate-500" />
               </button>
             </div>
@@ -1428,7 +1454,7 @@ export const AdminApp: React.FC = () => {
           {section === 'escrow' && (
             <Card title="Escrow console">
               <p className="text-sm text-slate-600">Release or refund held payments, resolve disputes and see escrow balances. Every money action needs a code emailed to the recovery address.</p>
-              <button type="button" onClick={() => setEscrowOpen(true)} className="mt-3 h-11 px-5 rounded-2xl btn-ink text-sm font-black inline-flex items-center gap-2 cursor-pointer">
+              <button type="button" onClick={() => setEscrowOpen(true)} className="mt-3 h-11 px-5 rounded-full btn-ink text-[13.5px] font-semibold inline-flex items-center gap-2 cursor-pointer hover:-translate-y-px transition-transform">
                 <ShieldCheck className="w-4 h-4" /> Open escrow console
               </button>
             </Card>
@@ -1446,11 +1472,11 @@ export const AdminApp: React.FC = () => {
       </div>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 lg:hidden" onClick={() => setMenuOpen(false)}>
-          <div className="absolute left-2 top-2 bottom-2 w-72 glass-panel rounded-[28px] p-4 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm lg:hidden animate-in fade-in duration-150" onClick={() => setMenuOpen(false)}>
+          <div className="detail-sheet absolute left-2 top-2 bottom-2 w-72 rounded-[30px] p-3 overflow-y-auto animate-in slide-in-from-left duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-2 pb-4">
               <img src="/logo.png" alt="AgentsHQ" className="h-9 w-auto" />
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="w-9 h-9 rounded-full hover:bg-white/80 flex items-center justify-center cursor-pointer">
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="hdr-icon w-9 h-9 rounded-full bg-white ring-1 ring-slate-900/[0.07] hover:rotate-90 flex items-center justify-center cursor-pointer transition-transform duration-500">
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -39,7 +39,7 @@ export const PayChooser: React.FC<Props> = ({ post, onClose, onPayNgn, onPayHive
       id: 'btn-choose-hive',
       on: Boolean(post.poster.acceptsHive),
       onPick: onPayHive,
-      icon: <HiveMark className="w-5 h-5" />,
+      icon: <HiveMark tone="black" className="w-5 h-5" />,
       tone: 'bg-[#e11d2e] text-white',
       title: 'Pay with Hive',
       sub: 'HBD or HIVE · Hive Keychain or any wallet',
