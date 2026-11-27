@@ -119,20 +119,20 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[140] flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-950/70" role="dialog" aria-modal="true" aria-label="Escrow admin">
-      <div id="admin-escrow-console" className="w-full sm:max-w-3xl bg-slate-50 sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[100dvh] sm:max-h-[92dvh]">
-        <div className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 bg-[radial-gradient(120%_160%_at_0%_0%,#1e293b_0%,#0f172a_60%,#111827_100%)] text-white">
+    <div className="fixed inset-0 z-[140] flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150" role="dialog" aria-modal="true" aria-label="Escrow admin">
+      <div id="admin-escrow-console" className="detail-sheet w-full sm:max-w-3xl sm:rounded-[32px] overflow-hidden flex flex-col max-h-[100dvh] sm:max-h-[92dvh] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+        <div className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 bg-[radial-gradient(120%_160%_at_0%_0%,#c8102e_0%,#3b0a14_45%,#0b0f19_100%)] text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-emerald-300" />
+                <ShieldCheck className="w-5 h-5 text-[#ffe4e6]" />
               </span>
               <div>
-                <h3 className="text-base font-black leading-tight">Escrow admin</h3>
+                <h3 className="font-display text-[22px] leading-tight">Escrow admin</h3>
                 <p className="text-[11px] text-white/60">Every action needs an emailed code · fully audit-logged</p>
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+            <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 hover:rotate-90 flex items-center justify-center cursor-pointer transition-all duration-500">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -239,18 +239,18 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                             </div>
                             <div className="grid sm:grid-cols-2 gap-px bg-slate-200">
                               <div className="bg-white p-2.5">
-                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Paid by</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Paid by</p>
                                 <p className="font-black text-slate-900">{o.summary.paidBy.name}</p>
                                 <p className="text-slate-500 break-all">{o.summary.paidBy.email || '—'}</p>
                               </div>
                               <div className="bg-white p-2.5">
-                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Pay to (seller)</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Pay to (seller)</p>
                                 <p className="font-black text-slate-900">{o.summary.payTo.name}</p>
                                 <p className="text-slate-500 break-all">{o.summary.payTo.email || '—'}</p>
                                 <p className="font-mono text-slate-800 break-all mt-0.5">{o.summary.payTo.destination || 'No payout account'}</p>
                               </div>
                               <div className="bg-white p-2.5 sm:col-span-2">
-                                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Product</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Product</p>
                                 <p className="font-black text-slate-900">{o.summary.product.title}</p>
                                 <p className="text-slate-500">Listed at {o.summary.product.price || '—'} · ID {o.summary.product.id}</p>
                               </div>
@@ -389,8 +389,8 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
 
       {/* Two-step confirmation: review → emailed code */}
       {flow && flowOrder && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/60">
-          <div id="admin-approve-dialog" className="w-full max-w-sm rounded-[28px] bg-white shadow-2xl p-5 space-y-3">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div id="admin-approve-dialog" className="detail-sheet rise-in w-full max-w-sm rounded-[30px] p-5 space-y-3">
             <div className="flex items-center gap-2">
               <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${flow.action === 'release' ? 'bg-emerald-600' : flow.action === 'refund' ? 'bg-slate-800' : 'bg-red-600'}`}>
                 {flow.step === 'code' ? <KeyRound className="w-4 h-4 text-white" /> : <Lock className="w-4 h-4 text-white" />}
@@ -409,7 +409,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                 onChange={(e) => setFlow({ ...flow, transferRef: e.target.value })}
                 maxLength={120}
                 placeholder="Bank transfer reference(s), e.g. GTB-TRF-889911"
-                className="w-full text-xs glass-input rounded-xl p-2.5 font-mono"
+                className="w-full text-xs glass-input field rounded-2xl p-2.5 font-mono"
               />
             )}
             <textarea
@@ -418,7 +418,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
               onChange={(e) => setFlow({ ...flow, reason: e.target.value })}
               maxLength={500}
               placeholder={flow.action === 'release' ? 'Reason / notes (required if buyer has not confirmed)' : 'Reason (required)'}
-              className="w-full text-xs glass-input rounded-xl p-2.5"
+              className="w-full text-xs glass-input field rounded-2xl p-2.5"
             />
             {flow.step === 'code' && (
               <>
@@ -430,7 +430,7 @@ export const AdminEscrowConsole: React.FC<{ onClose: () => void }> = ({ onClose 
                   maxLength={6}
                   value={flow.code}
                   onChange={(e) => setFlow({ ...flow, code: e.target.value.replace(/\D/g, '') })}
-                  className="w-full text-center tracking-[0.4em] text-lg font-black glass-input rounded-xl px-3 py-2.5"
+                  className="w-full text-center tracking-[0.4em] text-lg font-black glass-input field rounded-2xl px-3 py-2.5"
                   placeholder="••••••"
                 />
               </>
